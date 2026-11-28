@@ -26,6 +26,10 @@ The principal release blocker is production readiness of existing infrastructure
 | Optional | One permissioned crypto venue, Frankfurter, NOAA and USDA, approved FRED series, data-health quota counters and Cloudflare Pages when hosting eligibility warrants it. |
 | Exclude | Paid providers, undocumented quote extraction, unapproved CME display/archive, blanket news scraping and images, account-required trading integration, automatic payment upgrades and unverified forecasts. |
 
+## Delivery priorities
+
+Reuse the existing Worker, cache, static builder and page assets. First verify frontend/Worker/database parity, then deliver one data panel at a time. Each completed slice produces a source-backed value, date, attribution and fallback on the user’s existing website. Start from the [agent sequence](README.md#coding-agent-entry-point). New crypto venue activation, licensed market data and any paid service remain out of the baseline.
+
 ## Limitations and verification status
 
 Public data eligibility and deployment limits require continuing review. Research baseline is 28 November 2026 (IST).

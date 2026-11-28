@@ -122,6 +122,10 @@ Collects official research and repository references.
 | [Plotly.js](https://github.com/plotly/plotly.js) | [14](14-open-source-libraries.md) | 2026-11-28 | Reference recorded; runtime status in topic |
 | [GitHub allowances](https://docs.github.com/en/billing/reference/product-usage-included) | [15](15-free-infrastructure-architecture.md) | 2026-11-28 | Reference recorded; runtime status in topic |
 
+## How to treat these links
+
+Use the topical recipes for implementation. The links in this directory serve evidence and revision verification. Record the exact API region, product, endpoint contract, dataset terms and date whenever enabling a feature. Recheck field shapes, rates, caps and permissions with the publisher and deployment region. A documented URL or a repo listing is separate from a live probe and a public redistribution grant.
+
 ## Limitations and verification status
 
 See the topic files for exact live probe and licence status. Research baseline is 28 November 2026 (IST).

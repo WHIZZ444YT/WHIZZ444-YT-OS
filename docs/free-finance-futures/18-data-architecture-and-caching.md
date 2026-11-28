@@ -45,6 +45,14 @@ This is a **proposed** normalized snapshot example. Existing COT responses retai
 
 Use UTC internally, preserve publisher timezones and date-only semantics, and expose IST or chosen local time on display.
 
+## Adapter and cache implementation checklist
+
+1. Define an allowlisted provider + dataset + variant key and query bounds. Implement fetch → parse → validate → normalize. Keep provider transport data separate from UI state and preserve nulls/units.
+2. Return existing response shape for existing handlers. New endpoints can use the example envelope above with optional details for retryAt and error code. Use typed states fresh, stale, partial, unavailable, not-configured, delayed, rate-limited or reference-only according to the existing route contract. Distinguish observedAt/effective date, publishedAt and receivedAt. Never substitute receivedAt for publication.
+3. Save normalized last-good and health state through SNAPSHOTS with scoped keys. Preserve a valid older value during an outage only within declared age and permissions. Set public HTTP cache headers appropriate to each dataset. Private routes and responses with privileged context use no shared cache. Do not rely on KV for strict concurrency.
+4. Keep cron bounded and release-aware. Record fetch count, write count, retryAt and affected dataset in sanitized state. Test schema mismatch, expired grant, duplicate cron, stale tab switch, rate-limits and last-good expiry. Track values through actual Worker response, browser rendering and Data Health.
+5. For optional streaming, align venue socket snapshots with REST bootstrap, keep socket lifecycle in browser scope, cap visible traffic, and verify resync. Keep live/lagged/disconnected state distinct from server snapshot freshness.
+
 ## Limitations and verification status
 
 Illustrative contracts require schema compatibility tests. Research baseline is 28 November 2026 (IST).

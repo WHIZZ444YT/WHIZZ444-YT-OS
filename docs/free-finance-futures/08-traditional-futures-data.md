@@ -19,6 +19,28 @@ For full-size and micro contracts verify CFTC identifiers independently and disp
 
 Use the [official CME product catalog](https://www.cmegroup.com/markets.html), [expiration calendar](https://www.cmegroup.com/tools-information/calendars/expiration-calendar.html) and [trading hours](https://www.cmegroup.com/trading-hours.html). Record each product’s native tick size, tick value and multiplier, contract/delivery months, last trade and holiday exceptions from its exact product specification. Keep contract records tied to the exchange/root/month. Numeric values for every named contract were not independently re-audited in the source report. Display delay as DELAYED DATA only where confirmed for that widget and symbol. Native raw quotes, settlement redistribution and restricted observations remain LICENSING REQUIRED.
 
+## Build destinations and contract acceptance
+
+1. Extend the existing generated contract catalog and Charts path through scripts/build_site.py and scripts/build_public_futures.py. Preserve root and exact listed contract identity. Do not infer last trade or delivery dates from a generic month rule. Resolve exact dates from the approved contract lifecycle source or show them as unavailable.
+2. For each product record venue, root, quote unit, multiplier, outright minimum tick, USD tick value, listing cycle, exchange-local session and source effective date. Use the official CME product specifications and exchange calendar. The values below are review fixtures for common outright contracts, with USD tick values derived from published multipliers or units. Recheck current official specs before publishing; spreads and other variants can differ.
+3. On /contract-specs/ show readable static facts with provenance; on /charts/ load permitted charts in place when selected; on /futures-intelligence/ show market context and COT only for matching market codes. On /volume-open-interest/ keep periodic CFTC totals separate from authorized daily contract data.
+4. Test expired, missing and malformed entitlement, micro-to-full-size mismatches, invalid YYYYMM and incorrect time zone. The test must prove an empty state appears without routing visitors to a vendor.
+
+| Root | Common outright tick | USD/tick |
+|---|---:|---:|
+| NQ / MNQ | 0.25 index points | 5.00 / 0.50 |
+| ES / MES | 0.25 index points | 12.50 / 1.25 |
+| YM | 1 index point | 5.00 |
+| RTY | 0.10 index points | 5.00 |
+| GC / MGC | 0.10 USD per troy ounce | 10.00 / 1.00 |
+| CL / MCL | 0.01 USD per barrel | 10.00 / 1.00 |
+| NG | 0.001 USD per MMBtu | 10.00 |
+| SI | 0.005 USD per troy ounce | 25.00 |
+
+Use America/Chicago for Globex product schedules where the exchange specifies it, preserving holiday overrides and showing selected user-local time separately. A futures product specification does not grant rights to redistribute its quotes, settlements or trade history.
+
+Official checks: [CME equity-index specifications](https://www.cmegroup.com/articles/files/2023/cme-group-micro-e-mini-futures-and-options-webinar-slides.pdf) · [MNQ contract specifications](https://www.cmegroup.com/markets/equities/nasdaq/micro-e-mini-nasdaq-100.contractSpecs.html) · [CME metals guide](https://www.cmegroup.com/markets/metals/metals-product-guide) · [WTI contract specifications](https://www.cmegroup.com/markets/energy/wti-crude-oil-futures.contractSpecs.html).
+
 ## Limitations and verification status
 
 LICENSING REQUIRED applies to ungranted data. Verify exact contract product values. Research baseline is 28 November 2026 (IST).

@@ -21,6 +21,17 @@ Official forms and documentation support the listed free-access routes. Billing/
 
 Map BLS v2 to BLS_API_KEY, BEA to BEA_API_KEY, EIA to EIA_API_KEY and FRED to FRED_API_KEY according to the [environment example](../../.env.example). Use official registration and generate keys in an authenticated session after owner consent. Confirm card and auto-billing state in the live form. Configure optional keys through Cloudflare Worker secrets in the intended environment. Smoke-test one bounded series, confirm timestamps and allowed display, and record success or typed failure in Data Health. Treat a proposed CFTC_APP_TOKEN as a future configuration change. Supabase server credentials and INGEST_TOKEN are existing application credentials outside this provider-key shortlist.
 
+## Activation runbook
+
+| Key | Official workflow | Bounded activation fixture / output |
+|---|---|---|
+| BLS_API_KEY | Complete BLS registration, obtain registration key, use v2 registrationkey in POST body | One CPI series and bounded year range. Validate Results.series[].data before Macro can show it. Anonymous v1 remains an independent baseline. |
+| BEA_API_KEY | Register through BEA, obtain API user ID, apply in server-side BEA requests | One NIPA GDP/PCE series using settings already in economic-providers.js. Confirm unit, frequency and revision fields. |
+| EIA_API_KEY | Register through EIA Open Data and obtain key; apply to the existing v2 connector | One approved EIA inventory or WTI reference series. EIA release calendar works independently of credentials. |
+| FRED_API_KEY | Create approved FRED account and API key; authorize each series | One allowlisted series; verify display grant and unit/vintage policy. Missing approval remains reference-only. |
+
+For each key, verify the live signup form’s cost, card and billing terms and record the decision without secrets. In an authorized target Worker, use interactive `npx wrangler secret put <NAME> --config cloudflare/wrangler.toml`. Use disposable test secrets for preview. Run the existing read-only health checks before any protected ingestion. Never pass secrets to browser configuration or include them in command output, screenshots, logs or a PR. Verify missing key, invalid key, 429, good sample, secret rotation and disabled fallback. Ship approval checks with the implementation.
+
 ## Limitations and verification status
 
 Signup, card and automatic billing conditions must be verified before activation. Research baseline is 28 November 2026 (IST).

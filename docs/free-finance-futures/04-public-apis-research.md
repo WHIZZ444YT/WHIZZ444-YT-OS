@@ -23,6 +23,22 @@ Inspected the [actual directory](https://github.com/public-apis/public-apis/blob
 
 Economics overlaps government and finance in the directory. For project use, prioritize issuer-owned macro series. For data and open-data listings, record the dataset license and coverage independently of the catalog. Consult the [provider matrix](16-api-provider-selection-matrix.md) for eligibility, rates, history and display status. Missing vendor limits, card requirements and licenses are UNVERIFIED — requires confirmation.
 
+## What to carry into implementation
+
+| Candidate discovered in directory | Data placement | Adoption decision |
+|---|---|---|
+| BLS, World Bank, FRED | Macro / Global Macro | Existing adapters. Preserve no-key BLS/World Bank; FRED only for a reviewed series. |
+| SEC EDGAR | Reports and Publications | Add bounded issuer research from its official API. See [SEC build recipe](12-financial-news-sec.md). |
+| Binance, Bybit, OKX (listed as OKEx) | Proposed Markets → Crypto Futures | Technical candidates with documented public market data. Pilot one approved venue. See [Crypto recipe](09-crypto-futures-data.md). |
+| Frankfurter | Macro → Global Macro | Optional reference FX if ECB data is insufficient; do not relabel reference as tradable. |
+| YouTube | Academy, ICT Lab | Use the official iframe and curated catalog. Channel Atom is optional discovery. |
+| FMP, Alpha Vantage, Finnhub, Twelve Data, Marketstack, Polygon/Massive, Yahoo Finance | No baseline page consumes their quotes | Exclude from the public quote rollout until a verified free display grant exists. |
+| CoinGecko, Coinpaprika, DefiLlama, Hyperliquid, Kraken, Coinbase, BitMEX | Optional research only | No default adoption. Scope, field meaning, rights and quotas remain unverified for this project. |
+| Socrata | Existing CFTC workflow | Use official CFTC dataset and report identifiers; use archive fallback at the same scope. |
+| NWS and open-data catalogs | Optional energy/agriculture context | Add only for an approved, distinct dataset. |
+
+NY Fed, Treasury XML, publisher calendars, official Fed RSS and agency bulk files are complementary sources with their own publisher evidence. A listing in the GitHub directory is a discovery input, not evidence that an integration exists, works, permits reuse, or should be built.
+
 ## Limitations and verification status
 
 Directory entries are discovery leads; production rights require exact checks. Research baseline is 28 November 2026 (IST).

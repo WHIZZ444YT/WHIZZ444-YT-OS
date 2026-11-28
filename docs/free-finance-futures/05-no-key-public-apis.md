@@ -27,6 +27,13 @@ Lists eligible integrations that use anonymous publisher access.
 
 These listed upstream routes require no third-party API key or registration. Use snapshots with explicit publisher date, receipt date, provenance and independent outage status.
 
+## Implement or repair the anonymous path
+
+1. Add at most one missing source-specific adapter at a time. Reuse the existing anonymous adapters for CFTC, BLS, Treasury, NY Fed, ECB and World Bank. Put scheduled refresh in the existing Worker dispatcher, failure classification in its provider helpers, and health in the current provider registry/state response.
+2. For a first probe use CFTC PRE resource gpe5-46if with $limit=1, Treasury payload for one nominal curve year, NY Fed /api/rates/all/latest.json, ECB EXR/D.USD.EUR.SP00.A with a small date range, and World Bank /v2/country/USA/indicator/NY.GDP.MKTP.CD?format=json&per_page=1. Use publisher hosts in the preceding table and source docs; no request takes a user-provided upstream URL.
+3. Read the exact type and data fields before mapping. Check CFTC report date, BLS series ID/period, Treasury rates date, NY Fed effectiveDate/percentRate, ECB TIME_PERIOD/OBS_VALUE for SDMX-CSV, and World Bank indicator/country/date/value. An empty response is a distinct state.
+4. Render results in Positioning, Macro, Energy or Global Macro using [page owners](17-website-integration-map.md). Exercise a known response, malformed response, timeout and 429. On unavailable publisher, render eligible retained data with its date or a reference card; the rest of the page stays interactive.
+
 ## Limitations and verification status
 
 The NY Fed sample was reachable; see the provider matrix for probe gaps. Research baseline is 28 November 2026 (IST).

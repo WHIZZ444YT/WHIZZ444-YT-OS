@@ -23,6 +23,10 @@ Records candidate application changes for a future approved PR.
 
 These are future-edit candidates. Run adapter fixtures for Worker files, contract and responsive smoke tests for UI/build files, and allowlist/rollback tests for config or persistence. Risks include route drift, expired grants served from cache, fixture-only assumptions, inconsistent versions and leaked credentials. Dependencies and acceptance criteria follow the [roadmap](21-implementation-roadmap.md).
 
+## Task-to-file checklist
+
+Use the exact existing assets and paths in [17](17-website-integration-map.md). For existing sources, start with the touched Worker adapter and current asset; only modify the static builder if markup, script loading or navigation changes. For a new SEC, crypto or player module, check current repository for overlapping ownership, then add only required adapter/asset. For optional persistence, prove existing tables cannot serve the use case before proposing a migration. Include provider fixtures and a browser assertion against the exact live route in each implementation PR. Update the source registry and release acceptance record only for evidence actually gathered.
+
 ## Limitations and verification status
 
 This task updates documentation only. Research baseline is 28 November 2026 (IST).

@@ -21,6 +21,10 @@ Identifies useful public files, feeds, archives and hosted embeds.
 
 Keep metadata for publisher cadence, format, revision, last successful retrieval and allowed retention. Use scoped bootstrap jobs for archives, then incremental refresh. Scheduled ingestion must leave the last valid snapshot available only while its grant and age permit.
 
+## File ingestion procedure
+
+Configure publisher URL, allowed redirects, media type, compressed/uncompressed limits, cache key, dedupe key and update interval per dataset. Pull a known fixture first. For RSS/Atom reject unsafe declarations, validate timestamps and HTTPS links; for CSV require named headers and explicit separators; for ZIP cap entry count and expansion and select exact expected members; for structured JSON/XML enforce field types and schema. Retain a dated last-good snapshot only when the grant allows it. Use CFTC historical archives for initial COT history, Treasury XML for curve charts, EIA bulk for approved energy series, Fed RSS for news and Atom for Academy discovery. CI should prove duplicate ingestion is idempotent and a malformed feed cannot replace valid content.
+
 ## Limitations and verification status
 
 Formats and update behavior are dataset-specific. Research baseline is 28 November 2026 (IST).

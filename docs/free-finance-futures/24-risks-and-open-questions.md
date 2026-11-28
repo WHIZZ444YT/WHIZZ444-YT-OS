@@ -22,6 +22,10 @@ This file provides the 20-part handoff. Existing production readiness is the fir
 
 Review the [repository production acceptance record](../free-api-integration/delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md).
 
+## Behavior while a gate is open
+
+Show reference or unavailable state for CME raw data; opt out of a crypto venue until allowed; retain official news even when GDELT is degraded; preserve unlabeled calendar forecast/impact as empty; show not-configured for optional provider keys; use permitted in-site playback with official fallback for blocked clips. Track affected page, exact grant or technical evidence required, responsible reviewer and how to disable the slice. Re-evaluate provider terms, rate limits and verified date in the release PR.
+
 ## Limitations and verification status
 
 Unresolved items remain open until the listed evidence is recorded. Research baseline is 28 November 2026 (IST).

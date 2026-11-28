@@ -20,6 +20,10 @@ At most one KV read per public request plus a small schedule overhead produces r
 
 The [hosting comparison](15-free-infrastructure-architecture.md) gives plan allowances, account restrictions and mitigation. Verify usage classes and pressure from traffic bursts, background jobs and retries against actual dashboards before rollout.
 
+## Operational acceptance
+
+Measure daily Worker requests, subrequests per route, CPU, KV reads/writes and object sizes, Supabase egress/storage and static traffic in preview and during rollout. Compare 10–1,000 DAU modeled values above with actual results. Budget headroom at the feature level; suspend optional poll/refresh on quota pressure while keeping the static site and authorized stale views available. Model bursts independently of average traffic and track direct venue WS separately from Worker traffic. If the hosting purpose changes to commercial, complete host terms and migration review before relying on Vercel Hobby.
+
 ## Limitations and verification status
 
 Traffic is modeled; existing usage has not been measured. Research baseline is 28 November 2026 (IST).

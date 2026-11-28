@@ -84,6 +84,22 @@ Use KEEP for eligible existing integrations, FIX for degraded or inconsistent be
 - `/api/v1/prediction/polymarket`
 - `/api/v1/prediction/kalshi`
 
+## Decision rules for the agent
+
+Use the existing /api/v1/ routes listed above as the source of truth. Read their implementation and frontend consumers before adding a route. In an implementation PR include an endpoint-to-panel matrix with exact query, representative response fields, successful status, fallback status and fixture path. Baseline identity is:
+
+| Source | Existing / proposed | First acceptance request | Visible proof |
+|---|---|---|---|
+| CFTC | Existing | GET /api/v1/cot with the report, variant and market accepted by cot-contracts.mjs | Active report, position date, total OI, source attribution |
+| BLS and NY Fed | Existing | GET /api/v1/macro; GET /api/v1/macro/funding | Period, unit, rates and source date |
+| Official schedules | Existing | GET /api/v1/events and required publisher subroutes | Upcoming event in original timezone and IST |
+| BEA, EIA, FRED, ECB, World Bank, Treasury | Existing | GET /api/v1/economic/<provider>; GET /api/v1/economic/providers | Data or truthful configuration/rights state |
+| Fed RSS and GDELT | Existing | GET /api/v1/news/official; GET /api/v1/news | In-site editorial cards, indexed vs published time |
+| SEC company facts/filings | Proposed | GET /api/v1/sec/filings?cik=320193 and /api/v1/sec/facts?cik=320193 | Reports shows issuer filings and eligible facts |
+| Crypto | Proposed | GET /api/v1/crypto/markets with venue and symbol on allowlists | Separate venue/perpetual UI; held until approved |
+
+Do not create a second page just to expose an upstream API. Add the dataset to provider health, then its normalized adapter, then the visible page with independent loading/error behavior. Public browser code uses the existing runtime API base. Constrain any upstream retries and keep privileged writes server-side.
+
 ## Limitations and verification status
 
 Source inspection and deployed behavior have separate evidence. Research baseline is 28 November 2026 (IST).

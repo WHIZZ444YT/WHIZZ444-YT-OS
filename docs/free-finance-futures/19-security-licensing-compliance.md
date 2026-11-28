@@ -14,6 +14,10 @@ Documents protection, access rights and privacy controls.
 
 Review each dataset and deployment by geography, venue, audience, fetch/display/cache/persist/export rights, retention and expiry. Fail closed even for cached market data when entitlement ends. Use existing RLS and authenticate writes; CORS guards browser origins and never replaces authorization. Keep exact allowlisted origins, scoped frame CSP, request limits, schema checks, retry/backoff and sanitization. Store approved public records separately from user data. Require human review for uncertain redistribution, press imagery, article text, YouTube privacy/branding and signup/consent. [Existing delivery security record](../free-api-integration/delivery/23-SECURITY-AND-DATA-COMPLIANCE.md) · [CME licensing](https://www.cmegroup.com/market-data/files/information-license-agreement.pdf)
 
+## Publication gates
+
+Before exposing a field record its permission for public audience and geography, preservation period, exact source, cache/export rules and expiry. Enforce the decision before publishing JSON, widget fields, persisted history and downloads. Simulate absence, expiry and withdrawal against warm caches. Require scoped CORS, correct CSP, response/request limits, upstream host allowlists and redacted errors. Test anonymous unauthenticated writes and user A versus user B records in a disposable environment. Use no crypto venue login for public data; use exact provider geography decisions, not workarounds. Capture source approval and owner decision separately from technical reachability.
+
 ## Limitations and verification status
 
 Human review is required when permissions are uncertain. Research baseline is 28 November 2026 (IST).

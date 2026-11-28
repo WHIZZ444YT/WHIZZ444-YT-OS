@@ -33,6 +33,20 @@ Alternatives: CFTC PRE to official same-report archives; BLS API to BLS text ser
 
 Reserve APPROVED, IN PROGRESS and COMPLETED for tracked execution evidence. See [candidate files](23-files-to-modify.md) for ownership and [verification](22-testing-and-acceptance.md) for tests.
 
+## Definition of done per implementation slice
+
+| Slice | Implement in order | Depends on | Evidence to attach |
+|---|---|---|---|
+| Baseline | pin SHA → build → manifest compare → Worker version/CORS → DB RLS/migration parity | Target environment access | Actual frontend, Worker and migration evidence |
+| Existing macro/COT | existing adapter fixture → cron/cache → existing route → existing asset → smoke | Baseline, issuer scope approval | On-site values, source dates, both healthy and degraded states |
+| News and SEC | Fed/GDELT resilience → SEC issuer scope → REST adapter → Reports card | Access policy and allowlist | Browser screenshot or assertions plus test fixture output |
+| Academy | curate records → player click → iframe/CSP → playlist order → mobile checks | Creator permission and host config | Normal playback in-site and blocked video fallback |
+| Native analytics | authorize input → CSV/schema → chart → validated indicators | License scope and stable dates | Deterministic output and UI usability |
+| Crypto | venue rights and smoke → market REST → one visible-tab WS → staged UI | Rights, regional access and quotas | Exact endpoint samples, reconnect test and disabled default |
+| Release | tests → authorized preview → review/merge → deploy → production smoke | All scoped gates | SHA, URLs, flags, rollback and postdeploy read-only evidence |
+
+Keep feature flags off for unapproved datasets. Status changes require acceptance evidence. Use the next topical recipe with the concrete existing render owner and tests in 17/22. Stop rollout if status or provenance is misleading and recover by disabling that feature or restoring compatible versions.
+
 ## Limitations and verification status
 
 Statuses reflect review and implementation evidence. Research baseline is 28 November 2026 (IST).

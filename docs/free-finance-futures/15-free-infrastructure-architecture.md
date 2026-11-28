@@ -20,6 +20,10 @@ Assigns responsibilities and limits to each hosting service.
 
 Keep static rendering on the current hosting plan if eligible. Cloudflare Workers normalize and serve the public API/KV cache. Supabase owns signed-in persistence and approved durable history. GitHub owns version control, tests and release provenance. Evaluate static Cloudflare Pages only when required. The existing [Vercel config](../../vercel.json) and [Worker config](../../cloudflare/wrangler.toml) are the source for current build and deployment interfaces.
 
+## Preview-to-production wiring
+
+Vercel static build reads SITE_URL and PUBLIC_FINANCE_OS_API_BASE. Point the preview only at the authorized preview Worker and permit that exact origin where needed. Worker configuration uses the existing SNAPSHOTS KV binding and optional server-only credentials. Supabase serves existing owner-scoped data through project RLS and stores approved durable observations. Keep public cache separate from user logs and browser sessions. For Cloudflare Pages evaluation, build to dist and reproduce canonical paths, redirects, CSP and asset caching before changing public hostname behavior. Compare route manifest and headers on both hosts. Release Worker changes and compatible database migrations under their existing procedures, smoke first, then enable corresponding frontend features.
+
 ## Limitations and verification status
 
 Free-plan eligibility and live account quotas need owner verification. Research baseline is 28 November 2026 (IST).

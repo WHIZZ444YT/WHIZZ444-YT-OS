@@ -35,6 +35,21 @@ Start with the executive summary, scope, repository audit and existing API inven
 | [24](24-risks-and-open-questions.md) | Risks and open questions |
 | [25](25-sources-and-references.md) | Sources and references |
 
+## Coding-agent entry point
+
+Supply this directory together with a checkout of WHIZZ444YT/WHIZZ444-YT-OS. Read this table, implement one slice per reviewed PR, and run its acceptance checks before moving to the next slice. The commands, routes, data fields and file owners below are included in the handbook. References support verification of current terms and provider behavior.
+
+| Order | Build slice | Read next | Visible result on the live site |
+|---|---|---|---|
+| 0 | Verify frontend commit, Worker version, DB migration and RLS | [02](02-repository-audit.md), [22](22-testing-and-acceptance.md) | Data Health distinguishes deployed readiness from source presence |
+| 1 | Establish shared contracts, cache and capability state | [03](03-existing-api-inventory.md), [18](18-data-architecture-and-caching.md), [19](19-security-licensing-compliance.md) | Timestamp, source and status beside every widget |
+| 2 | Verify existing CFTC, macro, news and schedules | [05](05-no-key-public-apis.md), [08](08-traditional-futures-data.md), [10](10-macro-economic-data.md), [11](11-cot-positioning.md), [12](12-financial-news-sec.md) | Research renders on Futures Desk, Calendar, Macro, News and Positioning |
+| 3 | Add SEC filing cards and supported video playback | [12](12-financial-news-sec.md), [13](13-youtube-academy.md) | Filings and videos viewable within Reports and Academy |
+| 4 | Add native approved/user-data charts, then an approved crypto venue | [14](14-open-source-libraries.md), [09](09-crypto-futures-data.md) | Charts and a distinct Crypto Futures view |
+| 5 | Run release acceptance and incrementally activate | [17](17-website-integration-map.md), [21](21-implementation-roadmap.md), [22](22-testing-and-acceptance.md), [24](24-risks-and-open-questions.md) | Live URL and evidence for each released slice |
+
+Copy this brief into an agent: **Implement the next approved slice in the order above. Inspect the listed source owners in the current checkout, extend the existing handlers and page shell, add the required fixtures and smoke checks, and open a PR. Report exact live or preview URLs, the frontend SHA, the Worker version, the page states observed, and any remaining owner gate.** An unapproved integration can ship its explicitly disabled state and fixtures. Enable data only after the matching rights, credentials and runtime evidence are recorded. In-site data, charts and permitted playback are primary experiences. External links serve attribution and provider-blocked fallback.
+
 ## Research status and limitations
 
 Source inspection covered [WHIZZ444 YT OS](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS) and [Public APIs](https://github.com/public-apis/public-apis). The [production acceptance record](../free-api-integration/delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md) distinguishes frontend evidence from unverified Worker and database rollout. Live CME redistribution, venue rights and regional crypto connectivity remain gated. Vercel Hobby is personal, non-commercial. No paid API, subscription, card-backed trial or paid hosting upgrade is in scope.

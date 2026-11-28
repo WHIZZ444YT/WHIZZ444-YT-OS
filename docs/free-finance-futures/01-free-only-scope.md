@@ -19,6 +19,10 @@ The target is ₹0 additional subscription cost. Use free public data and open-s
 
 Vercel Hobby is personal and non-commercial. Evaluate Cloudflare Pages Free for commercial static hosting, with Cloudflare Workers/KV, Supabase and GitHub remaining within free-plan allowances. See the [existing integration blueprint](../free-api-integration/README.md) and [Vercel Hobby](https://vercel.com/docs/plans/hobby).
 
+## Approval outcome and visible fallback
+
+Approve each dataset for a specific audience, geography and use. Anonymous sources may be technically ready while public redistribution remains unapproved. Optional key sources need verified no-card and no-billing access before activation. If an input fails a gate, build the corresponding in-site fallback or reference-only state and verify it in preview. Preserve publisher attribution for all visible data. The product has no requirement to subscribe, buy credentials or redirect visitors away for ordinary viewing.
+
 ## Limitations and verification status
 
 Each access class needs separate reuse and billing verification. Research baseline is 28 November 2026 (IST).
