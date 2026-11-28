@@ -425,7 +425,7 @@ try {
   ]);
   await desk.setViewportSize({ width: 1265, height: 900 });
   const cotTable = desk.locator('.fi-table').filter({ has: desk.locator('#fiCotRows') });
-  assert.equal(await cotTable.getByRole('columnheader', { name: 'Report date', exact: true }).count(), 1);
+  assert.equal(await cotTable.getByRole('columnheader', { name: /^Report date$/i }).count(), 1);
   await desk.close();
 
   await page.setViewportSize({ width: 768, height: 900 });
