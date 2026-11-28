@@ -423,9 +423,10 @@ try {
     ['S&P 500 FUTURES · B456', '2026-11-17', 'Asset Manager'],
     ['Market not supplied', 'Date not supplied', 'Leveraged Funds'],
   ]);
-  await desk.setViewportSize({ width: 1265, height: 900 });
-  const cotTable = desk.locator('.fi-table').filter({ has: desk.locator('#fiCotRows') });
-  assert.equal(await cotTable.getByRole('columnheader', { name: /^Report date$/i }).count(), 1);
+  const headers = await desk.locator('#fiCotRows').evaluate(body =>
+    [...body.closest('table').tHead.rows[0].cells].map(cell => cell.textContent.trim())
+  );
+  assert.deepEqual(headers.slice(0, 3), ['Market', 'Report date', 'Trader category']);
   await desk.close();
 
   await page.setViewportSize({ width: 768, height: 900 });
