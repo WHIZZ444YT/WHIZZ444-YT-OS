@@ -427,6 +427,71 @@ try {
     [...body.closest('table').tHead.rows[0].cells].map(cell => cell.textContent.trim())
   );
   assert.deepEqual(headers.slice(0, 3), ['Market', 'Report date', 'Trader category']);
+  await desk.addInitScript(() => {
+    const fetchOnline = window.fetch.bind(window);
+    window.cotRequests = [];
+    window.fetch = (input, options) => {
+      const url = new URL(input, location.href);
+      if (url.pathname !== '/api/v1/cot') return fetchOnline(input, options);
+      return new Promise((resolve, reject) => {
+        window.cotRequests.push({
+          report: url.searchParams.get('report'), market: url.searchParams.get('q'),
+          resolve, reject,
+        });
+      });
+    };
+  });
+
+  const cotState = () => desk.evaluate(() => Object.fromEntries(
+    ['fiCotRows', 'fiCotAsOf', 'fiCotProvider', 'fiCotStatus', 'fiOverallStatus'].map(id =>
+      [id, document.getElementById(id).innerText]
+    )
+  ));
+  for (const outcome of ['success', 'error']) {
+    await desk.goto(site + '/futures-intelligence/?market=nq');
+    await desk.waitForFunction(() => window.cotRequests.some(request =>
+      request.report === 'tff' && /Nasdaq/i.test(request.market)
+    ));
+    await desk.locator('#fiContractGrid [data-market="gc"]').click();
+    await desk.locator('[data-cot="disaggregated"]').click();
+    await desk.waitForFunction(() => window.cotRequests.some(request =>
+      request.report === 'disaggregated' && /Gold/i.test(request.market)
+    ));
+    await desk.evaluate(() => {
+      const gold = window.cotRequests.find(request => request.report === 'disaggregated' && /Gold/i.test(request.market));
+      gold.resolve(Response.json({
+        provider: 'Gold fixture provider', status: 'fresh', position_date: '2026-11-24',
+        normalizedRows: [{ marketName: 'Gold fixture row', positionDate: '2026-11-24' }],
+      }));
+    });
+    await desk.locator('#fiCotRows').getByText('Gold fixture row', { exact: true }).waitFor();
+    await desk.waitForFunction(() => document.getElementById('fiOverallStatus').textContent.includes('feeds responding'));
+    const active = await cotState();
+    assert.equal(active.fiCotStatus, 'FRESH');
+    assert.equal(active.fiCotAsOf, 'Latest report date 2026-11-24');
+    assert.equal(active.fiCotProvider, 'Gold fixture provider');
+
+    await desk.evaluate(async lateOutcome => {
+      const nasdaq = window.cotRequests.find(request => request.report === 'tff' && /Nasdaq/i.test(request.market));
+      if (lateOutcome === 'error') {
+        nasdaq.reject(new Error('Late fixture network error'));
+      } else {
+        const response = Response.json({
+          provider: 'Nasdaq fixture provider', status: 'stale', position_date: '2026-11-17',
+          normalizedRows: [{ marketName: 'Nasdaq fixture row' }],
+        });
+        const readJson = response.json.bind(response);
+        let parsed;
+        const parsedBody = new Promise(resolve => { parsed = resolve; });
+        response.json = () => readJson().finally(parsed);
+        nasdaq.resolve(response);
+        await parsedBody;
+      }
+      // Drain the fetch/JSON continuations before inspecting the rendered state.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }, outcome);
+    assert.deepEqual(await cotState(), active, 'Late CFTC ' + outcome + ' must not replace Gold');
+  }
   await desk.close();
 
   await page.setViewportSize({ width: 768, height: 900 });
