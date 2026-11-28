@@ -558,7 +558,7 @@ try {
   await previewButton.click();
   await frames.first().waitFor();
   assert.equal(await frames.count(), 1);
-  assert.equal(requests.length, requestsBeforeSelection + 1);
+  assert.equal(await widgetPage.locator('[data-chart-slot]').first().locator('[data-chart-mount] iframe').count(), 0);
   await widgetPage.goBack();
   assert.equal(await comparisonSelect.inputValue(), '');
   assert.equal(await previewButton.isDisabled(), true);
