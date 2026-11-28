@@ -170,6 +170,109 @@ try {
     }
   }
 
+  const cardPage = await fixturePage({ reducedMotion: 'no-preference' });
+  const cardEvidence = [];
+  const cardRoutes = [
+      "/",
+      "/search/",
+      "/academy/",
+      "/entry-models/",
+      "/futures-intelligence/",
+      "/markets/",
+      "/charts/",
+      "/contract-specs/",
+      "/news/",
+      "/research/reports/",
+      "/macro/",
+      "/macro/energy/",
+      "/macro/global/",
+      "/research/positioning/",
+      "/volume-open-interest/",
+      "/data-health/",
+      "/data-health/integrations/",
+      "/sessions/",
+      "/strategy-lab/",
+      "/risk/",
+      "/ict-lab/practice/16/",
+      "/account/",
+      "/academy/learn/",
+      "/academy/learn/c17/",
+      "/academy/playbooks/",
+      "/academy/playbooks/p01/",
+      "/academy/practice/",
+      "/academy/practice/14/",
+      "/academy/podcasts/",
+      "/academy/podcasts/8OX-mcSHWhg/",
+      "/academy/videos/",
+      "/academy/videos/g3oDYq4P9ZE/",
+      "/academy/mentors/",
+      "/academy/mentors/m01/",
+      "/ict-futures/markets/nq.html",
+      "/ict-futures/academy/ict-2022-model.html"
+  ];
+  for (const path of cardRoutes) {
+    assert.equal((await cardPage.goto(site + path)).status(), 200, path);
+    const viewportChecks = [];
+    for (const width of [320, 390, 768, 1265]) {
+      await cardPage.setViewportSize({ width, height: 900 });
+      const layout = await cardPage.locator('main').evaluate(main => {
+        const selectors = '.fi-contract-card,.module-card,.ict-card,.os-widget,.directory-card,.news-card,.market-profile > section';
+        const cards = [...main.querySelectorAll(selectors)].filter(card => card.getClientRects().length);
+        const first = cards[0];
+        const style = first && getComputedStyle(first);
+        return {
+          heading: main.querySelector('h1')?.textContent.trim() || document.title,
+          viewport: document.documentElement.clientWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          cardCount: cards.length,
+          card: style ? {
+            surface: style.backgroundColor, color: style.color, padding: style.padding,
+            radius: style.borderRadius, motion: style.transitionProperty,
+            duration: style.transitionDuration,
+            width: Math.round(first.getBoundingClientRect().width),
+          } : null,
+        };
+      });
+      assert.equal(layout.viewport, width, path);
+      assert.ok(layout.card === null || layout.card.width > 0, path);
+      viewportChecks.push({ width, ...layout });
+    }
+    cardEvidence.push({ path, viewportChecks });
+  }
+  for (const [path, selector, control] of [
+    ['/futures-intelligence/', '.fi-contract-card', '.fi-contract-card'],
+    ['/markets/', '.module-card', '.module-card'],
+    ['/entry-models/', '.module-card', '.module-card'],
+    ['/academy/playbooks/', '.ict-card-link', '.ict-card-link'],
+  ]) {
+    await cardPage.goto(site + path);
+    const card = cardPage.locator(selector).first();
+    await card.waitFor({ state: 'visible' });
+    const base = await card.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.padding, style.borderRadius, style.backgroundColor, style.transitionProperty];
+    });
+    assert.deepEqual(base.slice(0, 3), ['13px', '12px', 'rgb(20, 36, 55)'], path);
+    assert.ok(!base[3].split(',').map(value => value.trim()).includes('all'), path);
+    await card.hover();
+    assert.equal(await card.evaluate(el => el.matches(':hover')), true, path);
+    await cardPage.keyboard.press('Tab');
+    const target = path.startsWith('/academy/') ? card.locator('h3 a') : cardPage.locator(control).first();
+    await target.focus();
+    assert.equal(await target.evaluate(el => el.matches(':focus-visible')), true, path);
+    if (path === '/futures-intelligence/') {
+      await target.press('Enter');
+      assert.equal(await target.getAttribute('aria-pressed'), 'true');
+    }
+    await cardPage.emulateMedia({ reducedMotion: 'reduce' });
+    const motion = await card.evaluate(el => getComputedStyle(el).transitionDuration);
+    assert.ok(motion.split(',').every(duration => parseFloat(duration) <= 0.00001), path + ' ' + motion);
+    await cardPage.emulateMedia({ reducedMotion: 'no-preference' });
+    cardEvidence.find(entry => entry.path === path).interactions = { hover: true, focusVisible: true, reducedMotion: motion };
+  }
+  await writeFile(join(output, 'card-design-evidence.json'), JSON.stringify(cardEvidence, null, 2));
+  await cardPage.close();
+
   const tutorial = await fixturePage({ colorScheme: 'dark', viewport: { width: 320, height: 880 } });
   const tutorialPath = '/ict-futures/academy/tutorials/supplemental-source-audit.html';
   const lesson = tutorial.getByRole('link', {
