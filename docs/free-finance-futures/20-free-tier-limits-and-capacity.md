@@ -1,0 +1,29 @@
+# Free-tier limits and capacity
+
+Estimates traffic and capacity under free plans.
+
+[Documentation index](README.md)
+
+## Traffic estimates and quota checks
+
+Planning model uses daily active users, two visits/user/day, six dynamic reads/visit at 30 KiB compressed each, 0.5 MiB static bytes/visit, 30-day month. Private workspace model is 20% active, 10 reads or writes at 5 KiB/day each, and 100 KiB stored per active workspace. Crypto connection estimate uses 5% of daily users concurrent at peak, one direct browser WS per participant; no relay bandwidth in the model. These are scenario inputs, not observed analytics. Cache hits at the Worker Cache API can reduce KV operations. Browser cache can reduce both requests and transferred bytes.
+
+| DAU | Worker GET/day | Dynamic GiB/30 days | Static GiB/30 days | DB GiB egress/month est. | Workspace MiB | Peak direct WS |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 120 | 0.10 | 0.29 | 0.003 | 0.20 | 1 |
+| 50 | 600 | 0.51 | 1.46 | 0.014 | 0.98 | 3 |
+| 100 | 1,200 | 1.03 | 2.93 | 0.029 | 1.95 | 5 |
+| 500 | 6,000 | 5.15 | 14.65 | 0.143 | 9.77 | 25 |
+| 1,000 | 12,000 | 10.30 | 29.30 | 0.286 | 19.53 | 50 |
+
+At most one KV read per public request plus a small schedule overhead produces roughly 12k reads/day at 1,000 DAU before edge-cache savings. A design example of 20 snapshots at four daily jobs, two KV writes each, plus 48 dispatch keys results in 208 writes/day. Measure current background dispatch, retries, logs, KV reads-per-response and previously used budget before choosing thresholds. Thirty snapshots × 120 KiB + last-known-good copies is approximately 7 MiB. DB estimates exclude indices, backups and revisions. Track actual Postgres sizes and separate durable history retention from private data. A naïve 5-second polling chart for 50 simultaneous visitors adds 36,000 Worker requests per hour; cap and pause polling or use approved direct WS. Cap project usage before quotas, avoid pay-as-you-go products, and degrade to static/reference/last-good views when the budget is reached. Scope infrastructure changes to explicitly free accounts. [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) · [Supabase pricing](https://supabase.com/pricing)
+
+The [hosting comparison](15-free-infrastructure-architecture.md) gives plan allowances, account restrictions and mitigation. Verify usage classes and pressure from traffic bursts, background jobs and retries against actual dashboards before rollout.
+
+## Limitations and verification status
+
+Traffic is modeled; existing usage has not been measured. Research baseline is 28 November 2026 (IST).
+
+## Related documents
+
+[Free infrastructure architecture](15-free-infrastructure-architecture.md) · [Data architecture and caching](18-data-architecture-and-caching.md) · [Risks and open questions](24-risks-and-open-questions.md)
