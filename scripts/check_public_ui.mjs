@@ -144,6 +144,32 @@ try {
     await page.waitForFunction(() => document.body.classList.contains('os-dark'));
   }
 
+  for (const width of [1265, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
+      for (const [path, selector] of [
+        ['/entry-models/', '.card-tag'],
+        ['/risk/', '.calc-grid label:has(#costAsOf)'],
+      ]) {
+        await page.goto(site + path);
+        await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+        const target = page.locator(selector);
+        const samples = await target.evaluateAll(sampleTextContrast);
+        assert.ok(samples.some(sample => sample.label.includes(path === '/risk/' ? 'Cost source date' : 'Exact model video needed')));
+        for (const sample of samples) {
+          assert.ok(sample.ratio >= 4.5, theme + ' ' + width + ' ' + sample.label + ': ' + sample.ratio);
+        }
+        if (path === '/entry-models/') {
+          assert.ok(await target.evaluateAll(badges => badges.every(badge =>
+            parseFloat(getComputedStyle(badge).fontSize) >= 12 &&
+            badge.scrollWidth <= badge.clientWidth
+          )));
+        }
+      }
+    }
+  }
+
   const tutorial = await fixturePage({ colorScheme: 'dark', viewport: { width: 320, height: 880 } });
   const tutorialPath = '/ict-futures/academy/tutorials/supplemental-source-audit.html';
   const lesson = tutorial.getByRole('link', {
