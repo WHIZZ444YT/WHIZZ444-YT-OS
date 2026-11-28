@@ -423,6 +423,7 @@ try {
     ['S&P 500 FUTURES · B456', '2026-11-17', 'Asset Manager'],
     ['Market not supplied', 'Date not supplied', 'Leveraged Funds'],
   ]);
+  await desk.setViewportSize({ width: 1265, height: 900 });
   const cotTable = desk.locator('.fi-table').filter({ has: desk.locator('#fiCotRows') });
   assert.equal(await cotTable.getByRole('columnheader', { name: 'Report date', exact: true }).count(), 1);
   await desk.close();
