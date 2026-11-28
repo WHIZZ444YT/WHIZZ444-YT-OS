@@ -553,7 +553,9 @@ try {
   await widgetPage.goBack();
   assert.equal(await comparisonSelect.inputValue(), 'nq');
   assert.equal(await previewButton.isEnabled(), true);
-  assert.equal(await directLinks.count(), 2);
+  assert.ok(await directLinks.isVisible());
+  const comparisonLink = widgetPage.getByRole('link', { name: 'Open comparison on TradingView' });
+  assert.match(await comparisonLink.getAttribute('href'), /CME_MINI%3ANQ1/);
   assert.equal(requests.length, requestsBeforeSelection);
   await previewButton.click();
   await frames.first().waitFor();
