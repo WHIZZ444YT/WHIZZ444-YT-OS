@@ -441,6 +441,40 @@ try {
   assert.equal(await page.locator('#appSidebar a[href="/macro/agriculture/"]').count(), 0);
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
 
+  const researchShortcuts = [
+    ['Energy Intelligence', '/macro/energy/'],
+    ['Global Macro & Liquidity', '/macro/global/'],
+    ['Integration Setup', '/data-health/integrations/'],
+  ];
+  const sidebar = page.locator('#appSidebar');
+  for (const collapsed of [true, false]) {
+    const toggleName = collapsed ? 'Collapse navigation' : 'Expand navigation';
+    await page.getByRole('button', { name: toggleName, exact: true }).click();
+    for (const [name, path] of researchShortcuts) {
+      for (const method of ['mouse', 'keyboard']) {
+        const link = sidebar.getByRole('link', { name, exact: true });
+        assert.equal(await link.count(), 1, name);
+        assert.ok(await link.isVisible(), name);
+        assert.equal(await link.locator('.os-nav-child-symbol').isVisible(), collapsed, name);
+        assert.equal(await link.locator('.os-nav-label').isVisible(), !collapsed, name);
+        assert.equal(await link.getAttribute('href'), path);
+        if (method === 'mouse') await link.click();
+        else {
+          await link.focus();
+          assert.ok(await link.evaluate(el => el === document.activeElement), name);
+          await link.press('Enter');
+        }
+        await page.waitForURL(site + path);
+        const current = sidebar.locator('[aria-current="page"]');
+        assert.equal(await current.count(), 1, path);
+        assert.equal(await current.getAttribute('href'), path);
+        assert.ok(await current.isVisible(), path);
+        assert.equal(await current.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(35, 68, 90)');
+        await page.goto(site + '/');
+      }
+    }
+  }
+
   await page.goto(site + '/academy/crosswalk/');
   assert.equal(await page.locator('#appSidebar [aria-current]').getAttribute('aria-current'), 'location');
   assert.equal(await page.locator('#appSidebar [aria-current]').getAttribute('href'), '/academy/');
