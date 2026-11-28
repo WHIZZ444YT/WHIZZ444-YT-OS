@@ -137,7 +137,7 @@ try {
     await page.waitForFunction(() => document.body.classList.contains('os-light'));
     await page.reload();
     await page.waitForFunction(() => document.body.classList.contains('os-light'));
-    assert.equal(await page.locator('.market-profile .hero').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.market-profile .hero')).backgroundColor === 'rgb(255, 255, 255)');
     const profileContrast = await page.locator('.market-profile h1, .market-profile .hero p, .market-profile .links a').evaluateAll(sampleTextContrast);
     assert.ok(profileContrast.length > 3 && profileContrast.every(sample => sample.ratio >= 4.5), market);
     await page.getByRole('button', { name: 'Switch to dark theme' }).click();
@@ -469,7 +469,10 @@ try {
         assert.equal(await current.count(), 1, path);
         assert.equal(await current.getAttribute('href'), path);
         assert.ok(await current.isVisible(), path);
-        assert.equal(await current.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(35, 68, 90)');
+        await page.waitForFunction(() => {
+          const link = document.querySelector('#appSidebar .os-nav-child[aria-current="page"]');
+          return link && getComputedStyle(link).backgroundColor === 'rgb(35, 68, 90)';
+        });
         await page.goto(site + '/');
       }
     }
