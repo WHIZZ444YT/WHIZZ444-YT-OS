@@ -315,12 +315,17 @@ try {
     contentType: "application/javascript",
     body: 'window.FINANCE_OS_CONFIG = {apiBase: location.origin};'
   }));
+  let deskCotFixture;
   await desk.route("**/api/v1/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/macro/funding")) return route.fulfill({json:{
       status:"fresh",rates:[{type:"SOFR",percentRate:4.5,effectiveDate:"2026-11-25"}]
     }});
-    if (path.endsWith("/cot")) return route.fulfill({status:503,json:{error:"COT unavailable"}});
+    if (path.endsWith("/cot")) {
+      return deskCotFixture
+        ? route.fulfill({ json: deskCotFixture })
+        : route.fulfill({ status: 503, json: { error: "COT unavailable" } });
+    }
     if (path.endsWith("/news")) return route.fulfill({json:{
       status:"stale",articles:[{title:"Fixture headline",markets:["gc"],url:"https://publisher.example/article"}]
     }});
@@ -400,6 +405,26 @@ try {
   assert.equal(await contractGrid.getByRole('button').count(), 15);
   assert.equal(await pressedCards.count(), 1);
   assert.match(await pressedCards.ariaSnapshot(), /Dow E-mini.*\[pressed\]/);
+  deskCotFixture = {
+    status: 'fresh', position_date: '2026-11-24',
+    normalizedRows: [
+      { marketName: 'NASDAQ & FUTURES', contractMarketCode: 'A123', positionDate: '2026-11-24', traderCategory: 'Dealer' },
+      { marketName: 'S&P 500 FUTURES', contractMarketCode: 'B456', reportDate: '2026-11-17', traderCategory: 'Asset Manager' },
+      { traderCategory: 'Leveraged Funds' },
+    ],
+  };
+  await desk.reload();
+  const cotRows = desk.locator('#fiCotRows tr');
+  await cotRows.first().getByText('NASDAQ & FUTURES · A123', { exact: true }).waitFor();
+  assert.deepEqual(await cotRows.evaluateAll(rows => rows.map(row =>
+    [...row.cells].slice(0, 3).map(cell => cell.textContent)
+  )), [
+    ['NASDAQ & FUTURES · A123', '2026-11-24', 'Dealer'],
+    ['S&P 500 FUTURES · B456', '2026-11-17', 'Asset Manager'],
+    ['Market not supplied', 'Date not supplied', 'Leveraged Funds'],
+  ]);
+  const cotTable = desk.locator('.fi-table').filter({ has: desk.locator('#fiCotRows') });
+  assert.equal(await cotTable.getByRole('columnheader', { name: 'Report date', exact: true }).count(), 1);
   await desk.close();
 
   await page.setViewportSize({ width: 768, height: 900 });
