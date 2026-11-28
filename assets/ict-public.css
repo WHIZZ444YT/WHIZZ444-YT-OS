@@ -20,7 +20,7 @@
 .ict-public p {line-height: 1.6}
 .ict-public a {color: var(--ict-link); text-underline-offset: .2em; overflow-wrap: anywhere}
 .ict-public a:hover {text-decoration-thickness: .15em}
-.ict-public :focus-visible {outline: 3px solid var(--ict-focus); outline-offset: 3px}
+.ict-public :focus-visible {outline: 2px solid var(--os-action); outline-offset: 3px}
 .ict-public [hidden] {display: none !important}
 .ict-public :is(h1,h2,h3,button,a,input,select,summary) {scroll-margin-top: 5rem}
 .ict-hero {max-width: 72ch; padding-block: 1rem}
@@ -102,7 +102,13 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 1rem;
 }
-.ict-academy .ict-card {padding: 1.1rem; overflow-wrap: anywhere}
+.ict-academy .ict-card {
+  padding:var(--os-card-padding);border-radius:var(--os-card-radius);background:var(--os-card-surface);
+  border-color:var(--os-line-strong);overflow-wrap:anywhere
+}
+.ict-academy .ict-card h3{font-size:var(--os-card-title)}
+.ict-academy .ict-card-link h3 a{color:var(--os-action)}
+.ict-academy .ict-card-link:active{background:var(--os-card-interactive)}
 .ict-academy .ict-card-link {position: relative; display: flex; flex-direction: column; gap: .35rem}
 .ict-academy .ict-card-link h3 a {text-decoration: none}
 .ict-academy .ict-card-link h3 a::after {content: ""; position: absolute; inset: 0; border-radius: inherit}
@@ -127,11 +133,11 @@
   .ict-academy .ict-tabs {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))}
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ict-academy .ict-card-link {transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease}
+  .ict-academy .ict-card-link {transition: transform var(--os-card-motion) ease, border-color var(--os-card-motion) ease, box-shadow var(--os-card-motion) ease}
 }
 @media (hover: hover) {
   .ict-academy .ict-card-link:hover {border-color: var(--ict-accent); box-shadow: 0 8px 24px rgb(0 0 0 / 12%)}
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ict-academy .ict-card-link:hover {transform: translateY(-2px)}
+  .ict-academy .ict-card-link:hover {transform: translateY(-1px)}
 }
