@@ -240,11 +240,12 @@ try {
     cardEvidence.push({ path, viewportChecks });
   }
   for (const [path, selector, control] of [
-    ['/futures-intelligence/', '.fi-contract-card', '.fi-contract-card'],
+    ['/futures-intelligence/', '.fi-contract-card[data-market="es"]', '.fi-contract-card[data-market="es"]'],
     ['/markets/', '.module-card', '.module-card'],
     ['/entry-models/', '.module-card', '.module-card'],
     ['/academy/playbooks/', '.ict-card-link', '.ict-card-link'],
   ]) {
+    await cardPage.mouse.move(0, 0);
     await cardPage.goto(site + path);
     const card = cardPage.locator(selector).first();
     await card.waitFor({ state: 'visible' });
@@ -263,6 +264,7 @@ try {
     if (path === '/futures-intelligence/') {
       await target.press('Enter');
       assert.equal(await target.getAttribute('aria-pressed'), 'true');
+      await cardPage.waitForFunction(() => getComputedStyle(document.querySelector('.fi-contract-card.selected')).backgroundColor === 'rgb(24, 50, 67)');
     }
     await cardPage.emulateMedia({ reducedMotion: 'reduce' });
     const motion = await card.evaluate(el => getComputedStyle(el).transitionDuration);
