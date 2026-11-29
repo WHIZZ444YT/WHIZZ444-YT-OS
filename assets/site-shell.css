@@ -238,7 +238,7 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-main-column .status-table td,.os-main-column .status-table th{border-color:#2c4053;color:#cbd9e4}
 .os-main-column .directory-card h3,.os-main-column .news-card h3{color:#e1ebf2}
 .os-main-column .directory-card a,.os-main-column .text-link{color:#8bc8c0}
-.os-main-column .muted,.os-main-column .fine-print{color:#8da3b6!important}
+.os-main-column .muted,.os-main-column .fine-print{color:var(--os-muted)!important}
 .os-main-column .data-pill{border-color:#3a6a64;background:#173933;color:#9bd5c9}
 .os-main-column .primary-button{background:var(--os-cta-surface);color:var(--os-action-ink);box-shadow:none}
 .os-main-column .primary-button:hover:not(:disabled){box-shadow:inset 0 0 0 2px currentColor}
