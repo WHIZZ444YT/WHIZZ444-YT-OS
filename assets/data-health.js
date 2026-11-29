@@ -99,7 +99,7 @@
    });
   }
   const exchangeSource = sources.get("cme") || {sourceUrl: "https://www.cmegroup.com/market-data.html", label: "CME Group"};
-  output.set("licensed-futures-market-data", {
+  if (market) output.set("licensed-futures-market-data", {
    id: "licensed-futures-market-data", title: "Licensed CME / ICE market data",
    dataset: "Exchange prices, quotes and bars", access: "Licensed entitlement required", source: exchangeSource,
    health: presentation.healthState(market, {decision: market?.status === "not-configured" ? "entitlement-missing" : null})
@@ -135,13 +135,25 @@
     ? `Registry loaded.${economic ? "" : " Economic configuration status unavailable."}${market ? "" : " Exchange status unavailable."}`
     : "Provider registry unavailable. Use the official source directory.";
    const datasets = rows(registration, economic, market);
+   const summary = element("healthUpdated");
+   if (!datasets.length) {
+    grid.textContent = "No dataset status could be displayed. Use the official source directory.";
+    summary.textContent = registration || economic || market
+     ? "No dataset statuses were returned."
+     : "Dataset health is unavailable.";
+    return;
+   }
    grid.innerHTML = datasets.map(card).join("");
    const snapshots = datasets.filter(row => ["fresh", "partial"].includes(row.health.freshness)).length;
-   element("healthUpdated").textContent = `${snapshots} of ${datasets.length} datasets report a fresh or partial snapshot. Gateway availability and upstream attempts are checked independently.`;
+   const complete = registration && economic && market;
+   const coverage = complete ? "datasets" : "displayed datasets";
+   const prefix = complete ? "" : "Partial coverage. ";
+   summary.textContent = `${prefix}${snapshots} of ${datasets.length} ${coverage} report a fresh or partial snapshot. Gateway availability and upstream attempts are checked independently.`;
   } catch {
    headline.textContent = "Health check unavailable";
    meta.textContent = "Browse the source directory for publisher links.";
    grid.textContent = "Provider status could not be displayed.";
+   element("healthUpdated").textContent = "Dataset health is unavailable.";
   } finally {
    button.disabled = false;
   }
