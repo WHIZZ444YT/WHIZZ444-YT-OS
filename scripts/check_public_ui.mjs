@@ -82,9 +82,21 @@ async function checkPrimaryNavigation() {
           await heading.waitFor({ state: 'visible', timeout: 5000 });
           assert.ok((await heading.innerText()).trim(), 'Empty page heading');
           assert.equal(await navigation.locator('[aria-current="page"]').getAttribute('href', { timeout: 5000 }), path);
-          const overflow = await page.evaluate(() =>
-            document.documentElement.scrollWidth - document.documentElement.clientWidth);
-          assert.ok(overflow <= 1, `Document overflows horizontally by ${overflow}px`);
+          const layout = await page.evaluate(() => {
+            const root = document.documentElement;
+            const overflow = root.scrollWidth - root.clientWidth;
+            if (overflow <= 1) return { overflow };
+            const elements = Array.from(document.querySelectorAll('main *, header *'))
+              .filter(node => {
+                const bounds = node.getBoundingClientRect();
+                return bounds.width > 0 && bounds.right > root.clientWidth + 1
+                  && !node.closest('.fi-table-wrap');
+              })
+              .slice(0, 12)
+              .map(node => node.tagName + ':' + (node.id || node.getAttribute('class') || node.getAttribute('name') || ''));
+            return { overflow, elements };
+          });
+          assert.ok(layout.overflow <= 1, `Document overflows horizontally by ${layout.overflow}px (${layout.elements?.join(', ')})`);
         } catch (error) {
           failures.push(`${width}px ${path}: ${error.message.split('\n')[0]}`);
         }
