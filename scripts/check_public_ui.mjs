@@ -206,7 +206,6 @@ try {
   for (const [path, selector] of [
     ['/research/positioning/', '#cotReport'],
     ['/academy/', '.ict-tabs a[aria-current="page"]'],
-    ['/account/', '.account-auth-tabs button.active'],
   ]) {
     await page.goto(site + path);
     const control = page.locator(selector).first();
@@ -1458,6 +1457,14 @@ try {
   }));
   await workspace.goto(site + '/account/');
   await workspace.getByRole('heading', { name: 'Sign in to your private workspace' }).waitFor();
+  for (const theme of ['dark', 'light']) {
+    await workspace.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
+    await workspace.reload();
+    await workspace.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+    const signInTab = workspace.locator('.account-auth-tabs button.active');
+    assert.equal(await signInTab.evaluate(node => getComputedStyle(node).backgroundColor),
+      theme === 'dark' ? 'rgb(24, 50, 67)' : 'rgb(232, 245, 243)', 'Account ' + theme);
+  }
   await contextForAccount.route(url => url.pathname.startsWith('/__workspace-fixture/'), route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
