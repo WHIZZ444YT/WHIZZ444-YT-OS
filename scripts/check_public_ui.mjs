@@ -185,6 +185,21 @@ try {
   }
 
   for (const theme of ['light', 'dark']) {
+    await page.goto(site + '/futures-intelligence/');
+    await page.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
+    await page.reload();
+    await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+    for (const selector of ['.fi-table th', '.fi-disclaimer b', '.fi-disclaimer > a']) {
+      const samples = await page.locator(selector).evaluateAll(sampleTextContrast);
+      assert.ok(samples.length > 0, selector);
+      for (const sample of samples) {
+        assert.ok(sample.ratio >= 4.5, `${theme} Futures Desk: ${sample.label} has contrast ${sample.ratio.toFixed(2)}:1`);
+      }
+    }
+    assert.equal(await page.locator('html').evaluate(node => getComputedStyle(node).scrollBehavior), 'auto');
+  }
+
+  for (const theme of ['light', 'dark']) {
     await page.goto(site + '/');
     await page.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
     await page.reload();
