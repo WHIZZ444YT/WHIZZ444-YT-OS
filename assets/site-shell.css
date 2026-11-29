@@ -1,7 +1,11 @@
 /* Tokens, shared layout and components, then feature overrides. */
 :root {
   --os-bg: #0c1420;
-  --os-card: #152233;
+  --os-card: #142437;
+  --os-hero-surface: #142639;
+  --os-section-surface: #111e2c;
+  --os-control-surface: #183243;
+  --os-cta-surface: #90d7c0;
   --os-ink: #ecf3fa;
   --os-muted: #a9b9ca;
   --os-line: #2a3b4e;
@@ -48,6 +52,10 @@
 body.os-light {
   --os-bg: #f5f8fc;
   --os-card: #fff;
+  --os-hero-surface: #edf5f9;
+  --os-section-surface: #fff;
+  --os-control-surface: #f2f7fa;
+  --os-cta-surface: #087064;
   --os-surface: #fff;
   --os-ink: #122539;
   --os-text: #122539;
@@ -207,14 +215,14 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-app-shell.sidebar-collapsed .os-nav-link{justify-content:center;padding:7px 4px}
 .os-app-shell.sidebar-collapsed .os-nav-symbol{width:30px;height:30px}
 .os-app-shell.sidebar-collapsed .os-sidebar-foot{justify-content:center;padding-inline:8px}
-.os-main-column .page-hero{margin:0 0 15px;padding:25px 28px;border:1px solid #2b4255;border-radius:12px;background:#132538;box-shadow:none}
+.os-main-column .page-hero{margin:0 0 15px;padding:25px 28px;border:1px solid #2b4255;border-radius:var(--os-card-radius);background:var(--os-hero-surface);box-shadow:none}
 .os-main-column .page-hero:after{display:none}
-.os-main-column .page-hero h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.035em;font-weight:850;color:#ecf3f7}
-.os-main-column .page-hero>p:not(.kicker){max-width:900px;color:#aabccc;font-size:12px;line-height:1.7}
-.os-main-column .kicker{font-size:8px;color:#7fc7bc;letter-spacing:.14em}
-.os-main-column .stats-row b{font-size:18px;color:#dce9ef}
-.os-main-column .stats-row span{font-size:9px;color:#91a8ba}
-.os-main-column .content-section{margin:12px 0;padding:19px 20px;border:1px solid var(--os-line);border-radius:var(--os-radius-md);background:var(--os-card);box-shadow:none}
+.os-main-column .page-hero h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.035em;font-weight:850;color:var(--os-text)}
+.os-main-column .page-hero>p:not(.kicker){max-width:900px;color:var(--os-muted);font-size:12px;line-height:1.7}
+.os-main-column .kicker{font-size:8px;color:var(--os-action);letter-spacing:.14em}
+.os-main-column .stats-row b{font-size:18px;color:var(--os-text)}
+.os-main-column .stats-row span{font-size:9px;color:var(--os-muted)}
+.os-main-column .content-section{margin:12px 0;padding:19px 20px;border:1px solid var(--os-line);border-radius:var(--os-card-radius);background:var(--os-section-surface);box-shadow:none}
 .os-main-column .content-section h2{font-size:16px;letter-spacing:-.02em;font-weight:820;color:var(--os-ink)}
 .os-main-column .content-section h3{color:var(--os-ink)}
 .os-main-column .content-section p{color:var(--os-muted);font-size:11px;line-height:1.7}
@@ -232,8 +240,8 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-main-column .directory-card a,.os-main-column .text-link{color:#8bc8c0}
 .os-main-column .muted,.os-main-column .fine-print{color:#8da3b6!important}
 .os-main-column .data-pill{border-color:#3a6a64;background:#173933;color:#9bd5c9}
-.os-main-column .primary-button{background:#286c72;color:#f0fbf8;box-shadow:none}
-.os-main-column .primary-button:hover{background:#347f82}
+.os-main-column .primary-button{background:var(--os-cta-surface);color:var(--os-action-ink);box-shadow:none}
+.os-main-column .primary-button:hover:not(:disabled){box-shadow:inset 0 0 0 2px currentColor}
 .os-main-column .result-panel{color:#cde0e8}
 .os-main-column .table-wrap{max-width:100%;overflow-x:auto}
 .os-main-column table{min-width:620px}
@@ -672,20 +680,49 @@ body {font-size: var(--os-body-size)}
 .os-main-column :is(.module-card .card-cta,.directory-card a,.news-card a),
 .os-futures-desk .fi-contract-foot span:last-child{color:var(--os-action)}
 .os-futures-desk .fi-contract-card :is(.fi-contract-name,.fi-contract-role,.fi-contract-foot){color:var(--os-muted)}
-.os-main-column .module-card,.os-futures-desk .fi-contract-card{
+.os-main-column :is(.module-card,.ict-card-link),.os-futures-desk .fi-contract-card{
   box-shadow:none;transition:transform var(--os-card-motion) ease,border-color var(--os-card-motion) ease,background-color var(--os-card-motion) ease;
 }
 @media (hover:hover){
-  .os-main-column .module-card:hover,.os-futures-desk .fi-contract-card:hover{
+  .os-main-column :is(.module-card,.ict-card-link):hover,.os-futures-desk .fi-contract-card:hover{
     transform:translateY(-1px);border-color:var(--os-action);background:var(--os-card-interactive);box-shadow:none;
   }
 }
-.os-main-column .module-card:focus-visible,.os-futures-desk .fi-contract-card:focus-visible{
+.os-main-column :is(.module-card,.ict-card-link):focus-visible,.os-futures-desk .fi-contract-card:focus-visible{
   outline:2px solid var(--os-action);outline-offset:2px;
 }
-.os-main-column .module-card:active,.os-futures-desk .fi-contract-card:active{transform:none;background:var(--os-card-interactive)}
+.os-main-column :is(.module-card,.ict-card-link):active,.os-futures-desk .fi-contract-card:active{transform:none;background:var(--os-card-interactive)}
 .os-futures-desk .fi-contract-card.selected{border-color:var(--os-action);background:var(--os-card-interactive)}
 @media (prefers-reduced-motion:reduce){
-  .os-main-column .module-card,.os-futures-desk .fi-contract-card{transition:none}
-  .os-main-column .module-card:hover,.os-futures-desk .fi-contract-card:hover{transform:none}
+  .os-main-column :is(.module-card,.ict-card-link),.os-futures-desk .fi-contract-card{transition:none}
+  .os-main-column :is(.module-card,.ict-card-link):hover,.os-futures-desk .fi-contract-card:hover{transform:none}
 }
+
+/* Shared research surfaces, controls and keyboard access. */
+.os-main-column :is(.health-summary,.health-card,.voi-control-panel,.voi-metric,.strategy-readiness,.ict-card) {
+  background:var(--os-card-surface);color:var(--os-text);
+  border-color:var(--os-line-strong);border-radius:var(--os-card-radius);box-shadow:none;
+}
+.os-main-column :is(.health-summary,.health-card,.voi-control-panel,.voi-metric,.strategy-readiness) :is(h2,h3,strong) {
+  color:var(--os-text);
+}
+.os-main-column :is(.health-card,.voi-metric,.strategy-readiness) :is(p,dt,small) {color:var(--os-muted)}
+.os-main-column :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(:disabled) {
+  min-inline-size:0;max-inline-size:100%;
+}
+.os-main-column :is(.search-input,.calc-grid input,.calc-grid select,.auth-card input) {
+  border-color:var(--os-line-strong);background:var(--os-control-surface);color:var(--os-text);
+}
+.os-main-column :is(.search-input,input)::placeholder {color:var(--os-muted)}
+.os-main-column :is(.table-wrap,.os-contract-date-table-wrap),.os-futures-desk .fi-table-wrap {
+  max-inline-size:100%;overflow-x:auto;overscroll-behavior-inline:contain;
+  scrollbar-color:var(--os-line-strong) transparent;
+}
+.os-main-column :is(.table-wrap,.os-contract-date-table-wrap) table,.os-futures-desk .fi-table {
+  font-variant-numeric:tabular-nums;
+}
+.os-main-column :is(.table-wrap,.os-contract-date-table-wrap):focus-visible,
+.os-futures-desk .fi-table-wrap:focus-visible {
+  outline:2px solid var(--os-focus);outline-offset:-2px;
+}
+.os-main-column .primary-button:disabled {cursor:not-allowed}

@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Verify runtime
         id: runtime
         run: |
@@ -74,6 +75,8 @@ jobs:
           npm run worker:dry-run
       - name: Check responsive public pages in Chromium
         id: browser
+        env:
+          FINANCE_OS_VISUAL_BASE: ${{ github.event.pull_request.base.sha }}
         if: matrix.cutover == '0'
         run: |
           npm install --prefix "$RUNNER_TEMP/public-ui" --no-audit --no-fund playwright@1.56.1
