@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createContext, runInContext } from 'node:vm';
+
+const source = name => readFileSync(new URL('../assets/' + name, import.meta.url), 'utf8');
+
+async function render(responses) {
+  const nodes = new Map();
+  let refresh;
+  const window = { FINANCE_OS_API_BASE: 'https://gateway.example' };
+  const context = createContext({
+    window, URL, AbortSignal,
+    document: {
+      getElementById(id) {
+        if (!nodes.has(id)) nodes.set(id, {
+          addEventListener(_type, handler) { refresh = handler; }
+        });
+        return nodes.get(id);
+      }
+    },
+    async fetch(url) {
+      const body = responses[new URL(url).pathname];
+      return { ok: body !== undefined, status: body === undefined ? 503 : 200, json: async () => body };
+    }
+  });
+  runInContext(source('provider-presentation.js'), context);
+  runInContext(source('data-health.js'), context);
+  await refresh();
+  return nodes;
+}
+
+test('reports unavailable dataset health when all status APIs fail', async () => {
+  const nodes = await render({ '/health': { ok: true } });
+  assert.equal(nodes.get('healthHeadline').textContent, 'Gateway responding');
+  assert.equal(nodes.get('healthUpdated').textContent, 'Dataset health is unavailable.');
+  assert.equal(nodes.get('healthRefresh').disabled, false);
+});
+
+test('labels a snapshot count as partial coverage when a status API fails', async () => {
+  const nodes = await render({
+    '/api/v1/economic/providers': {
+      providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh' } }]
+    }
+  });
+  assert.match(nodes.get('healthUpdated').textContent, /Partial coverage.*1 of 1 displayed datasets/);
+  assert.match(nodes.get('healthGrid').innerHTML, /BLS/);
+  assert.doesNotMatch(nodes.get('healthGrid').innerHTML, /Licensed CME/);
+});
+
+test('keeps the complete snapshot summary when all status APIs respond', async () => {
+  const nodes = await render({
+    '/api/v1/providers': { providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh' } }] },
+    '/api/v1/economic/providers': { providers: [] },
+    '/api/v1/market-data/status': { status: 'not-configured' }
+  });
+  assert.match(nodes.get('healthUpdated').textContent, /^1 of 2 datasets/);
+  assert.match(nodes.get('healthGrid').innerHTML, /Licensed CME/);
+});
