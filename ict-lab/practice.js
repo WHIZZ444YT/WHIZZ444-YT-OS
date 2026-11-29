@@ -30,7 +30,7 @@ import {PRACTICE_KEY, FIXTURE_DATE, FIXTURE_START, closedBarTime, readAttempt, a
     Object.assign(el,opts);return el;
   }
   function form(box,label,setup,submit){
-    const f=add(box,'form');f.style.cssText='display:grid;gap:.8rem;max-width:46rem;margin:1rem 0';
+    const f=add(box,'form');f.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;max-width:46rem;margin:1rem 0';
     setup(f);add(f,'button',label).type='submit';const out=add(box,'p');out.setAttribute('role','status');
     f.onsubmit=async e=>{
       e.preventDefault();

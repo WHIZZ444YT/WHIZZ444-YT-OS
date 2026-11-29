@@ -401,10 +401,10 @@ body.os-futures-desk{background:var(--os-bg);color:var(--os-text)}
 .os-futures-desk .fi-filter.active,.os-futures-desk .fi-tab.active{background:#27575b;color:#e7f3f2;border-color:#4d8f8c}
 .os-futures-desk .fi-search-wrap input{background:#0d1b29;border-color:#354c60;color:#e2edf3}
 .os-futures-desk .fi-table th,.os-futures-desk .fi-table td{border-color:#2a4053;color:#cbd9e4}
-.os-futures-desk .fi-table th{color:#91a8b9}
+.os-futures-desk .fi-table th{background:#142437;color:#91a8b9}
 .os-futures-desk .fi-news-item,.os-futures-desk .fi-disclaimer{border-color:#2b4054;background:#111e2c;color:#9fb3c2}
-.os-futures-desk .fi-news-title{color:#dbe7ef}
-.os-futures-desk .fi-source-link,.os-futures-desk .fi-source-row a{color:#8ec9c1}
+.os-futures-desk .fi-news-title,.os-futures-desk .fi-disclaimer b{color:#dbe7ef}
+.os-futures-desk .fi-source-link,.os-futures-desk .fi-source-row a,.os-futures-desk .fi-disclaimer>a{color:#8ec9c1}
 .os-futures-desk .fi-empty,.os-futures-desk .fi-loading{background:#142437;border-color:#30465b;color:#9fb3c2}
 .os-futures-desk .fi-quote-placeholder{color:#e2c48f}
 .os-futures-desk .fi-status-pill{border-color:#40566a;color:#b6c6d2;background:#17283a}
@@ -414,6 +414,12 @@ body.os-futures-desk{background:var(--os-bg);color:var(--os-text)}
 .os-futures-desk .fi-rates-grid .fi-rate-card strong{color:#dce9f0}
 .os-futures-desk .fi-main a:focus-visible,.os-futures-desk .fi-main button:focus-visible,.os-futures-desk .fi-main input:focus-visible{outline:3px solid #78d0c2;outline-offset:3px}
 @media(max-width:850px){.os-futures-desk .fi-main{width:calc(100% - 28px)}.os-futures-desk .head-inner{width:calc(100% - 24px)}.os-futures-desk .fi-ict-link{display:none}}
+@media(max-width:400px){
+  .os-futures-desk .head-inner{gap:8px}
+  .os-futures-desk .head-inner .brand{flex:1 1 0}
+  .os-futures-desk .head-inner .brand>span:last-child{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .os-futures-desk .head-inner :is(.os-sidebar-toggle,.os-theme-toggle){flex-shrink:0}
+}
 /* ICT terminal keeps its own preference key and controls; tokens are dark by default. */
 body.os-ict-terminal{background:var(--bg);color:var(--ink)}
 body.os-ict-terminal.dark{color-scheme:dark;--bg:#0a1420;--surface:#111e2c;--surface2:#142437;--surface3:#1b2d40;--ink:#e3edf5;--muted:#91a5b8;--line:#2a3b4e;--navy:#091827;--navy2:#142d43;--blue:#75a9d2;--teal:#5ab9b0;--green:#54b58d;--amber:#d9ad69;--red:#d67c83;--violet:#b6a9ed;--shadow:0 12px 32px rgba(0,0,0,.18);--focus:#78d0c2;background:var(--bg);color:var(--ink)}

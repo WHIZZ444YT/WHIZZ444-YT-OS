@@ -11,6 +11,39 @@ const cases = [
   ['c34', '/ict-lab/learn/c34/'], ['charts', '/charts/'], ['reports', '/research/reports/'],
 ];
 
+async function checkManifestRoutes() {
+  const manifest = await fetch(site + '/route-manifest.json', {
+    redirect: 'error', signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(manifest.status, 200, 'Generated route manifest');
+  const { routes } = await manifest.json();
+  const paths = Object.keys(routes);
+  assert.ok(paths.length > 0, 'Generated route manifest is empty');
+
+  const failures = [];
+  const batchSize = 8;
+  for (let offset = 0; offset < paths.length; offset += batchSize) {
+    const results = await Promise.allSettled(paths.slice(offset, offset + batchSize).map(async path => {
+      const response = await fetch(site + path, {
+        redirect: 'manual', signal: AbortSignal.timeout(10000),
+      });
+      const html = await response.text();
+      assert.equal(response.status, 200, path);
+      assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/i, path);
+      assert.match(html, /<title>\s*[^<]+<\/title>/i, path);
+    }));
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        failures.push(`${paths[offset + index]}: ${result.reason.message}`);
+      }
+    });
+  }
+  assert.equal(failures.length, 0, failures.join('\n'));
+  console.log(`Verified HTTP delivery of ${paths.length} generated HTML routes.`);
+}
+
+await checkManifestRoutes();
+
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 const blockExternal = route => route.request().url().startsWith(site + '/')
@@ -20,6 +53,62 @@ async function fixturePage(options = {}) {
   await page.route('**/*', blockExternal);
   return page;
 }
+async function checkPrimaryNavigation() {
+  const page = await fixturePage({ reducedMotion: 'reduce' });
+  const navigation = page.locator('#appSidebar .os-sidebar-nav');
+  const failures = [];
+  try {
+    await page.goto(site + '/');
+    const paths = await navigation.getByRole('link').evaluateAll(links => links.map(link => link.pathname));
+    assert.ok(paths.length > 0, 'Primary navigation has no destinations');
+    assert.equal(new Set(paths).size, paths.length, 'Duplicate primary navigation destinations');
+
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of paths) {
+        try {
+          await page.goto(site + '/');
+          if (width === 320) {
+            await page.getByRole('button', { name: 'Open navigation' }).press('Enter');
+          }
+          const link = navigation.locator(`a[href="${path}"]`);
+          if (path === '/') {
+            await link.press('Enter', { timeout: 5000 });
+          } else {
+            const navigationDone = page.waitForURL(site + path, { timeout: 10000 });
+            await Promise.all([navigationDone, link.press('Enter', { timeout: 5000 })]);
+          }
+          const heading = page.locator('main h1').first();
+          await heading.waitFor({ state: 'visible', timeout: 5000 });
+          assert.ok((await heading.innerText()).trim(), 'Empty page heading');
+          assert.equal(await navigation.locator('[aria-current="page"]').getAttribute('href', { timeout: 5000 }), path);
+          const layout = await page.evaluate(() => {
+            const root = document.documentElement;
+            const overflow = root.scrollWidth - root.clientWidth;
+            if (overflow <= 1) return { overflow };
+            const elements = Array.from(document.querySelectorAll('main *, header *'))
+              .filter(node => {
+                const bounds = node.getBoundingClientRect();
+                return bounds.width > 0 && bounds.right > root.clientWidth + 1
+                  && !node.closest('.fi-table-wrap');
+              })
+              .slice(0, 12)
+              .map(node => node.tagName + ':' + (node.id || node.getAttribute('class') || node.getAttribute('name') || ''));
+            return { overflow, elements };
+          });
+          assert.ok(layout.overflow <= 1, `Document overflows horizontally by ${layout.overflow}px (${layout.elements?.join(', ')})`);
+        } catch (error) {
+          failures.push(`${width}px ${path}: ${error.message.split('\n')[0]}`);
+        }
+      }
+    }
+    assert.equal(failures.length, 0, failures.join('\n'));
+    console.log(`Verified keyboard navigation, page headings, active state and layout for ${paths.length} primary destinations at 320px and 1440px.`);
+  } finally {
+    await page.close();
+  }
+}
+
 function sampleTextContrast(elements) {
 
   const channels = value => value.match(/[\d.]+/g).map(Number);
@@ -48,6 +137,7 @@ function sampleTextContrast(elements) {
   });
 }
 try {
+  await checkPrimaryNavigation();
   const page = await fixturePage({ reducedMotion: 'reduce' });
   for (const theme of ['dark', 'light']) {
     for (const width of [320, 360, 390, 768, 1280, 1440]) {
@@ -92,6 +182,21 @@ try {
         assert.ok(sample.ratio >= 4.5, `${theme} ${path}: ${sample.label} has contrast ${sample.ratio.toFixed(2)}:1`);
       }
     }
+  }
+
+  for (const theme of ['light', 'dark']) {
+    await page.goto(site + '/futures-intelligence/');
+    await page.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
+    await page.reload();
+    await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+    for (const selector of ['.fi-table th', '.fi-disclaimer b', '.fi-disclaimer > a']) {
+      const samples = await page.locator(selector).evaluateAll(sampleTextContrast);
+      assert.ok(samples.length > 0, selector);
+      for (const sample of samples) {
+        assert.ok(sample.ratio >= 4.5, `${theme} Futures Desk: ${sample.label} has contrast ${sample.ratio.toFixed(2)}:1`);
+      }
+    }
+    assert.equal(await page.locator('html').evaluate(node => getComputedStyle(node).scrollBehavior), 'auto');
   }
 
   for (const theme of ['light', 'dark']) {
@@ -554,7 +659,7 @@ try {
         else {
           await link.focus();
           assert.ok(await link.evaluate(el => el === document.activeElement), name);
-          await link.press('Enter');
+          await link.press('Enter', { timeout: 5000 });
         }
         await page.waitForURL(site + path);
         const current = sidebar.locator('[aria-current="page"]');
