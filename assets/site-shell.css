@@ -401,10 +401,10 @@ body.os-futures-desk{background:var(--os-bg);color:var(--os-text)}
 .os-futures-desk .fi-filter.active,.os-futures-desk .fi-tab.active{background:#27575b;color:#e7f3f2;border-color:#4d8f8c}
 .os-futures-desk .fi-search-wrap input{background:#0d1b29;border-color:#354c60;color:#e2edf3}
 .os-futures-desk .fi-table th,.os-futures-desk .fi-table td{border-color:#2a4053;color:#cbd9e4}
-.os-futures-desk .fi-table th{color:#91a8b9}
+.os-futures-desk .fi-table th{background:#142437;color:#91a8b9}
 .os-futures-desk .fi-news-item,.os-futures-desk .fi-disclaimer{border-color:#2b4054;background:#111e2c;color:#9fb3c2}
-.os-futures-desk .fi-news-title{color:#dbe7ef}
-.os-futures-desk .fi-source-link,.os-futures-desk .fi-source-row a{color:#8ec9c1}
+.os-futures-desk .fi-news-title,.os-futures-desk .fi-disclaimer b{color:#dbe7ef}
+.os-futures-desk .fi-source-link,.os-futures-desk .fi-source-row a,.os-futures-desk .fi-disclaimer>a{color:#8ec9c1}
 .os-futures-desk .fi-empty,.os-futures-desk .fi-loading{background:#142437;border-color:#30465b;color:#9fb3c2}
 .os-futures-desk .fi-quote-placeholder{color:#e2c48f}
 .os-futures-desk .fi-status-pill{border-color:#40566a;color:#b6c6d2;background:#17283a}
