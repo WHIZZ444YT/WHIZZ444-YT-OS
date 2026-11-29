@@ -11,6 +11,39 @@ const cases = [
   ['c34', '/ict-lab/learn/c34/'], ['charts', '/charts/'], ['reports', '/research/reports/'],
 ];
 
+async function checkManifestRoutes() {
+  const manifest = await fetch(site + '/route-manifest.json', {
+    redirect: 'error', signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(manifest.status, 200, 'Generated route manifest');
+  const { routes } = await manifest.json();
+  const paths = Object.keys(routes);
+  assert.ok(paths.length > 0, 'Generated route manifest is empty');
+
+  const failures = [];
+  const batchSize = 8;
+  for (let offset = 0; offset < paths.length; offset += batchSize) {
+    const results = await Promise.allSettled(paths.slice(offset, offset + batchSize).map(async path => {
+      const response = await fetch(site + path, {
+        redirect: 'manual', signal: AbortSignal.timeout(10000),
+      });
+      const html = await response.text();
+      assert.equal(response.status, 200, path);
+      assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/i, path);
+      assert.match(html, /<title>\s*[^<]+<\/title>/i, path);
+    }));
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        failures.push(`${paths[offset + index]}: ${result.reason.message}`);
+      }
+    });
+  }
+  assert.equal(failures.length, 0, failures.join('\n'));
+  console.log(`Verified HTTP delivery of ${paths.length} generated HTML routes.`);
+}
+
+await checkManifestRoutes();
+
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 const blockExternal = route => route.request().url().startsWith(site + '/')
