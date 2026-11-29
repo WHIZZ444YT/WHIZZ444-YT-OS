@@ -238,7 +238,7 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-main-column .status-table td,.os-main-column .status-table th{border-color:#2c4053;color:#cbd9e4}
 .os-main-column .directory-card h3,.os-main-column .news-card h3{color:#e1ebf2}
 .os-main-column .directory-card a,.os-main-column .text-link{color:#8bc8c0}
-.os-main-column .muted,.os-main-column .fine-print{color:#8da3b6!important}
+.os-main-column .muted,.os-main-column .fine-print{color:var(--os-muted)!important}
 .os-main-column .data-pill{border-color:#3a6a64;background:#173933;color:#9bd5c9}
 .os-main-column .primary-button{background:var(--os-cta-surface);color:var(--os-action-ink);box-shadow:none}
 .os-main-column .primary-button:hover:not(:disabled){box-shadow:inset 0 0 0 2px currentColor}
@@ -726,3 +726,29 @@ body {font-size: var(--os-body-size)}
   outline:2px solid var(--os-focus);outline-offset:-2px;
 }
 .os-main-column .primary-button:disabled {cursor:not-allowed}
+
+/* Research selectors and page-level tabs use the same states as Desk controls. */
+.os-main-column :is(.cot-controls,.voi-controls,.ict-chart-controls) :is(select,input:not([type=checkbox],[type=radio])) {
+  background:var(--os-control-surface);color:var(--os-text);border-color:var(--os-line-strong);
+}
+.os-main-column :is(.ict-tabs a,.module-nav a,.cot-toggle),
+#accountApp :is(.account-auth-tabs,.workspace-tabs) button {
+  background:var(--os-card-surface);color:var(--os-text);border:1px solid var(--os-line-strong);
+  transition:background-color .14s ease,border-color .14s ease,color .14s ease;
+}
+.os-main-column :is(.ict-tabs a,.module-nav a):is([aria-current="page"],[aria-current="location"]),
+.os-main-column .cot-toggle:is(.active,[aria-pressed="true"]),
+#accountApp :is(.account-auth-tabs,.workspace-tabs) button:is(.active,[aria-selected="true"]) {
+  background:var(--os-card-interactive);color:var(--os-text);border-color:var(--os-action);
+  box-shadow:inset 2px 0 var(--os-action);
+}
+@media (hover:hover) {
+  .os-main-column :is(.ict-tabs a,.module-nav a,.cot-toggle):hover:not(:disabled),
+  #accountApp :is(.account-auth-tabs,.workspace-tabs) button:hover:not(:disabled) {
+    background:var(--os-card-interactive);border-color:var(--os-action);color:var(--os-text);
+  }
+}
+.os-main-column :is(.ict-tabs a,.module-nav a,.cot-toggle):focus-visible,
+#accountApp :is(.account-auth-tabs,.workspace-tabs) button:focus-visible {
+  outline:2px solid var(--os-focus);outline-offset:2px;
+}
