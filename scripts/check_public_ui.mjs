@@ -53,6 +53,50 @@ async function fixturePage(options = {}) {
   await page.route('**/*', blockExternal);
   return page;
 }
+async function checkPrimaryNavigation() {
+  const page = await fixturePage({ reducedMotion: 'reduce' });
+  const navigation = page.getByRole('navigation', { name: 'Futures product areas' });
+  const failures = [];
+  try {
+    await page.goto(site + '/');
+    const paths = await navigation.getByRole('link').evaluateAll(links => links.map(link => link.pathname));
+    assert.ok(paths.length > 0, 'Primary navigation has no destinations');
+    assert.equal(new Set(paths).size, paths.length, 'Duplicate primary navigation destinations');
+
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of paths) {
+        try {
+          await page.goto(site + '/');
+          if (width === 320) {
+            await page.getByRole('button', { name: 'Open navigation' }).press('Enter');
+          }
+          const link = navigation.locator(`a[href="${path}"]`);
+          if (path === '/') {
+            await link.press('Enter');
+          } else {
+            const navigationDone = page.waitForURL(site + path);
+            await Promise.all([navigationDone, link.press('Enter')]);
+          }
+          const heading = page.locator('main h1').first();
+          await heading.waitFor({ state: 'visible', timeout: 5000 });
+          assert.ok((await heading.innerText()).trim(), 'Empty page heading');
+          assert.equal(await navigation.locator('[aria-current="page"]').getAttribute('href', { timeout: 5000 }), path);
+          const overflow = await page.evaluate(() =>
+            document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          assert.ok(overflow <= 1, `Document overflows horizontally by ${overflow}px`);
+        } catch (error) {
+          failures.push(`${width}px ${path}: ${error.message.split('\n')[0]}`);
+        }
+      }
+    }
+    assert.equal(failures.length, 0, failures.join('\n'));
+    console.log(`Verified keyboard navigation, page headings, active state and layout for ${paths.length} primary destinations at 320px and 1440px.`);
+  } finally {
+    await page.close();
+  }
+}
+
 function sampleTextContrast(elements) {
 
   const channels = value => value.match(/[\d.]+/g).map(Number);
@@ -81,6 +125,7 @@ function sampleTextContrast(elements) {
   });
 }
 try {
+  await checkPrimaryNavigation();
   const page = await fixturePage({ reducedMotion: 'reduce' });
   for (const theme of ['dark', 'light']) {
     for (const width of [320, 360, 390, 768, 1280, 1440]) {
