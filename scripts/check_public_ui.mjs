@@ -203,6 +203,28 @@ try {
     }
   }
 
+  for (const [path, selector] of [
+    ['/research/positioning/', '#cotReport'],
+    ['/academy/', '.ict-tabs a[aria-current="page"]'],
+    ['/account/', '.account-auth-tabs button.active'],
+  ]) {
+    await page.goto(site + path);
+    const control = page.locator(selector).first();
+    await control.waitFor({ state: 'visible' });
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
+      await page.reload();
+      await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+      assert.equal(await control.evaluate(node => getComputedStyle(node).backgroundColor),
+        theme === 'dark' ? 'rgb(24, 50, 67)' :
+          path === '/research/positioning/' ? 'rgb(242, 247, 250)' : 'rgb(232, 245, 243)',
+        path + ' ' + theme);
+      await page.keyboard.press('Tab');
+      await control.focus();
+      assert.notEqual(await control.evaluate(node => getComputedStyle(node).outlineStyle), 'none', path);
+    }
+  }
+
   await page.setViewportSize({ width: 1265, height: 900 });
   for (const theme of ['light', 'dark']) {
     for (const [path, heading] of [
