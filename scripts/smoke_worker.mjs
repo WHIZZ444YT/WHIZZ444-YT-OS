@@ -76,6 +76,12 @@ function addResult(results, failures, degraded, { name, ok, note, isDegraded = f
 
 export async function runWorkerSmoke({ baseUrl, frontendOrigin = DEFAULT_FRONTEND_ORIGIN, fetchImpl = fetch, versionId, statusOnly = false } = {}) {
   const base = normalizedBaseUrl(baseUrl);
+  let allowedFrontendOrigin;
+  try {
+    allowedFrontendOrigin = normalizedBaseUrl(frontendOrigin);
+  } catch {
+    throw new Error('Pass a valid frontend origin without a path, query, or fragment.');
+  }
   if (versionId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(versionId)) {
     throw new Error('Pass a valid Worker version UUID for a version override.');
   }
@@ -103,7 +109,7 @@ export async function runWorkerSmoke({ baseUrl, frontendOrigin = DEFAULT_FRONTEN
   });
 
   for (const [name, origin, expectedOrigin] of [
-    ['CORS allow-listed frontend', frontendOrigin, frontendOrigin],
+    ['CORS allow-listed frontend', allowedFrontendOrigin, allowedFrontendOrigin],
     ['CORS rejects unknown origin', 'https://untrusted.invalid', null],
   ]) {
     const preflight = await requestJson(fetchImpl, base, '/health', {
