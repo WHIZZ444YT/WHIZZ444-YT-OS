@@ -20,8 +20,23 @@ as $$ select string_to_array($1, '/') $$;
 \ir ../supabase/migrations/20261127120000_require_futures_display_expiry.sql
 \ir ../supabase/migrations/20261126120000_preserve_economic_observation_revisions.sql
 
+\ir ../supabase/migrations/20261108151112_add_strategy_backtest_runs_and_trades.sql
+\ir ../supabase/migrations/20261108161355_add_cloud_workspace_notes_and_alert_events.sql
+\ir ../supabase/migrations/20261119125110_complete_private_workspace_records.sql
+\ir ../supabase/migrations/20261129123000_index_journal_trade_source_backtest.sql
+
 create function public.fixture_assert(ok boolean, label text) returns void language plpgsql
 as $$ begin if ok is distinct from true then raise exception '%', label; end if; end $$;
+
+select public.fixture_assert(exists (
+  select 1
+  from pg_index
+  where indexrelid = 'public.journal_trades_source_backtest_owner_idx'::regclass
+    and indrelid = 'public.journal_trades'::regclass
+    and indisvalid
+    and pg_get_indexdef(indexrelid, 1, false) = 'source_backtest_id'
+    and pg_get_indexdef(indexrelid, 2, false) = 'user_id'
+), 'journal trades source backtest foreign key index');
 
 set local role service_role;
 insert into public.economic_observations
