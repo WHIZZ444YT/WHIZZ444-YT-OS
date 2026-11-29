@@ -226,6 +226,7 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-main-column .content-section h2{font-size:16px;letter-spacing:-.02em;font-weight:820;color:var(--os-ink)}
 .os-main-column .content-section h3{color:var(--os-ink)}
 .os-main-column .content-section p{color:var(--os-muted);font-size:11px;line-height:1.7}
+.os-main-column :is(#nyFedFunding,#treasuryCurves) > p{color:var(--os-text)}
 .os-main-column .section-top{margin-bottom:13px}
 .os-main-column .card-eyebrow{color:#76bcb3}
 .os-main-column .card-cta{color:#90c8c0}
