@@ -70,7 +70,7 @@ def timecode(seconds):
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
 
 
-def resource_list(sources, catalog, limit=None, coverage=None, *, searchable=False):
+def resource_list(sources, catalog, limit=None, coverage=None, *, searchable=False, video_details=True):
     rendered, seen = [], set()
     for rank, source in enumerate(sources, 1):
         video = catalog["videos"][source["id"]]
@@ -91,23 +91,33 @@ def resource_list(sources, catalog, limit=None, coverage=None, *, searchable=Fal
                     "Evidence: " + verification(video), "Playback: " + video["playback"].lower(), "Embed: " + video["embedding"].lower()]
         if seconds is not None:
             evidence.append(video.get("chapterStatus", "Offsets not independently checked"))
-        rendered.append((f'<p>{escape(explanation)}</p>' if explanation else "") + link(label + (offset if seconds is not None and timecode(seconds) not in label else ""), source["url"], True)
-                        + f'<small>{escape(meta)}</small>'
-                        + '<details class="ict-video-evidence"><summary>Source details</summary>'
-                        + items([escape(value) for value in evidence if value]) + '</details>')
+        title = video.get("publishedTitle") or video["title"]
+        duration = video.get("durationSeconds")
+        facts = " · ".join(filter(None, (meta, timecode(duration) if duration else None)))
+        details = (link(f"View Academy details for {title}", ACADEMY_VIDEOS + video["id"] + "/")
+                   if video_details else "")
+        watch_label = label + (offset if seconds is not None and timecode(seconds) not in label else "")
+        rendered.append(
+            f'<div class="ict-resource-card"><p class="ict-resource-title"><strong>{escape(title)}</strong></p>'
+            f'<p class="ict-resource-meta">{escape(facts)}</p>'
+            + (f'<p>{escape(explanation)}</p>' if explanation else "")
+            + '<div class="ict-resource-actions">' + link(watch_label, source["url"], True) + details + '</div>'
+            + '<details class="ict-video-evidence"><summary>Source details</summary>'
+            + items([escape(value) for value in evidence if value]) + '</details></div>'
+        )
     if searchable:
         labels = {
             "original ict": "original",
             "creator explanation": "creator",
             "independent supplement": "creator",
         }
-        return "<ul>" + "".join(
+        return '<ul class="ict-resource-list">' + "".join(
             f'<li data-ict-item data-category="{labels.get(str(catalog["videos"][ref["id"]].get("role", "")).lower(), "other")}" '
             f'data-evidence="{escape(verification(catalog["videos"][ref["id"]]), quote=True)}" '
             f'data-search="{escape(ref["id"], quote=True)}">{body}</li>'
             for ref, body in zip(sources, rendered)
         ) + "</ul>"
-    return items(rendered)
+    return '<ul class="ict-resource-list">' + "".join(f'<li>{body}</li>' for body in rendered) + '</ul>'
 
 
 def filter_control(label, options):
@@ -659,7 +669,7 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
         context = '<p><strong>Related Academy topics</strong> ' + escape(", ".join(name for name, _ in topics)) + '</p>' if topics else ""
         watch = ('<div class="ict-watch-panel"><h2>Watch</h2>'
                  + '<p>' + link("Watch on YouTube", video["url"], True) + '</p>'
-                 + '<details><summary>Chapter links and source details</summary>' + resource_list(refs, source)
+                 + '<details><summary>Chapter links and source details</summary>' + resource_list(refs, source, video_details=False)
                  + '</details></div>')
         emit(video_path, "", title, '<article class="ict-reading"><p>' + escape(summary) + '</p>'
              + context + watch + '</article>', metadata,

@@ -1338,6 +1338,24 @@ try {
   }, null, 2) + '\n');
   console.log('Mobile lab metrics:', JSON.stringify(labResults));
   await perf.close();
+  await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto(site + '/academy/learn/c17/');
+  const resource = page.locator('.ict-resource-card').first();
+  await resource.waitFor({ state: 'visible' });
+  assert.ok((await resource.locator('.ict-resource-title').innerText()).trim());
+  assert.ok((await resource.locator('.ict-resource-meta').innerText()).trim());
+  const externalWatch = resource.locator('a[href^="https://www.youtube.com/watch"]');
+  const watchUrl = new URL(await externalWatch.getAttribute('href'));
+  const localDetails = resource.getByRole('link', { name: /^View Academy details/ });
+  const detailsPath = '/academy/videos/' + watchUrl.searchParams.get('v') + '/';
+  assert.equal(await localDetails.getAttribute('href'), detailsPath);
+  await resource.getByText('Source details', { exact: true }).press('Enter');
+  assert.equal(await resource.locator('details').evaluate(node => node.open), true);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <=
+    document.documentElement.clientWidth + 1));
+  await localDetails.press('Enter');
+  await page.waitForURL(site + detailsPath);
+  assert.ok(await page.getByRole('link', { name: 'Watch on YouTube', exact: true }).isVisible());
   await page.goto(site + '/academy/videos/#watch-library');
   const resourceClass = page.getByLabel('Source class');
   const evidenceStatus = page.getByLabel('Evidence status');

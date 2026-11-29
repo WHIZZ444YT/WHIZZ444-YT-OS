@@ -141,3 +141,18 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .ict-academy .ict-card-link:hover {transform: translateY(-1px)}
 }
+
+/* Academy placements keep source context and actions together. */
+.ict-public .ict-resource-list {display:grid;gap:.7rem;padding-inline-start:0;list-style:none}
+.ict-public .ict-resource-list > li {min-inline-size:0;margin:0}
+.ict-public .ict-resource-card {
+  padding:var(--os-card-padding);background:var(--os-card-surface);color:var(--os-text);
+  border:1px solid var(--os-line-strong);border-radius:var(--os-card-radius);overflow-wrap:anywhere;
+}
+.ict-public .ict-resource-card .ict-resource-title {color:var(--os-text);margin:0}
+.ict-public .ict-resource-card .ict-resource-meta {color:var(--os-muted);margin:.2rem 0 .55rem}
+.ict-public .ict-resource-actions {display:flex;flex-wrap:wrap;gap:.45rem .75rem;margin-block:.5rem}
+.ict-public .ict-resource-actions a {
+  display:inline-flex;align-items:center;min-block-size:44px;color:var(--os-action);
+}
+.ict-public .ict-resource-actions a:focus-visible {outline:2px solid var(--os-focus);outline-offset:2px}
