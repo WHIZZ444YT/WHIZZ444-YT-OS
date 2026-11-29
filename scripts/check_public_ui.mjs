@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -109,6 +110,46 @@ async function checkPrimaryNavigation() {
   }
 }
 
+async function captureDesignFamilies() {
+  const routes = [
+    ['dashboard', '/'], ['desk', '/futures-intelligence/'], ['markets', '/markets/'],
+    ['charts', '/charts/'], ['macro', '/macro/'], ['sessions', '/sessions/'],
+    ['positioning', '/research/positioning/'], ['news', '/news/'], ['reports', '/research/reports/'],
+    ['academy', '/academy/'], ['ict', '/ict-lab/practice/16/'], ['risk', '/risk/'],
+    ['strategy', '/strategy-lab/'], ['account', '/account/'], ['data-health', '/data-health/'],
+  ];
+  const base = process.env.FINANCE_OS_VISUAL_BASE;
+  const baseline = base ? execFileSync('git', ['show', base + ':assets/site-shell.css']) : null;
+  for (const [variant, stylesheet] of [['after', null], ...(baseline ? [['before', baseline]] : [])]) {
+    const page = await fixturePage({ reducedMotion: 'reduce' });
+    if (stylesheet) {
+      await page.route(site + '/assets/site-shell.css', route => route.fulfill({
+        contentType: 'text/css', body: stylesheet,
+      }));
+    }
+    try {
+      for (const width of variant === 'after' ? [360, 768, 1440] : [360, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const [name, path] of routes) {
+          const response = await page.goto(site + path);
+          assert.equal(response.status(), 200, path);
+          await page.locator('main h1').first().waitFor({ state: 'visible' });
+          if (variant === 'after') {
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <=
+              document.documentElement.clientWidth + 1), `${name} overflows at ${width}px`);
+          }
+          if (width !== 768) {
+            await page.screenshot({ path: join(output, `${variant}-${name}-${width}.png`) });
+          }
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  console.log(`Captured visual evidence for ${routes.length} template routes; ${baseline ? 'before and after' : 'after only'}.`);
+}
+
 function sampleTextContrast(elements) {
 
   const channels = value => value.match(/[\d.]+/g).map(Number);
@@ -138,6 +179,7 @@ function sampleTextContrast(elements) {
 }
 try {
   await checkPrimaryNavigation();
+  await captureDesignFamilies();
   const page = await fixturePage({ reducedMotion: 'reduce' });
   for (const theme of ['dark', 'light']) {
     for (const width of [320, 360, 390, 768, 1280, 1440]) {
