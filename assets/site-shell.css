@@ -414,6 +414,12 @@ body.os-futures-desk{background:var(--os-bg);color:var(--os-text)}
 .os-futures-desk .fi-rates-grid .fi-rate-card strong{color:#dce9f0}
 .os-futures-desk .fi-main a:focus-visible,.os-futures-desk .fi-main button:focus-visible,.os-futures-desk .fi-main input:focus-visible{outline:3px solid #78d0c2;outline-offset:3px}
 @media(max-width:850px){.os-futures-desk .fi-main{width:calc(100% - 28px)}.os-futures-desk .head-inner{width:calc(100% - 24px)}.os-futures-desk .fi-ict-link{display:none}}
+@media(max-width:400px){
+  .os-futures-desk .head-inner{gap:8px}
+  .os-futures-desk .head-inner .brand{flex:1 1 0}
+  .os-futures-desk .head-inner .brand>span:last-child{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .os-futures-desk .head-inner :is(.os-sidebar-toggle,.os-theme-toggle){flex-shrink:0}
+}
 /* ICT terminal keeps its own preference key and controls; tokens are dark by default. */
 body.os-ict-terminal{background:var(--bg);color:var(--ink)}
 body.os-ict-terminal.dark{color-scheme:dark;--bg:#0a1420;--surface:#111e2c;--surface2:#142437;--surface3:#1b2d40;--ink:#e3edf5;--muted:#91a5b8;--line:#2a3b4e;--navy:#091827;--navy2:#142d43;--blue:#75a9d2;--teal:#5ab9b0;--green:#54b58d;--amber:#d9ad69;--red:#d67c83;--violet:#b6a9ed;--shadow:0 12px 32px rgba(0,0,0,.18);--focus:#78d0c2;background:var(--bg);color:var(--ink)}
