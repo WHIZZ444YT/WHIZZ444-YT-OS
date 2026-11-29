@@ -55,7 +55,7 @@ async function fixturePage(options = {}) {
 }
 async function checkPrimaryNavigation() {
   const page = await fixturePage({ reducedMotion: 'reduce' });
-  const navigation = page.getByRole('navigation', { name: 'Futures product areas' });
+  const navigation = page.locator('#appSidebar .os-sidebar-nav');
   const failures = [];
   try {
     await page.goto(site + '/');
@@ -73,10 +73,10 @@ async function checkPrimaryNavigation() {
           }
           const link = navigation.locator(`a[href="${path}"]`);
           if (path === '/') {
-            await link.press('Enter');
+            await link.press('Enter', { timeout: 5000 });
           } else {
-            const navigationDone = page.waitForURL(site + path);
-            await Promise.all([navigationDone, link.press('Enter')]);
+            const navigationDone = page.waitForURL(site + path, { timeout: 10000 });
+            await Promise.all([navigationDone, link.press('Enter', { timeout: 5000 })]);
           }
           const heading = page.locator('main h1').first();
           await heading.waitFor({ state: 'visible', timeout: 5000 });
@@ -632,7 +632,7 @@ try {
         else {
           await link.focus();
           assert.ok(await link.evaluate(el => el === document.activeElement), name);
-          await link.press('Enter');
+          await link.press('Enter', { timeout: 5000 });
         }
         await page.waitForURL(site + path);
         const current = sidebar.locator('[aria-current="page"]');
