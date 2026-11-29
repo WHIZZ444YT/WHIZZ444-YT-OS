@@ -162,3 +162,26 @@ test('deployment status smoke avoids calendar refresh paths and accepts disabled
   assert.ok(fetchImpl.calls.every(call => ['GET', 'OPTIONS'].includes(call.method) && !call.path.includes('/events')));
   assert.ok(report.results.some(item => item.name === '/api/v1/providers?view=setup' && item.ok));
 });
+
+test('live Worker smoke sends the serialized frontend origin for an origin URL', async () => {
+  const fetchImpl = fakeFetch();
+  const origin = 'https://finance-intelligence-os-whizz444yt-7353.vercel.app';
+  const report = await runWorkerSmoke({
+    baseUrl: 'https://worker.example',
+    frontendOrigin: origin + '/',
+    fetchImpl,
+    statusOnly: true,
+  });
+  assert.deepEqual(report.failures, []);
+  assert.equal(fetchImpl.calls.find(call => call.method === 'OPTIONS').headers.origin, origin);
+});
+
+test('live Worker smoke refuses a frontend URL with a path before making requests', async () => {
+  const fetchImpl = fakeFetch();
+  await assert.rejects(runWorkerSmoke({
+    baseUrl: 'https://worker.example',
+    frontendOrigin: 'https://frontend.example/data-health/',
+    fetchImpl,
+  }), /frontend origin/);
+  assert.equal(fetchImpl.calls.length, 0);
+});
