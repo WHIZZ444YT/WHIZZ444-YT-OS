@@ -190,6 +190,27 @@ function sampleTextContrast(elements) {
 try {
   await checkPrimaryNavigation();
   await captureDesignFamilies();
+  const macro = await fixturePage();
+  const beaRoute = '**/api/v1/economic/bea';
+  const observation = { series_id: 'T10101:A191RL', series_name: 'Real GDP', unit: 'percent' };
+  await macro.route(beaRoute, route => route.fulfill({ json: { status: 'stale', records: [
+    { ...observation, observation_date: '2026-04-01', value: 2, vintage_start: '2026-07-01' },
+    { ...observation, observation_date: '2026-04-01', value: 3, vintage_start: '2026-08-01' },
+    { ...observation, observation_date: '2026-01-01', value: 0 },
+  ] } }));
+  await macro.goto(site + '/macro/');
+  const bea = macro.locator('.economic-provider-card').filter({ has: macro.getByRole('heading', { name: /BEA · National Accounts/ }) });
+  await bea.getByText('Stale snapshot').waitFor();
+  await bea.getByText('Observation history').click();
+  assert.equal(await bea.locator('svg circle').count(), 2);
+  await bea.getByText(/2026-04-01 · 3 percent.*Vintage 2026-08-01/).waitFor();
+  await bea.getByText(/2026-01-01 · 0 percent · Published date unavailable/).waitFor();
+  await macro.unroute(beaRoute);
+  await macro.route(beaRoute, route => route.fulfill({ json: { status: 'not-configured' } }));
+  await macro.reload();
+  await bea.getByText('Credential required').waitFor();
+  assert.equal(await bea.locator('svg').count(), 0);
+  await macro.close();
   const page = await fixturePage({ reducedMotion: 'reduce' });
   for (const theme of ['dark', 'light']) {
     for (const width of [320, 360, 390, 768, 1280, 1440]) {

@@ -3,7 +3,7 @@
  const API=String(cfg.apiBase||window.FINANCE_OS_API_BASE||"").replace(/\/$/,"");
  const $=id=>document.getElementById(id);
  const providers=[
-  {id:"bea",name:"BEA · National Accounts",desc:"Quarterly NIPA Table T10101 · Real GDP growth components",source:"https://apps.bea.gov/api/data/"},
+  {id:"bea",name:"BEA · National Accounts",desc:"Quarterly real GDP growth and monthly headline PCE price index",source:"https://apps.bea.gov/api/data/"},
   {id:"eia",name:"EIA · Crude Oil Stocks",desc:"Weekly crude stocks excluding SPR, crude production and Lower 48 storage",source:"https://www.eia.gov/petroleum/supply/weekly/"},
   {id:"fred",name:"FRED · Macro History",desc:"Federal funds rate, 10-year Treasury yield, CPI, unemployment and PCE price index",source:"https://fred.stlouisfed.org/"},
   {id:"us_treasury",name:"US Treasury · Average Interest Rates",desc:"Monthly average rates on outstanding marketable Treasury securities",source:"https://fiscaldata.treasury.gov/"},
@@ -18,6 +18,56 @@
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(body.error||"Gateway HTTP "+response.status);
   return body;
+ }
+ function renderBeaHistory(records) {
+  const byDate=new Map();
+  for(const row of records){
+   const date=row.observation_date;
+   const time=typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)?Date.parse(date):NaN;
+   if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date||byDate.has(date))continue;
+   byDate.set(date,{row,time});
+   if(byDate.size===24)break;
+  }
+  const points=[...byDate.values()].reverse();
+  const details=document.createElement("details");
+  const summary=document.createElement("summary");
+  summary.textContent="Observation history";
+  details.append(summary);
+  const visible=points.filter(({row})=>Number.isFinite(row.value));
+  if(visible.length>=2){
+   const values=visible.map(({row})=>row.value);
+   const min=Math.min(...values), range=Math.max(...values)-min;
+   const start=points[0].time, span=points.at(-1).time-start;
+   const ns="http://www.w3.org/2000/svg";
+   const chart=document.createElementNS(ns,"svg");
+   chart.setAttribute("viewBox","0 0 320 100");
+   chart.setAttribute("width","100%");
+   chart.setAttribute("role","img");
+   chart.setAttribute("aria-label","Historical observations by date. Exact values follow.");
+   for(const {row,time} of visible){
+    const point=document.createElementNS(ns,"circle");
+    point.setAttribute("cx",8+304*(time-start)/span);
+    point.setAttribute("cy",range?92-84*(row.value-min)/range:50);
+    point.setAttribute("r","3");
+    point.setAttribute("fill","currentColor");
+    chart.append(point);
+   }
+   details.append(chart);
+  }
+  const list=document.createElement("ul");
+  for(const {row} of points){
+   const item=document.createElement("li");
+   item.textContent=row.observation_date+" · "+(Number.isFinite(row.value)?fmt(row.value)+" "+(row.unit||"unit unavailable"):"Value unavailable")+
+    " · Published "+(row.published_at||"date unavailable")+
+    (row.vintage_start?" · Vintage "+row.vintage_start:"");
+   list.append(item);
+  }
+  if(!points.length){
+   const empty=document.createElement("p");
+   empty.textContent="No dated observations available.";
+   details.append(empty);
+  }else details.append(list);
+  return details;
  }
  function renderProvider(provider,data,error){
   const card=document.createElement("article");card.className="economic-provider-card";
@@ -42,6 +92,7 @@
    for(const row of latestBySeries.values()){
     const metric=document.createElement("div");metric.className="economic-latest-metric";
     metric.innerHTML='<span>'+esc(row.series_name)+'</span><strong>'+esc(fmt(row.value))+'</strong><small>'+esc(row.unit||"Unit not supplied")+' · '+esc(row.observation_date||"Date unavailable")+'</small>';
+    if(provider.id==="bea")metric.append(renderBeaHistory(records.filter(entry=>entry.series_id===row.series_id)));
     grid.appendChild(metric);
    }
    card.appendChild(grid);
