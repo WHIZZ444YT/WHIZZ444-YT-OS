@@ -12,7 +12,7 @@ This file provides the 20-part handoff. Existing production readiness is the fir
 
 | Open issue | Evidence needed |
 |---|---|
-| Frontend canonical vs alpha | Live manifest and required response headers at exact release SHA |
+| Frontend canonical vs alpha | Core frontend smoke passed on both origins at the SHA below. Repeat at the selected release SHA before rollout. |
 | Worker and DB | Candidate SHA/version, status/CORS and linked migration/RLS proof |
 | Provider rollout | Confirm actual retrieval, publisher dates, limits and degraded behavior |
 | CME and crypto | Verify exact distribution scope, terms and geography per field/interface |
@@ -21,6 +21,12 @@ This file provides the 20-part handoff. Existing production readiness is the fir
 | Owner approvals | Plan gating, activation, secrets and precise public usage grants |
 
 Review the [repository production acceptance record](../free-api-integration/delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md).
+
+## Observed frontend evidence
+
+On 30 November 2026 (IST), the read-only frontend smoke passed on the canonical Vercel hostname and the alpha alias. Both public manifests reported source commit `d73b596d61f82eda165299396b1334d791a98f2f` and 466 route entries. Each host returned HTTP 200 for the manifest and all 13 core page shells. The check verified canonical URLs, Account noindex metadata and the Charts CSP frame directive. This is evidence for the observed deployment and the checked shells. Full route parity against an independently built manifest was outside the probe.
+
+Reproduce with `npm run smoke:frontend -- <https-origin> d73b596d61f82eda165299396b1334d791a98f2f`, setting `FINANCE_OS_CANONICAL_ORIGIN` to `https://finance-intelligence-os-whizz444yt-7353.vercel.app` for the alpha alias. The frontend release reviewer reruns the smoke against the candidate and holds promotion or restores the last verified deployment if it fails. Worker, database, provider and licensing gates remain open.
 
 ## Behavior while a gate is open
 
