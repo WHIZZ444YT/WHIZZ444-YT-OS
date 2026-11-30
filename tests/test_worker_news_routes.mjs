@@ -606,3 +606,23 @@ test('economic persistence counts only returned upserts and records skipped rows
     assert.equal(result.status, count === 1 ? 'skipped' : 'stored');
   }
 });
+
+test("capacity pause serves eligible news without starting or writing a refresh", async () => {
+  for (const [hours,count] of [[1,1],[80,0]]) {
+    const timestamp=new Date(Date.now()-hours*3600_000).toISOString();
+    const env=makeEnv({
+      "snapshot:gdelt:news:v1":{status:"fresh",generatedAt:timestamp,lastCheckedAt:timestamp,
+        articles:[{title:"Fixture headline",url:"https://publisher.example/item"}]}
+    });
+    env.GDELT_REFRESH_PAUSED="1";
+    env.SNAPSHOTS.put=()=>assert.fail("Paused request must not write to KV");
+    const response=await worker.fetch(new Request("https://edge.example/api/v1/news?refresh=1"),env,{
+      waitUntil(){assert.fail("Paused request must not queue work");}
+    });
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("cache-control"),"no-store");
+    const payload=await response.json();
+    assert.equal(payload.refresh.status,"paused");
+    assert.equal(payload.articles.length,count);
+  }
+});
