@@ -655,6 +655,7 @@ def build():
     desk = desk.replace('</body>', f'<script id="publicMarketContext" type="application/json">{json_script(market_context)}</script></body>', 1)
     write(desk_path, desk)
     lifecycle_products={x.get('marketId'):x for x in lifecycle_data.get('products',[]) if x.get('marketId')}
+    lifecycle_approved = lifecycle_data.get('rightsStatus') == 'approved-public-display'
     lifecycle_snapshot_date=lifecycle_data.get('cmeSourceBusinessDate') or lifecycle_data.get('asOfDate') or 'not recorded'
     write(DIST/'data/contract-lifecycle.json',json.dumps(lifecycle_data,ensure_ascii=False,indent=2)+'\n')
 
@@ -687,6 +688,8 @@ def build():
             f'<a class="os-source-link" href="{escape(expiry_url, quote=True)}" target="_blank" rel="noopener noreferrer">{expiry_label} ↗</a>'
             + ('' if exchange=='ICE US' else f'<a class="os-source-link" href="{cme_holiday_url}" target="_blank" rel="noopener noreferrer">CME holiday calendar ↗</a><a class="os-source-link" href="{cme_hours_url}" target="_blank" rel="noopener noreferrer">CME trading hours ↗</a>')
         )
+        lifecycle_product = lifecycle_products.get(str(m.get('id') or ''), {}) if lifecycle_approved else {}
+        listed_dates = bool(lifecycle_product.get('contractMonths'))
         specs=[
             ('Contract unit / reference basis',contract_value(m.get('unit'),checked_at)),
             ('Micro alias / reference',contract_value(m.get('micro'),checked_at) if m.get('microSpec') else '<span class="os-unverified-value">No micro profile supplied</span>'),
@@ -694,7 +697,7 @@ def build():
             ('Tick value',contract_value(m.get('tickValue'),checked_at)),
             ('Point value',contract_value(m.get('pointValue'),checked_at)),
             ('Quote convention','<span class="os-unverified-value">NOT VERIFIED IN THIS RECORD</span>'),
-            ('Active month / last trade','<span class="os-unverified-value">NO LICENSED SNAPSHOT CONFIGURED · CHECK OFFICIAL SOURCE</span>'),
+            ('Listed months / last trade','See publisher-listed rows below' if listed_dates else '<span class="os-unverified-value">UNAVAILABLE · CHECK OFFICIAL SOURCE</span>'),
             ('Notice / delivery dates','<span class="os-unverified-value">PUBLISHER FIELDS SHOWN PER LISTED MONTH; BLANKS ARE NOT INTERPRETED</span>'),
             ('Settlement / delivery','<span class="os-unverified-value">METHOD IS SHOWN PER ROW; FULL PRODUCT PROCEDURE STILL NEEDS REVIEW</span>'),
             ('Trading hours / exceptions','<span class="os-unverified-value">OFFICIAL EXCHANGE SCHEDULE · NOT TRANSCRIBED</span>'),
@@ -709,7 +712,7 @@ def build():
         pending_note=(f'<details class="os-lifecycle-details"><summary>Full lifecycle sign-off still pending</summary><p>{pending}</p><p>The dated rows below report publisher-listed dates only. They do not establish the cutoff time, effective rule revision, product hours/holiday exceptions or a continuous-series roll policy.</p></details>')
         context_label = escape(market_context["families"][m["id"]]["summary"])
         spec_rows += f'<div class="os-spec-field"><span>Market context</span><span>{context_label}</span></div>'
-        month_snapshot=contract_lifecycle_table(lifecycle_products.get(str(m.get('id') or ''),{}),lifecycle_snapshot_date)
+        month_snapshot=contract_lifecycle_table(lifecycle_product,lifecycle_snapshot_date)
         micro=m.get('microSpec') or {}
         micro_html=''
         if micro:
@@ -730,11 +733,12 @@ def build():
                         f'<div class="os-contract-spec-source">{micro_link}</div></section>')
         contract_cards.append(
             f'<article id="{escape(str(m.get("id","")))}" class="os-contract-spec-card" data-family="{escape(str(m.get("id","")), quote=True)}" data-exchange="{escape(exchange, quote=True)}" data-search="{escape((str(m.get("id",""))+" "+str(m.get("label",""))+" "+exchange+" "+str((m.get("microSpec") or {}).get("symbol", ""))).lower(), quote=True)}"><div class="os-contract-spec-head"><div><span class="os-eyebrow">{escape(exchange or "Exchange")} · {escape(str(m.get("tier","")))}</span><h3>{escape(str(m.get("label","Futures family")))}</h3></div><span class="os-state-chip warn">PARTIAL · SOURCED CORE</span></div>'
-            f'<p class="os-spec-review-note">Contract unit and outright tick fields were checked against an official source on {escape(checked_at)}. A dated month-by-month schedule is supplied below; full lifecycle sign-off remains incomplete.</p>'
+            f'<p class="os-spec-review-note">Contract unit and outright tick fields were checked against an official source on {escape(checked_at)}. See the listed-contract section for date availability. Full lifecycle sign-off remains incomplete.</p>'
             f'<div class="os-spec-grid">{spec_rows}</div><div class="os-contract-spec-source">{official_link}{calendar_links}</div>{month_snapshot}{pending_note}{micro_html}</article>'
         )
     body=page_intro('Contract reference registry','Contract Specs & Expiry','Search all 15 retained futures families. Review source-linked core facts and official exchange schedules. Contract lifecycle dates remain hidden until public display rights are verified and an authorized snapshot is configured.')
-    body+='<section class="content-section os-contract-warning"><h2>Contract date display is rights-gated</h2><p>No exchange contract-month dates are currently configured for public display. Public availability or a free source does not establish redistribution permission. The registry links to official CME and ICE sources so users can check the exact listed contract. A licensed snapshot may be added only after a human reviewer verifies the public display rights and source scope. Risk estimates remain conditional.</p></section>'
+    date_availability = ('Approved snapshots show publisher-listed dates for covered contracts.' if lifecycle_approved else 'No exchange contract-month dates are currently configured for public display.')
+    body+=f'<section class="content-section os-contract-warning"><h2>Contract date display is rights-gated</h2><p>{date_availability} Public availability or a free source does not establish redistribution permission. The registry links to official CME and ICE sources so users can check the exact listed contract. A licensed snapshot may be added only after a human reviewer verifies the public display rights and source scope. Risk estimates remain conditional.</p></section>'
     exchange_options=''.join(f'<option value="{escape(x, quote=True)}">{escape(x)}</option>' for x in sorted({str(m.get("exchange") or "") for m in mdata if m.get("exchange")}))
     body+='<section class="content-section os-contract-controls" aria-label="Filter contract families"><label for="contractSpecSearch">Find a family<input id="contractSpecSearch" type="search" placeholder="Search NQ, Gold, Micro…" autocomplete="off"></label><label for="contractSpecExchange">Exchange<select id="contractSpecExchange"><option value="all">All exchanges</option>'+exchange_options+'</select></label><span id="contractSpecCount" class="sessions-result-count" role="status" aria-live="polite">15 of 15 families</span></section>'
     schedule_coverage=lifecycle_data.get('coverage') or {}
