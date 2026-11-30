@@ -89,6 +89,23 @@
     update();
   });
   widgets.onThemeChange(() => { if (previewsRequested) update(true); });
+  const privatePanel = document.querySelector('#private-candles');
+  const enable = privatePanel?.querySelector('[data-enable-private-chart]');
+  if (enable) {
+    enable.hidden = false;
+    enable.addEventListener('click', async () => {
+      enable.disabled = true;
+      try {
+        await import('./private-candles.mjs');
+        const privateForm = privatePanel.querySelector('form');
+        privateForm.hidden = false;
+        privateForm.elements.csv.focus();
+        enable.hidden = true;
+      } catch {
+        privatePanel.querySelector('[role=status]').textContent = 'Private chart unavailable. Reload to retry.';
+      }
+    });
+  }
   applySelection(params);
   syncComparison();
   form.inert = false;
