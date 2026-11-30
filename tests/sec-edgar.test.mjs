@@ -52,3 +52,16 @@ test('rate limited refresh uses Retry-After and serves the unavailable fallback'
   await refreshSecFilings(env, 1000 + 7200000, get);
   assert.equal(calls, 2);
 });
+
+test('records only sanitized private refresh diagnostics', async () => {
+  const env = fixture();
+  await refreshSecFilings(env, 1000, async () =>
+    new Response('not for public output', { status: 403 }));
+  const privateState = await env.SNAPSHOTS.get();
+  assert.deepEqual(privateState, {
+    status: 'unavailable', nextAttemptAt: 3601000, lastAttemptAt: 1000,
+    failure: 'upstream-http', upstreamStatus: 403,
+  });
+  assert.deepEqual(await secFilings(env, '320193', 2000),
+    { code: 503, status: 'unavailable', filings: [] });
+});
