@@ -24,6 +24,10 @@ The [hosting comparison](15-free-infrastructure-architecture.md) gives plan allo
 
 Measure daily Worker requests, subrequests per route, CPU, KV reads/writes and object sizes, Supabase egress/storage and static traffic in preview and during rollout. Compare 10–1,000 DAU modeled values above with actual results. Budget headroom at the feature level; suspend optional poll/refresh on quota pressure while keeping the static site and authorized stale views available. Model bursts independently of average traffic and track direct venue WS separately from Worker traffic. If the hosting purpose changes to commercial, complete host terms and migration review before relying on Vercel Hobby.
 
+## Optional news refresh pause
+
+Set the Worker environment variable `GDELT_REFRESH_PAUSED=1` during quota pressure. Scheduled and on-demand GDELT refreshes stop. News still serves eligible snapshots under their original age limit, and official Fed releases remain independent. Remove the variable or set it to `0` to resume. Use the target environment's Worker configuration and verify `refresh.status: paused` on `GET /api/v1/news?refresh=1`. This manual control does not calculate account-wide usage or alter the hosting plan.
+
 ## Limitations and verification status
 
 Traffic is modeled; existing usage has not been measured. Research baseline is 28 November 2026 (IST).
