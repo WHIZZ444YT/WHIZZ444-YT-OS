@@ -868,6 +868,35 @@ try {
   assert.match(await previewStatus.textContent(), /No hosted preview/);
   assert.equal(await frames.count(), 0);
   assert.match(await directLinks.getAttribute('href'), /CME%3A6E1/);
+  const privatePanel = widgetPage.locator('#private-candles');
+  const vendorRequests = [];
+  widgetPage.on('request', request => {
+    if (request.url().includes('lightweight-charts-5.0.9.mjs')) vendorRequests.push(request.url());
+  });
+  await widgetPage.reload();
+  assert.equal(vendorRequests.length, 0);
+  await privatePanel.getByRole('button', {name:'Enable private preview'}).click();
+  const localCsv = privatePanel.getByLabel('Authorized CSV');
+  await localCsv.waitFor();
+  assert.equal(vendorRequests.length, 1);
+  await privatePanel.getByLabel('Quote unit').fill('USD per index point');
+  const loadCandles = privatePanel.getByRole('button', {name:'Load local candles'});
+  const csvHeader = 'timestamp,open,high,low,close,signal,contract,expiry';
+  const candleRows = Array.from({length:30}, (_, i) =>
+    [new Date(Date.UTC(2026, 2, 2, 14, i)).toISOString(),100,101,99,100,'FLAT','ESH6','2026-03-20'].join(','));
+  const upload = rows => localCsv.setInputFiles({
+    name:'private.csv', mimeType:'text/csv', buffer:Buffer.from([csvHeader,...rows].join('\n'))
+  });
+  await upload(candleRows);
+  await loadCandles.click();
+  await privatePanel.getByText(/ESH6 · USD per index point · 30 imported bars/).waitFor();
+  await privatePanel.locator('canvas').first().waitFor();
+  await privatePanel.getByLabel('Visible bars').selectOption('500');
+  await widgetPage.setViewportSize({width:1280,height:900});
+  await upload([candleRows[0],...candleRows]);
+  await loadCandles.click();
+  await privatePanel.getByText(/duplicate or out-of-order/).waitFor();
+  assert.equal(await privatePanel.locator('canvas').count(),0);
   await widgetPage.close();
 
   await page.goto(site + '/charts/?market=gc');
