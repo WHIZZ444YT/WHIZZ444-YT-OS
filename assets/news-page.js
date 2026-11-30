@@ -89,7 +89,10 @@
   if(btn.disabled)return;
   btn.disabled=true;btn.textContent='Queuing refresh…';state.textContent='Requesting a controlled GDELT refresh; the saved snapshot remains visible.';
   try{
-   const d=await loadSnapshot(true);render(d,'refresh '+(d.refresh?.status||'unknown'));
+   const d=await loadSnapshot(true);
+   render(d,d.refresh?.status==='paused'
+    ? 'Discovery refresh paused to conserve capacity. Eligible saved headlines remain available.'
+    : 'refresh '+(d.refresh?.status||'unknown'));
    btn.textContent=d.refresh?.status==='cooldown'?'Recently checked':'Refresh queued';
    if(d.refresh?.status==='queued'||d.refresh?.status==='in-progress'){
     let attempts=0;pollHandle=setInterval(async()=>{
