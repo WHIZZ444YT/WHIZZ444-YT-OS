@@ -327,9 +327,10 @@ export default {
    if(!validation.ok)return json({schema_version:1,data_type:"news_discovery",status:"invalid-query",error:{code:validation.code,message:validation.message}},400,cors);
    const query=validation.query;
    let snapshot=env.SNAPSHOTS?await env.SNAPSHOTS.get(NEWS_KEY,"json"):null;
-   let refreshStatus="not-requested";
+   const refreshPaused=env.GDELT_REFRESH_PAUSED==="1";
+   let refreshStatus=refreshPaused?"paused":"not-requested";
    let retryAfter=null;
-   if(query.refresh){
+   if(query.refresh&&!refreshPaused){
     if(!env.SNAPSHOTS)return json({...newsResponseEnvelope({status:"not-configured",lastCheckedAt:null,notes:["Cloudflare KV snapshot storage is not configured."]},[]),refresh:{status:"storage-unavailable"}},503,cors);
     const lastChecked=Date.parse(snapshot?.lastCheckedAt||"");
     const retryAt=Date.parse(snapshot?.retryAt||"");
@@ -345,7 +346,7 @@ export default {
      refreshStatus="queued";
     }
    }
-   const base=snapshot||{status:"not-yet-fetched",provider:"GDELT DOC API",lastCheckedAt:null,articles:[],notes:["No edge snapshot exists yet. The configured Cron trigger populates this KV cache after its first successful run."]};
+   const base=snapshot||{status:"not-yet-fetched",provider:"GDELT DOC API",lastCheckedAt:null,articles:[],notes:["No edge snapshot exists yet. Scheduled collection can populate this cache when refresh is enabled."]};
    const goodAge=Date.now()-Date.parse(base.generatedAt||"");
    if(snapshot&&(!Number.isFinite(goodAge)||goodAge<0||goodAge>=NEWS_MAX_SNAPSHOT_AGE)){
     snapshot={...base,status:"unavailable",articles:[]};
@@ -545,7 +546,8 @@ export default {
  },
  async scheduled(controller,env,ctx){
   ctx.waitUntil(dispatchScheduled(env.SNAPSHOTS,controller.scheduledTime,async({slot,slotStart})=>{
-   const jobs=[{id:"gdelt",run:()=>refreshNews(env,slotStart)}];
+   const jobs=[];
+   if(env.GDELT_REFRESH_PAUSED!=="1")jobs.push({id:"gdelt",run:()=>refreshNews(env,slotStart)});
    if(env.SEC_EDGAR_ENABLED==="1")jobs.push({id:"sec-edgar",run:()=>refreshSecFilings(env,slotStart)});
    if(slot%2===0)jobs.push({id:"fed-official-news",run:()=>refreshOfficialNews(env.SNAPSHOTS)});
    // Plan from snapshots independently so a failed KV read does not suppress other providers.
