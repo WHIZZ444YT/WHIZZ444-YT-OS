@@ -85,3 +85,27 @@ test('does not infer configuration when the gateway is unavailable', async () =>
   assert.match(nodes.get('healthLatency').textContent, /^Deployment details are unavailable/);
   assert.doesNotMatch(nodes.get('healthLatency').textContent, /not configured/);
 });
+
+test('reports free-only scope independently of snapshot freshness', async () => {
+  const nodes = await render({
+    '/api/v1/providers': {
+      providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh' } }],
+      registry: {
+        interfaces: [{ id: 'bls', providerId: 'bls', type: 'provider' }],
+        sources: [
+          { id: 'bls', label: 'BLS', decision: 'review-required' },
+          { id: 'sec', label: 'SEC', decision: 'reference-only', sourceUrl: 'https://www.sec.gov/' },
+          { id: 'tradingview', label: 'TradingView', decision: 'hosted-display-only' },
+          { id: 'paid', label: 'Paid data', decision: 'excluded' },
+        ],
+      },
+    },
+    '/api/v1/market-data/status': { status: 'not-configured' },
+  });
+  const html = nodes.get('healthGrid').innerHTML;
+  assert.match(html, /provider-bls[\s\S]*?Fresh snapshot[\s\S]*?Reuse review required/);
+  assert.match(html, /provider-sec[\s\S]*?Official reference only[\s\S]*?href="https:\/\/www\.sec\.gov\//);
+  assert.match(html, /provider-tradingview[\s\S]*?Provider-hosted display only/);
+  assert.match(html, /provider-paid[\s\S]*?Excluded from free stack/);
+  assert.match(html, /provider-licensed-futures-market-data[\s\S]*?Outside the free baseline/);
+});
