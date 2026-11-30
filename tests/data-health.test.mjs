@@ -57,3 +57,31 @@ test('keeps the complete snapshot summary when all status APIs respond', async (
   assert.match(nodes.get('healthUpdated').textContent, /^1 of 2 datasets/);
   assert.match(nodes.get('healthGrid').innerHTML, /Licensed CME/);
 });
+
+test('reports version and independent Worker binding configuration', async () => {
+  const nodes = await render({
+    '/health': { ok: true, version: '2.2.0', storageConfigured: true, databaseConfigured: false }
+  });
+  const summary = nodes.get('healthLatency').textContent;
+  assert.match(summary, /Worker version: 2\.2\.0/);
+  assert.match(summary, /Snapshot KV: configured/);
+  assert.match(summary, /Database ingestion: not configured/);
+  assert.match(summary, /migrations and access policies require separate verification/);
+});
+
+test('distinguishes missing configuration reports from disabled bindings', async () => {
+  const nodes = await render({
+    '/health': { ok: true, version: 'unexpected', storageConfigured: 'true', databaseConfigured: true }
+  });
+  const summary = nodes.get('healthLatency').textContent;
+  assert.match(summary, /Worker version: not reported/);
+  assert.match(summary, /Snapshot KV: not reported/);
+  assert.match(summary, /Database ingestion: configured/);
+});
+
+test('does not infer configuration when the gateway is unavailable', async () => {
+  const nodes = await render({});
+  assert.equal(nodes.get('healthHeadline').textContent, 'Gateway health unavailable');
+  assert.match(nodes.get('healthLatency').textContent, /^Deployment details are unavailable/);
+  assert.doesNotMatch(nodes.get('healthLatency').textContent, /not configured/);
+});
