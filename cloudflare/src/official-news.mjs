@@ -37,9 +37,10 @@ export function parseFedMonetaryRss(xml) {
     url.search = "";
     url.hash = "";
     const published = Date.parse(field("pubDate"));
+    if (!Number.isFinite(published)) continue;
     if (!unique.has(url.href)) unique.set(url.href, {
       title, url:url.href, publisher:"Federal Reserve Board", topic:"Monetary policy",
-      published_at:Number.isFinite(published)?new Date(published).toISOString():null
+      published_at:new Date(published).toISOString()
     });
   }
   return [...unique.values()].sort((a,b)=>(b.published_at||"").localeCompare(a.published_at||"")).slice(0,20);
@@ -65,13 +66,37 @@ async function readFeed(response) {
 export async function refreshOfficialNews(storage, fetchImpl = fetch, now = Date.now()) {
   if (!storage) return;
   const existing = await storage.get(key,"json");
-  if (now - Date.parse(existing?.retrieved_at || "") < refreshAge) return;
+  const age = now - Date.parse(existing?.retrieved_at || "");
+  const usable = age >= 0 && age < maxAge && existing?.releases?.length > 0;
+  const checkedAge = now - Date.parse(existing?.checked_at || existing?.retrieved_at || "");
+  if (usable && checkedAge >= 0 && checkedAge < refreshAge) return;
+
+  const headers = new Headers({Accept:"application/rss+xml, application/xml, text/xml"});
+  if (usable && existing.etag) headers.set("If-None-Match", existing.etag);
+  if (usable && existing.last_modified) headers.set("If-Modified-Since", existing.last_modified);
   const response = await fetchImpl(fedFeed,{
-    redirect:"error",signal:AbortSignal.timeout(10000),headers:{Accept:"application/rss+xml, application/xml, text/xml"}
+    redirect:"error",signal:AbortSignal.timeout(10000),headers
   });
+  const checkedAt = new Date(now).toISOString();
+  if (response.status === 304 && (headers.has("If-None-Match") || headers.has("If-Modified-Since"))) {
+    const remaining = Math.floor((maxAge - age) / 1000);
+    if (remaining >= 60) {
+      await storage.put(key,JSON.stringify({...existing,checked_at:checkedAt}),{expirationTtl:remaining});
+    }
+    return;
+  }
   if (!response.ok) throw new Error("Official RSS unavailable");
+  const mediaType = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+  if (!["application/rss+xml","application/xml","text/xml"].includes(mediaType)) {
+    throw new Error("Unexpected RSS media type");
+  }
   const releases = parseFedMonetaryRss(await readFeed(response));
-  await storage.put(key,JSON.stringify({retrieved_at:new Date(now).toISOString(),releases}),{expirationTtl:maxAge/1000});
+  if (!releases.length) throw new Error("Official RSS has no valid releases");
+  await storage.put(key,JSON.stringify({
+    retrieved_at:checkedAt,releases,
+    etag:response.headers.get("ETag"),
+    last_modified:response.headers.get("Last-Modified")
+  }),{expirationTtl:maxAge/1000});
 }
 
 export async function officialNewsSnapshot(storage, now = Date.now()) {
