@@ -8,7 +8,7 @@ Assigns responsibilities and limits to each hosting service.
 
 | Service | Free feature / documented constraint | Project workload and mitigation |
 |---|---|---|
-| Vercel Hobby | Personal, non-commercial. Docs list 100 deploys/day, 45-minute build, 100 MB static upload and 2,048 deployment routes; pricing exposes usage classes, including Fast Data Transfer. | Keep Python static deploy if use qualifies. Frontend acceptance record 465 routes is under the route limit but asset size and current traffic need measuring. Avoid function-based market polling. |
+| Vercel Hobby | Personal, non-commercial. Docs list 100 deploys/day, 45-minute build, 100 MB CLI source upload and 2,048 deployment routes; pricing exposes usage classes, including Fast Data Transfer. | Keep Python static deploy if use qualifies. The build reports generated route count and static artifact size. Verify platform route accounting and current traffic separately. Avoid function-based market polling. |
 | Cloudflare Workers Free | 100,000 requests/day; 10 ms CPU for ordinary HTTP invocation; cron and subrequests have separate documented limits. | Public GET serves normalized KV and HTTP caches; budget each scheduled job and isolate bulk parser. Check exact Free subrequest/cron thresholds against target account docs before rollout. |
 | Cloudflare KV Free | 100,000 reads/day; 1,000 writes and 1,000 deletes/lists per day each; 1 GB storage. | Keep one snapshot/version per dataset, multiplex responses, warm edge and retain metadata. Avoid per-tick writes. KV is eventually consistent; avoid claiming strict lock or globally atomic quota counters. |
 | Cloudflare Pages Free | 500 builds/month, 20,000 files per site and 25 MiB per asset baseline. | Candidate static host for commercial use, subject to applicable Cloudflare terms and fit. Verify 465 route family, canonical redirects, CSP, previews and trailing slashes. Keep asset serving separate from metered Workers. |
@@ -23,6 +23,12 @@ Keep static rendering on the current hosting plan if eligible. Cloudflare Worker
 ## Preview-to-production wiring
 
 Vercel static build reads SITE_URL and PUBLIC_FINANCE_OS_API_BASE. Point the preview only at the authorized preview Worker and permit that exact origin where needed. Worker configuration uses the existing SNAPSHOTS KV binding and optional server-only credentials. Supabase serves existing owner-scoped data through project RLS and stores approved durable observations. Keep public cache separate from user logs and browser sessions. For Cloudflare Pages evaluation, build to dist and reproduce canonical paths, redirects, CSP and asset caching before changing public hostname behavior. Compare route manifest and headers on both hosts. Release Worker changes and compatible database migrations under their existing procedures, smoke first, then enable corresponding frontend features.
+
+## Static capacity evidence
+
+Run `python3 scripts/build_site.py` for the reviewed configuration. The `Static artifact` log reports routes from `dist/route-manifest.json`, all generated files, total uncompressed bytes, and the largest output file in bytes. It includes the manifest and excludes source files outside `dist`. Use the Quality Gates build log for a reproducible baseline.
+
+These metrics describe the build output. Vercel's CLI source upload limit applies to the uploaded source, and the platform's deployment route total and usage counters must be verified separately. For a Pages evaluation, use the file count and largest asset as initial sizing evidence and verify the deployed routing and headers before any cutover.
 
 ## Limitations and verification status
 
