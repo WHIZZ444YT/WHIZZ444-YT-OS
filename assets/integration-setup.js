@@ -23,10 +23,11 @@
   }).then(async response => {
     if (!response.ok) throw new Error(unavailable);
     const data = await response.json();
-    const providers = Array.isArray(data.providers) ? data.providers : [];
+    if (data?.schemaVersion !== 1 || !Array.isArray(data.providers)) throw new Error(unavailable);
+    const providers = data.providers;
     for (const row of rows) {
-      const provider = providers.find(item => item?.id === row.dataset.setupProvider);
-      write(row, messages.get(provider?.status) || unavailable);
+      const matches = providers.filter(item => item?.id === row.dataset.setupProvider);
+      write(row, (matches.length === 1 && messages.get(matches[0].status)) || unavailable);
     }
   }).catch(() => rows.forEach(row => write(row, unavailable)));
 })();

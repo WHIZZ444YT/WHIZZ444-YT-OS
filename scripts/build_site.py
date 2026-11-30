@@ -1061,12 +1061,13 @@ def build():
               '<p>Status describes the selected Worker environment. A configured key may still fail upstream validation.</p>'
               f'<ul id="providerCredentials" aria-live="polite">{integration_rows}</ul></section>')
     setup += ('<section class="content-section"><h2>Set up a provider</h2><ol>'
-              '<li>Confirm dataset use terms before requesting access.</li>'
-              '<li>Register with the provider using the link above.</li>'
+              '<li>Get owner approval for the provider and exact datasets, including permitted public display and reuse.</li>'
+              '<li>Confirm zero additional cost, no payment card requirement and no automatic billing in the official registration flow before creating an account.</li>'
+              '<li>Register in an authorized session using the official provider link. Keep credential values in the intended Worker environment.</li>'
               '<li>In Cloudflare, open Workers &amp; Pages → select the intended Worker → Settings → '
               'Variables and Secrets → Add. Choose Secret, enter the variable name above and its value, then select Deploy. '
               'The production Worker is <code>finance-intelligence-os-edge</code>. For testing, select your separate preview Worker.</li>'
-              '<li>Reload this page in the matching Vercel environment. After a scheduled or authorized refresh, '
+              '<li>Reload this page in the matching Vercel environment. In preview, verify one bounded series and its unit, observation date and retrieval status before enabling production use. After a scheduled or authorized refresh, '
               'check the dataset and its latest retrieval result in Data Health.</li>'
               '</ol></section>')
     setup += ('<section class="content-section"><h2>Sources that use anonymous access</h2>'
