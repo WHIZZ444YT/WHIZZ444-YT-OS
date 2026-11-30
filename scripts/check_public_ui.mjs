@@ -1395,6 +1395,30 @@ try {
     contentType: 'application/javascript',
     body: 'window.FINANCE_OS_CONFIG = {apiBase: location.origin};',
   }));
+  let secState = 'ready';
+  const secUrl = 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000001/report.htm';
+  await research.route('**/api/v1/sec/filings?cik=0000320193', route => route.fulfill({
+    status: secState === 'unavailable' ? 503 : 200,
+    json: { status: secState, filings: secState === 'ready' ? [
+      { form: '10-K', accessionNumber: '0000320193-26-000001', filingDate: '2026-10-30', reportDate: null, sourceUrl: secUrl },
+    ] : [] },
+  }));
+  await research.goto(site + '/research/reports/');
+  const secPanel = research.getByRole('region', { name: 'Apple Inc. filings' });
+  const secButton = secPanel.getByRole('button', { name: 'Load Apple filings' });
+  await secButton.click();
+  const filing = secPanel.getByRole('link', { name: '10-K · 0000320193-26-000001' });
+  assert.equal(await filing.getAttribute('href'), secUrl);
+  assert.ok(await secPanel.getByText(/Report date not supplied/).isVisible());
+  for (const [state, message] of [
+    ['disabled', 'pilot is disabled'], ['empty', 'No filings are available'], ['unavailable', 'snapshot is unavailable'],
+  ]) {
+    secState = state;
+    await secButton.click();
+    await secPanel.getByText(new RegExp(message)).waitFor();
+    assert.equal(await filing.count(), 0);
+    assert.ok(await secPanel.getByRole('link', { name: 'Apple filings on SEC EDGAR' }).isVisible());
+  }
   await research.route('**/api/v1/news?*', route => route.fulfill({
     status: newsResponseStatus,
     headers: { 'access-control-allow-origin': '*' },

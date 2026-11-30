@@ -1,3 +1,4 @@
+import { refreshSecFilings, secFilings } from "./sec-edgar.mjs";
 import { approvedWorldBankSeries, worldBankSource } from "./world-bank.mjs";
 import { officialNewsSnapshot, refreshOfficialNews } from "./official-news.mjs";
 import { providerRegistry } from "./provider-registry.mjs";
@@ -195,6 +196,11 @@ export default {
     const models=Array.isArray(data.data?.models)?data.data.models:[];
     return json({status:"connected",provider:"Builder.io Admin API",access:"read-only",modelCount:models.length,models,retrievedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"private, max-age=60"});
    }catch{return json({status:"unavailable",provider:"Builder.io Admin API",error:"Builder Admin API request could not be completed"},502,cors);}
+  }
+
+  if(request.method==="GET"&&url.pathname==="/api/v1/sec/filings"){
+   const {code,status,filings}=await secFilings(env,url.searchParams.get("cik"));
+   return json({status,filings},code,{...cors,"Cache-Control":"no-store"});
   }
 
   if(url.pathname==="/api/v1/news/official"){
@@ -522,6 +528,7 @@ export default {
  async scheduled(controller,env,ctx){
   ctx.waitUntil(dispatchScheduled(env.SNAPSHOTS,controller.scheduledTime,async({slot,slotStart})=>{
    const jobs=[{id:"gdelt",run:()=>refreshNews(env,slotStart)}];
+   if(env.SEC_EDGAR_ENABLED==="1")jobs.push({id:"sec-edgar",run:()=>refreshSecFilings(env,slotStart)});
    if(slot%2===0)jobs.push({id:"fed-official-news",run:()=>refreshOfficialNews(env.SNAPSHOTS)});
    // Plan from snapshots independently so a failed KV read does not suppress other providers.
    jobs.push(...await scheduledEconomicJobs(env));

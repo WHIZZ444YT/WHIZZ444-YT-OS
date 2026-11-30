@@ -850,6 +850,15 @@ def build():
     reports_route = '/research/reports/'
     reports_body = page_intro('Official sources', 'Reports & Publications',
                               'Find official releases on monetary policy, the economy, energy and futures positioning.')
+    reports_body += (
+        '<section class="content-section" id="sec-apple-pilot" aria-labelledby="sec-apple-heading">'
+        '<h2 id="sec-apple-heading">Apple Inc. filings</h2>'
+        '<p id="secAppleStatus" role="status">Official EDGAR search is available for issuer research.</p>'
+        '<button type="button" class="primary-button" id="secAppleLoad" hidden>Load Apple filings</button>'
+        '<ul id="secAppleFilings" hidden></ul>'
+        '<p><a href="https://www.sec.gov/edgar/browse/?CIK=320193">Apple filings on SEC EDGAR</a></p>'
+        '</section>'
+    )
     reports_body += reports_markup(source_catalog.get('reports'))
     write(DIST/'research/reports/index.html',
           shell('Reports & Publications | Futures Intelligence OS',
