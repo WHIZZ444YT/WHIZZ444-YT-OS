@@ -16,7 +16,10 @@ test('frontend evidence checks deployed SHA, shell and enforcing chart policy', 
       fetchImpl:async (url, options) => {
         assert.equal(options.redirect, 'error');
         if (url.pathname === '/route-manifest.json') return Response.json({sourceCommit, routes});
-        return new Response('<aside id="appSidebar"></aside><meta name="robots" content="noindex,nofollow">', {
+        const metadata = url.pathname === '/account/'
+          ? '<meta name="robots" content="noindex,nofollow">'
+          : `<link rel="canonical" href="${url.href}">`;
+        return new Response('<aside id="appSidebar"></aside>' + metadata, {
           headers:{'content-type':'text/html', ...(policy && {'content-security-policy': "frame-src 'self'"})}
         });
       }

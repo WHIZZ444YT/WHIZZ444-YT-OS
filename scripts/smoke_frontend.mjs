@@ -7,7 +7,7 @@ const requiredRoutes = [
   '/data-health/integrations/', '/strategy-lab/'
 ];
 
-export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest, fetchImpl = fetch }) {
+export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest, canonicalOrigin, fetchImpl = fetch }) {
   const base = new URL(baseUrl);
   if (base.protocol !== 'https:' || base.username || base.password || base.port ||
       base.pathname !== '/' || base.search || base.hash || !/^[a-f0-9]{40}$/.test(expectedSha)) {
@@ -18,6 +18,9 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
        typeof expectedManifest.routes !== 'object' || Array.isArray(expectedManifest.routes))) {
     throw new Error('The expected manifest must include routes and match the requested Git SHA.');
   }
+  const canonical = new URL(canonicalOrigin ?? base.origin);
+  if (canonical.protocol !== 'https:' || canonical.href !== canonical.origin + '/' ||
+      canonical.port) throw new Error('Use an HTTPS canonical origin.');
   let routeParity = null;
   async function get(path, classify) {
     try {
@@ -53,7 +56,10 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
     if (!response.headers.get('content-type')?.includes('text/html')) return false;
     if (path === '/charts/' && !response.headers.get('content-security-policy')?.includes('frame-src')) return false;
     const html = await response.text();
-    return html.includes('id="appSidebar"') && (path !== '/account/' || html.includes('noindex,nofollow'));
+    if (!html.includes('id="appSidebar"')) return false;
+    const canonicalLinks = [...html.matchAll(/<link rel="canonical" href="([^"]+)">/gi)];
+    if (path === '/account/') return !canonicalLinks.length && html.includes('noindex,nofollow');
+    return canonicalLinks.length === 1 && canonicalLinks[0][1] === new URL(path, canonical).href;
   })));
   const results = [manifest, ...shells];
   return {schemaVersion:1, origin:base.origin, expectedSha, observedSha, manifestRouteCount, missingRequiredRoutes, routeParity, ok:results.every(result=>result.ok), results};
@@ -63,7 +69,7 @@ async function main() {
   try {
     const expectedManifest = process.argv[4] === undefined
       ? undefined : JSON.parse(await readFile(process.argv[4], 'utf8'));
-    const report = await runFrontendSmoke({baseUrl:process.argv[2],expectedSha:process.argv[3],expectedManifest});
+    const report = await runFrontendSmoke({baseUrl:process.argv[2],expectedSha:process.argv[3],expectedManifest,canonicalOrigin:process.env.FINANCE_OS_CANONICAL_ORIGIN});
     const output = JSON.stringify(report, null, 2) + '\n';
     if (process.env.FINANCE_OS_FRONTEND_REPORT) await writeFile(process.env.FINANCE_OS_FRONTEND_REPORT, output);
     console.log(output);
