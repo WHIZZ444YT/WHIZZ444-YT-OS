@@ -697,7 +697,7 @@ def build():
             ('Tick value',contract_value(m.get('tickValue'),checked_at)),
             ('Point value',contract_value(m.get('pointValue'),checked_at)),
             ('Quote convention','<span class="os-unverified-value">NOT VERIFIED IN THIS RECORD</span>'),
-            ('Listed months / last trade','See publisher-listed rows below' if listed_dates else '<span class="os-unverified-value">UNAVAILABLE · CHECK OFFICIAL SOURCE</span>'),
+            ('Listed months / last trade','See publisher-listed rows below' if listed_dates else '<span class="os-unverified-value">NO LICENSED SNAPSHOT CONFIGURED · CHECK OFFICIAL SOURCE</span>'),
             ('Notice / delivery dates','<span class="os-unverified-value">PUBLISHER FIELDS SHOWN PER LISTED MONTH; BLANKS ARE NOT INTERPRETED</span>'),
             ('Settlement / delivery','<span class="os-unverified-value">METHOD IS SHOWN PER ROW; FULL PRODUCT PROCEDURE STILL NEEDS REVIEW</span>'),
             ('Trading hours / exceptions','<span class="os-unverified-value">OFFICIAL EXCHANGE SCHEDULE · NOT TRANSCRIBED</span>'),
