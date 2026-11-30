@@ -25,8 +25,13 @@ const catalog = [
   ["boe","Bank of England","MPC schedule and decisions","https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates","public-source","review-required"],
   ["boc","Bank of Canada","Policy interest rate schedule","https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/","public-source","review-required"],
   ["rba","Reserve Bank of Australia","Board meeting calendar","https://www.rba.gov.au/schedules-events/board-meeting-schedules.html","public-source","review-required"],
+  ["binance-usdm","Binance USDⓈ-M","BTC/ETH perpetual market data","https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api","public-interface-candidate","reference-only"],
+  ["bybit-linear","Bybit V5 linear","BTC/ETH linear perpetual market data","https://bybit-exchange.github.io/docs/v5/market/tickers","public-interface-candidate","reference-only"],
+  ["okx-swap","OKX SWAP","BTC/ETH perpetual swap market data","https://www.okx.com/docs-v5/en/","public-interface-candidate","reference-only"],
   ["opec","OPEC","Monthly Oil Market Report and official releases","https://www.opec.org/","official-reference","reference-only"],
 ];
+
+const perpetualCandidates = new Set(["binance-usdm", "bybit-linear", "okx-swap"]);
 
 const terms = {
   "cme": "https://www.cmegroup.com/market-data/license-data/information-policies.html",
@@ -74,6 +79,12 @@ export function providerRegistry(providers) {
       owner: "Finance Intelligence OS source maintainer",
       attribution: label,
       fallback: "official-reference",
+      ...(perpetualCandidates.has(id) ? { selection: {
+        status: "Hold · public display and regional access review required",
+        interfaces: "Public REST and WebSocket documented; runtime access unverified",
+        limits: "Endpoint quota, reset and history unverified",
+        evidenceDate: "2026-11-28"
+      } } : {}),
       // null indicates that this catalogue records no affirmative grant for this operation.
       grants: {
         fetch: null,
