@@ -1096,13 +1096,13 @@ try {
   assert.equal(await voi.locator('#voiChange').innerText(), '—');
   assert.equal(await voi.locator('#voiChange').getAttribute('class'), 'metric-value');
   assert.equal(await voi.locator('#voiAsOf').innerText(), 'No report date available');
-  assert.equal(await voi.locator('#voiRange').innerText(), '0 weekly observations');
+  assert.equal(await voi.locator('#voiRange').innerText(), '0 report observations');
   await checkTableContrast(voi, '#voiTable td, #exchangeObservationRows td');
   await voi.locator('#voiMarket').selectOption('gc');
   await voi.locator('#voiLatest').getByText('175', { exact: true }).waitFor();
   assert.equal(await voi.locator('#voiChange').innerText(), '+75');
   assert.equal(await voi.locator('#voiAsOf').innerText(), 'Report date 2026-11-24');
-  assert.equal(await voi.locator('#voiRange').innerText(), '2 weekly observations');
+  assert.equal(await voi.locator('#voiRange').innerText(), '2 report observations');
   assert.match(await voi.locator('#voiTable').innerText(), /Gold fixture/);
   await voi.locator('#voiVariant').selectOption('combined');
   await voi.locator('#voiMarket').selectOption('nq');
