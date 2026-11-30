@@ -66,4 +66,12 @@ def reports_markup(reports):
         '</div><p id="reportResult" role="status"></p></div>'
         f'<div class="directory-grid">{"".join(cards)}</div>'
         '<p><a href="/data-health/#provider-registry">Data Health and provider status</a></p></section>'
+        '<section class="content-section" aria-labelledby="sec-filing-research">'
+        '<h2 id="sec-filing-research">SEC issuer filing research</h2>'
+        '<p><span class="data-pill">REFERENCE ONLY</span> Automated filings and reported facts '
+        'are unavailable until issuer scope and display approval are recorded.</p>'
+        '<p>Search EDGAR by company, ticker or CIK. Use the filing form, filed date and accession number '
+        'to distinguish amendments and identify the original report.</p>'
+        '<p><a href="https://www.sec.gov/edgar/search/">Search official SEC filings</a>'
+        ' · <a href="/data-health/#provider-registry">Review provider status</a></p></section>'
     )
