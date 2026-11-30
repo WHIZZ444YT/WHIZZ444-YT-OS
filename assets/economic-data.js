@@ -87,7 +87,9 @@
    }
   }
   if(list.children.length)target.append(list);
-  else summary.textContent="Funding rates unavailable. Open the official source below.";
+  else summary.textContent=payload?.status==="empty"
+   ? "No funding rates were returned. Open the official source below."
+   : "Funding rates unavailable. Open the official source below.";
  }
  async function load(){
   const rateRequests = Promise.allSettled([request("/api/v1/economic/treasury-yield"),request("/api/v1/macro/funding")])
