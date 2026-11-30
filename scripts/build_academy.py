@@ -5,7 +5,7 @@ import re
 from datetime import date
 from html import escape
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 def _safe_href(value):
@@ -104,10 +104,21 @@ def _lesson_video_records(concept):
 
 def _is_verified_lesson_video(record, lesson_id):
     url = str(record.get("url") or "")
-    host = urlparse(url).netloc.lower()
-    if host not in ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be"):
+    try:
+        parsed = urlparse(url)
+        host = parsed.netloc.lower()
+        if parsed.scheme != "https":
+            return False
+        if host in ("youtube.com", "www.youtube.com", "m.youtube.com") and parsed.path == "/watch":
+            ids = parse_qs(parsed.query, keep_blank_values=True).get("v", [])
+        elif host in ("youtu.be", "www.youtu.be"):
+            ids = [parsed.path.removeprefix("/")]
+        else:
+            return False
+    except ValueError:
         return False
-    match = re.search(r"(?:youtube\.com/watch\?v=|youtu\.be/)([A-Za-z0-9_-]{11})(?:[^A-Za-z0-9_-]|$)", url)
+    if len(ids) != 1 or not re.fullmatch(r"[A-Za-z0-9_-]{11}", ids[0]):
+        return False
     verified_at = str(record.get("verifiedAt") or "")
     link_checked_at = str(record.get("lastLinkCheck") or "")
     try:
@@ -119,15 +130,14 @@ def _is_verified_lesson_video(record, lesson_id):
     concept_ids = record.get("conceptIds") or []
     segment = (record.get("segments") or {}).get(lesson_id) or {}
     shared_video_segment_ok = len(concept_ids) <= 1 or (
-        isinstance(segment.get("startSeconds"), int)
-        and isinstance(segment.get("endSeconds"), int)
+        type(segment.get("startSeconds")) is int
+        and type(segment.get("endSeconds")) is int
         and segment.get("startSeconds", -1) >= 0
         and segment.get("endSeconds", 0) > segment.get("startSeconds", 0)
     )
     return bool(
-        match
-        and record.get("resourceId")
-        and record.get("videoId") == match.group(1)
+        record.get("resourceId")
+        and record.get("videoId") == ids[0]
         and record.get("title")
         and record.get("channelId")
         and record.get("channelName")
@@ -298,7 +308,7 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
     playlist_portal = _link("Official ICT playlists portal", refs.get("officialPlaylists"))
     topic_link = _link("Topic discovery only — not a verified video", topic_url)
     if verified_videos:
-        video_note = '<p class="video-coverage-status" role="status"><strong>VERIFIED LESSON VIDEO</strong> · Exact video, uploader, lesson mapping and direct-link fallback meet the registry checks.</p>'
+        video_note = '<p class="video-coverage-status" role="status"><strong>VERIFIED LESSON VIDEO</strong> · Exact video, uploader, lesson mapping and direct-link fallback meet the registry checks. Open the official watch link to view this lesson video.</p>'
     else:
         video_note = '<p class="video-coverage-status video-needed" role="status"><strong>VIDEO NEEDED</strong> · No exact video currently meets the one-to-one verification checks for this lesson. Candidate links below are unverified and do not count toward Academy coverage.</p>'
     quiz = curriculum.get("knowledgeChecks") or learning.get("knowledgeChecks") or []
