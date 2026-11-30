@@ -753,3 +753,7 @@ body {font-size: var(--os-body-size)}
 #accountApp :is(.account-auth-tabs,.workspace-tabs) button:focus-visible {
   outline:2px solid var(--os-focus);outline-offset:2px;
 }
+
+#reportFilters #reportResult {
+  color: var(--os-text);
+}
