@@ -106,6 +106,13 @@
   });
   return [...output.values()];
  }
+ function deploymentSummary(health) {
+  if (health?.ok !== true) return "Deployment details are unavailable. Browse the source directory for publisher links.";
+  const version = typeof health.version === "string" && /^\d+\.\d+\.\d+$/.test(health.version)
+   ? health.version : "not reported";
+  const configuration = value => value === true ? "configured" : value === false ? "not configured" : "not reported";
+  return `Worker version: ${version}. Snapshot KV: ${configuration(health.storageConfigured)}. Database ingestion: ${configuration(health.databaseConfigured)}. This check reports configuration only. Database migrations and access policies require separate verification.`;
+ }
  async function refresh() {
   const headline = element("healthHeadline");
   const meta = element("healthLatency");
@@ -128,8 +135,8 @@
    ]);
    const [edge, registration, economic, market] = results.map(result =>
     result.status === "fulfilled" ? result.value : null);
-   headline.textContent = edge?.ok ? "Gateway responding" : "Gateway health unavailable";
-   meta.textContent = edge?.ok ? "The gateway responded to its health check." : "Browse the source directory for publisher links.";
+   headline.textContent = edge?.ok === true ? "Gateway responding" : "Gateway health unavailable";
+   meta.textContent = deploymentSummary(edge);
    const registryStatus = element("providerRegistryStatus");
    registryStatus.textContent = registration
     ? `Registry loaded.${economic ? "" : " Economic configuration status unavailable."}${market ? "" : " Exchange status unavailable."}`
@@ -151,7 +158,7 @@
    summary.textContent = `${prefix}${snapshots} of ${datasets.length} ${coverage} report a fresh or partial snapshot. Gateway availability and upstream attempts are checked independently.`;
   } catch {
    headline.textContent = "Health check unavailable";
-   meta.textContent = "Browse the source directory for publisher links.";
+   meta.textContent = deploymentSummary(null);
    grid.textContent = "Provider status could not be displayed.";
    element("healthUpdated").textContent = "Dataset health is unavailable.";
   } finally {
