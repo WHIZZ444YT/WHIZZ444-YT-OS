@@ -57,15 +57,24 @@ export async function refreshSecFilings(env, now = Date.now(), fetchImpl = fetch
   const previous = await env.SNAPSHOTS.get(key, 'json');
   if (previous?.nextAttemptAt > now) return;
   let next;
+  let failure = 'fetch-or-response';
   try {
     const payload = await fetchJsonWithRetry('https://data.sec.gov/submissions/CIK' + cik + '.json', 'SEC EDGAR', {
       fetchImpl, retries: 0, timeoutMs: 8000, maxResponseBytes: 4 * 1024 * 1024,
       userAgent: 'Finance Intelligence OS (' + env.SEC_EDGAR_CONTACT + ')',
     });
+    failure = 'invalid-filings';
     next = { status: 'ready', nextAttemptAt: now + ttlMs, filings: normalizeSecFilings(payload) };
   } catch (error) {
     const backoff = Math.max(60 * 60 * 1000, error.retryAfterMs ?? 0);
-    next = { status: 'unavailable', nextAttemptAt: now + backoff };
+    const upstreamStatus = Number.isInteger(error.upstreamStatus) ? error.upstreamStatus : null;
+    next = {
+      status: 'unavailable',
+      nextAttemptAt: now + backoff,
+      lastAttemptAt: now,
+      failure: upstreamStatus === null ? (error instanceof RangeError ? 'response-too-large' : failure) : 'upstream-http',
+      upstreamStatus,
+    };
   }
   await env.SNAPSHOTS.put(key, JSON.stringify(next), {
     expirationTtl: Math.ceil((next.nextAttemptAt - now) / 1000) + 3600,
