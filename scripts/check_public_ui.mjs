@@ -1,3 +1,4 @@
+import { providerRegistry } from "../cloudflare/src/provider-registry.mjs";
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -1517,7 +1518,21 @@ try {
   await research.route(site + '/health', route => route.fulfill({ json: {
     ok: true, version: '2.2.0', storageConfigured: true, databaseConfigured: false,
   } }));
+  const registry = providerRegistry([]);
+  const candidateIds = ['binance-usdm', 'bybit-linear', 'okx-swap'];
+  for (const id of candidateIds) {
+    const candidate = registry.sources.find(source => source.id === id);
+    assert.equal(candidate.decision, 'reference-only');
+    assert.ok(Object.values(candidate.grants).every(grant => grant === null));
+    assert.ok(!registry.interfaces.some(network => network.providerId === id));
+  }
+  await research.route(site + '/api/v1/providers', route => route.fulfill({json:{providers:[], registry}}));
   await research.goto(site + '/data-health/');
+  for (const id of candidateIds) {
+    const card = research.locator('#provider-' + id);
+    await card.getByText(/Hold · public display/).waitFor();
+    await card.getByText(/Endpoint quota, reset and history unverified/).waitFor();
+  }
   await research.getByRole('heading', { name: 'Gateway responding' }).waitFor();
   assert.match(await research.locator('#healthLatency').innerText(),
     /Worker version: 2\.2\.0\. Snapshot KV: configured\. Database ingestion: not configured/);
