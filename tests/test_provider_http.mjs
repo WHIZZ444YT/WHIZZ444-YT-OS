@@ -42,7 +42,7 @@ test('client errors and malformed JSON are not retried', async () => {
   assert.equal(calls, 1);
   calls = 0;
   await assert.rejects(fetchJsonWithRetry('https://provider.example/data', 'Example', {
-    retries: 2, fetchImpl: async () => { calls++; return new Response('not-json', { status: 502 }); }
+    retries: 2, fetchImpl: async () => { calls++; return new Response('not-json', { status: 200 }); }
   }), /non-JSON/);
   assert.equal(calls, 1);
 });
