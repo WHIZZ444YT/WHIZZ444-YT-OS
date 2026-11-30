@@ -33,6 +33,16 @@
  function label(value) {
   return Object.hasOwn(labels, value) ? labels[value] : labels.unknown;
  }
+ function freeOnlyScope(row) {
+  if (row.id === "licensed-futures-market-data") return "Outside the free baseline · licensed entitlement required";
+  switch (row.source?.decision) {
+   case "excluded": return "Excluded from free stack";
+   case "reference-only": return "Official reference only";
+   case "hosted-display-only": return "Provider-hosted display only";
+   case "review-required": return "Reuse review required";
+   default: return "Eligibility not reported";
+  }
+ }
  function card(row) {
   const {status, configuration, authorization, freshness, attemptAt, outcome, successAt, asOf, retryAt} = row.health;
   const tone = ["fresh", "partial"].includes(freshness) ? "good"
@@ -40,7 +50,8 @@
   const sourceUrl = safeUrl(row.source?.sourceUrl);
   const termsUrl = safeUrl(row.source?.termsUrl);
   const fields = [
-   ["Access", row.access], ["Configuration", configuration], ["Authorization", authorization],
+   ["Access", row.access], ["Free-only scope", freeOnlyScope(row)],
+   ["Configuration", configuration], ["Authorization", authorization],
    ["Freshness", label(freshness)], ["Data as of", presentation.timestamp(asOf)],
    ["Last successful fetch", presentation.timestamp(successAt)],
    ["Last upstream attempt", presentation.timestamp(attemptAt)], ["Attempt outcome", outcome],
