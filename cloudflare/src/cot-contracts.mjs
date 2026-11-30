@@ -195,7 +195,7 @@ export function cotResponseEnvelope(snapshot, rows = snapshot?.normalizedRows ||
     retrieved_at: snapshot?.retrievedAt || null,
     source_url: snapshot?.sourceUrl || null,
     schedule_url: COT_SCHEDULE_URL,
-    frequency: "weekly",
+    frequency: "unconfirmed",
     unit: "contracts",
     status: snapshot?.status || "unavailable",
     rows
