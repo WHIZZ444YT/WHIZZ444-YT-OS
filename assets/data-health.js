@@ -69,6 +69,7 @@
   const sources = new Map((registry?.sources || []).map(source => [source.id, source]));
   const interfaces = new Map((registry?.interfaces || []).map(item => [item.id, item]));
   const economics = new Map((economic?.providers || []).map(item => [item.id, item]));
+  const economicFor = id => economics.get(id === 'treasury' ? 'us_treasury' : id);
   const output = new Map();
   for (const provider of registration?.providers || []) {
    if (hiddenProviders.has(provider.id) || provider.id === "licensed-futures-market-data") continue;
@@ -77,7 +78,7 @@
    const source = sources.get(mapping?.providerId);
    const schedule = mapping?.type === "publisher-schedule";
    const id = schedule ? provider.id : source?.id || provider.id;
-   const economicStatus = schedule ? null : economics.get(id === "treasury" ? "us_treasury" : id);
+   const economicStatus = schedule ? null : economicFor(id);
    const state = economicStatus?.state || provider.state;
    const economicDataset = typeof state?.datasetId === "string" ? state.datasetId : null;
    output.set(id, {
@@ -92,10 +93,16 @@
   }
   for (const source of sources.values()) {
    if (output.has(source.id)) continue;
+   const economicStatus = economicFor(source.id);
+   const datasetId = economicStatus?.state?.datasetId;
    output.set(source.id, {
-    id: source.id, title: source.label, dataset: source.dataset, source,
+    id: source.id, title: source.label, dataset: typeof datasetId === "string" ? datasetId : source.dataset, source,
     access: source.access?.replaceAll("-", " ") || "Unknown",
-    health: presentation.healthState(null, {decision: source.decision})
+    health: presentation.healthState(economicStatus?.state, {
+     decision: source.decision,
+     credentialConfigured: economicStatus?.credential ? economicStatus.credentialConfigured : undefined,
+     ttlSeconds: economicStatus?.ttlSeconds
+    })
    });
   }
   for (const item of economics.values()) {
