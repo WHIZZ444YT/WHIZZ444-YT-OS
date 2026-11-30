@@ -4,7 +4,7 @@ import { officialNewsSnapshot, refreshOfficialNews } from "./official-news.mjs";
 import { providerRegistry } from "./provider-registry.mjs";
 import { approvedFredSeries, ECONOMIC_PROVIDER_CONFIG, fetchEconomicProvider } from "./economic-providers.js";
 import { filterNewsArticles, marketDataStatus, NEWS_SOURCE_REGISTRY, newsResponseEnvelope, validateNewsQuery, classifyNewsTopics, keywordRelevanceScore } from "./news-contracts.mjs";
-import { nextProviderCircuitState, providerCircuitIsOpen, retryAfterMilliseconds } from "./provider-http.mjs";
+import { fetchJsonWithRetry, nextProviderCircuitState, providerCircuitIsOpen, retryAfterMilliseconds } from "./provider-http.mjs";
 import { dispatchScheduled, eligibleEconomicJob, runProviderJobs } from "./provider-schedule.mjs";
 import { annotateCotChanges, COT_DATASETS, asFiniteNumber, cotResponseEnvelope, cotSourceColumns, normalizeCotRows, validateCotQuery } from "./cot-contracts.mjs";
 import { fetchBlsCalendar, fetchEiaWpsrSchedule } from "./economic-calendar.mjs";
@@ -440,11 +440,19 @@ export default {
 
   if(url.pathname==="/api/v1/macro/funding"){
    const key="macro:nyfed:funding:v1";
-   let snapshot=env.SNAPSHOTS?await env.SNAPSHOTS.get(key,"json"):null;
-   if(!snapshot||!snapshot.retrievedAt||Date.now()-Date.parse(snapshot.retrievedAt)>60*60*1000){
-    try{snapshot=await fetchNyFedFunding();if(env.SNAPSHOTS)await env.SNAPSHOTS.put(key,JSON.stringify(snapshot),{expirationTtl:60*60*4});}
-    catch(error){if(!snapshot)return json({status:"unavailable",provider:"Federal Reserve Bank of New York Markets Data API",rates:[],error:"NY Fed reference-rate request failed"},502,cors);snapshot={...snapshot,status:"stale"};}
+   const cached=env.SNAPSHOTS?await env.SNAPSHOTS.get(key,"json"):null;
+   const age=Date.now()-Date.parse(cached?.retrievedAt);
+   const retained=age>=0&&age<4*60*60*1000&&cached?.rates?.length?cached:null;
+   const noCache={...cors,"Cache-Control":"no-store"};
+   if(retained&&age<60*60*1000)return json(retained,200,{...cors,"Cache-Control":"public, max-age=900, s-maxage=1800"});
+   let snapshot;
+   try{snapshot=await fetchNyFedFunding();}
+   catch{
+    if(retained)return json({...retained,status:"stale"},200,noCache);
+    return json({status:"unavailable",provider:"Federal Reserve Bank of New York Markets Data API",rates:[],error:"NY Fed reference-rate request failed"},502,noCache);
    }
+   if(snapshot.status==="empty")return json(retained?{...retained,status:"stale"}:snapshot,200,noCache);
+   if(env.SNAPSHOTS)await env.SNAPSHOTS.put(key,JSON.stringify(snapshot),{expirationTtl:60*60*4});
    return json(snapshot,200,{...cors,"Cache-Control":"public, max-age=900, s-maxage=1800"});
   }
   if(url.pathname==="/api/v1/economic/history"){
@@ -962,12 +970,24 @@ function matchMarketIds(text){const value=String(text||"").toLowerCase();return 
 function parseArray(value){if(Array.isArray(value))return value;if(typeof value==="string"){try{const v=JSON.parse(value);return Array.isArray(v)?v:[];}catch{return[];}}return[];}
 async function fetchNyFedFunding(){
  const u="https://markets.newyorkfed.org/api/rates/all/latest.json";
- const response=await fetch(u,{headers:{"Accept":"application/json","User-Agent":"FinanceIntelligenceOS/1.1 public research"},redirect:"error",signal:AbortSignal.timeout(12000)});
- if(!response.ok)throw new Error("NY Fed Markets API "+response.status);
- const data=await response.json();const raw=Array.isArray(data.refRates)?data.refRates:[];
- const numeric=value=>value!==null&&value!==undefined&&String(value).trim()!==""&&Number.isFinite(Number(value))?Number(value):null;
- const rates=raw.filter(r=>["SOFR","EFFR","OBFR","TGCR","BGCR","SOFRAI"].includes(String(r.type||""))).map(r=>({type:String(r.type),effectiveDate:r.effectiveDate||null,percentRate:numeric(r.percentRate),average30day:numeric(r.average30day),average90day:numeric(r.average90day),average180day:numeric(r.average180day),volumeInBillions:numeric(r.volumeInBillions)}));
- return{schemaVersion:1,status:rates.length?"fresh":"unavailable",provider:"Federal Reserve Bank of New York Markets Data API",retrievedAt:new Date().toISOString(),dataAsOf:rates.map(r=>r.effectiveDate).filter(Boolean).sort().at(-1)||null,access:"public reference-rate API; no API key",rates,sourceUrl:u,notes:["Official NY Fed reference rates are published on US business days and are not exchange futures quotes.","The effective date is distinct from the retrieval timestamp; reference rates may reflect the prior business day.","Use of NY Fed reference rates is subject to the NY Fed terms and rate-specific disclaimers."]};
+ const data=await fetchJsonWithRetry(u,"NY Fed",{
+  retries:0,timeoutMs:12000,maxResponseBytes:128*1024,
+ });
+ if(!Array.isArray(data?.refRates))throw new Error("Invalid NY Fed reference rates");
+ const numeric=value=>{
+  if((typeof value!=="number"&&typeof value!=="string")||String(value).trim()==="")return null;
+  const number=Number(value);
+  return Number.isFinite(number)?number:null;
+ };
+ const validDate=value=>{
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const parsed=new Date(value+"T00:00:00Z");
+  return Number.isFinite(+parsed)&&parsed.toISOString().slice(0,10)===value;
+ };
+ const rates=data.refRates.filter(r=>["SOFR","EFFR","OBFR","TGCR","BGCR","SOFRAI"].includes(r?.type)&&validDate(r.effectiveDate))
+  .map(r=>({type:r.type,effectiveDate:r.effectiveDate,percentRate:numeric(r.percentRate),average30day:numeric(r.average30day),average90day:numeric(r.average90day),average180day:numeric(r.average180day),volumeInBillions:numeric(r.volumeInBillions)}))
+  .filter(r=>[r.percentRate,r.average30day,r.average90day,r.average180day].some(Number.isFinite));
+ return{schemaVersion:1,status:rates.length?"fresh":"empty",provider:"Federal Reserve Bank of New York Markets Data API",retrievedAt:new Date().toISOString(),dataAsOf:rates.map(r=>r.effectiveDate).filter(Boolean).sort().at(-1)||null,access:"public reference-rate API; no API key",rates,sourceUrl:u,notes:["Official NY Fed reference rates are published on US business days and are not exchange futures quotes.","The effective date is distinct from the retrieval timestamp; reference rates may reflect the prior business day.","Use of NY Fed reference rates is subject to the NY Fed terms and rate-specific disclaimers."]};
 }
 
 async function fetchPolymarket(){
