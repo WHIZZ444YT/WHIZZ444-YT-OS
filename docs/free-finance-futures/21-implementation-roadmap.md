@@ -47,6 +47,10 @@ Reserve APPROVED, IN PROGRESS and COMPLETED for tracked execution evidence. See 
 
 Keep feature flags off for unapproved datasets. Status changes require acceptance evidence. Use the next topical recipe with the concrete existing render owner and tests in 17/22. Stop rollout if status or provenance is misleading and recover by disabling that feature or restoring compatible versions.
 
+## Route parity evidence
+
+Build the exact reviewed commit with `GITHUB_SHA` set to its full SHA and the same cutover configuration as the target. Run `npm run smoke:frontend -- <https-origin> <full-git-sha> dist/route-manifest.json`. The smoke checks the deployed SHA and core HTTP shells and reports missing and unexpected route keys. A route inventory match does not attest to Worker or database parity.
+
 ## Limitations and verification status
 
 Statuses reflect review and implementation evidence. Research baseline is 28 November 2026 (IST).
