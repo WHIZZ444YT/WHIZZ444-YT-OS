@@ -9,10 +9,11 @@ const auditRoutes = [
   '/data-health/integrations/', '/strategy-lab/',
 ];
 
-function check({ missing, broken, sourceCommit = expectedSha } = {}) {
+function check({ missing, broken, expectedManifest, sourceCommit = expectedSha } = {}) {
   return runFrontendSmoke({
     baseUrl: 'https://frontend.example',
     expectedSha,
+    expectedManifest,
     fetchImpl: async url => {
       const path = url.pathname;
       if (path === '/route-manifest.json') {
@@ -50,4 +51,17 @@ test('rejects a different deployed SHA even when every route serves', async () =
   assert.equal(report.ok, false);
   assert.equal(report.observedSha, 'b'.repeat(40));
   assert.deepEqual(report.missingRequiredRoutes, []);
+});
+
+test('reports both missing and unexpected routes compared with the reviewed build', async () => {
+  const routes = Object.fromEntries(auditRoutes.filter(path => path !== '/news/').map(path => [path, {}]));
+  routes['/reviewed-only/'] = {};
+  const report = await check({ expectedManifest: { sourceCommit: expectedSha, routes } });
+  assert.equal(report.ok, false);
+  assert.deepEqual(report.routeParity, { missing: ['/reviewed-only/'], unexpected: ['/news/'] });
+  const matching = await check({ expectedManifest: { sourceCommit: expectedSha,
+    routes: Object.fromEntries(auditRoutes.map(path => [path, {}])) } });
+  assert.equal(matching.ok, true);
+  assert.deepEqual(matching.routeParity, { missing: [], unexpected: [] });
+  await assert.rejects(check({ expectedManifest: { sourceCommit: 'b'.repeat(40), routes } }), /match the requested Git SHA/);
 });

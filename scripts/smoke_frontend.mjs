@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const requiredRoutes = [
@@ -7,12 +7,18 @@ const requiredRoutes = [
   '/data-health/integrations/', '/strategy-lab/'
 ];
 
-export async function runFrontendSmoke({ baseUrl, expectedSha, fetchImpl = fetch }) {
+export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest, fetchImpl = fetch }) {
   const base = new URL(baseUrl);
   if (base.protocol !== 'https:' || base.username || base.password || base.port ||
       base.pathname !== '/' || base.search || base.hash || !/^[a-f0-9]{40}$/.test(expectedSha)) {
     throw new Error('Use an HTTPS frontend origin and a full lowercase Git SHA.');
   }
+  if (expectedManifest !== undefined &&
+      (expectedManifest?.sourceCommit !== expectedSha || !expectedManifest.routes ||
+       typeof expectedManifest.routes !== 'object' || Array.isArray(expectedManifest.routes))) {
+    throw new Error('The expected manifest must include routes and match the requested Git SHA.');
+  }
+  let routeParity = null;
   async function get(path, classify) {
     try {
       const response = await fetchImpl(new URL(path, base), {
@@ -34,7 +40,14 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, fetchImpl = fetch
     if (!routes || typeof routes !== 'object' || Array.isArray(routes)) return false;
     manifestRouteCount = Object.keys(routes).length;
     missingRequiredRoutes = requiredRoutes.filter(path => !Object.hasOwn(routes, path));
-    return observedSha === expectedSha && missingRequiredRoutes.length === 0;
+    if (expectedManifest) {
+      routeParity = {
+        missing: Object.keys(expectedManifest.routes).filter(path => !Object.hasOwn(routes, path)).sort(),
+        unexpected: Object.keys(routes).filter(path => !Object.hasOwn(expectedManifest.routes, path)).sort()
+      };
+    }
+    return observedSha === expectedSha && missingRequiredRoutes.length === 0 &&
+      (!routeParity || (!routeParity.missing.length && !routeParity.unexpected.length));
   });
   const shells = await Promise.all(requiredRoutes.map(path => get(path, async response => {
     if (!response.headers.get('content-type')?.includes('text/html')) return false;
@@ -43,18 +56,20 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, fetchImpl = fetch
     return html.includes('id="appSidebar"') && (path !== '/account/' || html.includes('noindex,nofollow'));
   })));
   const results = [manifest, ...shells];
-  return {schemaVersion:1, origin:base.origin, expectedSha, observedSha, manifestRouteCount, missingRequiredRoutes, ok:results.every(result=>result.ok), results};
+  return {schemaVersion:1, origin:base.origin, expectedSha, observedSha, manifestRouteCount, missingRequiredRoutes, routeParity, ok:results.every(result=>result.ok), results};
 }
 
 async function main() {
   try {
-    const report = await runFrontendSmoke({baseUrl:process.argv[2],expectedSha:process.argv[3]});
+    const expectedManifest = process.argv[4] === undefined
+      ? undefined : JSON.parse(await readFile(process.argv[4], 'utf8'));
+    const report = await runFrontendSmoke({baseUrl:process.argv[2],expectedSha:process.argv[3],expectedManifest});
     const output = JSON.stringify(report, null, 2) + '\n';
     if (process.env.FINANCE_OS_FRONTEND_REPORT) await writeFile(process.env.FINANCE_OS_FRONTEND_REPORT, output);
     console.log(output);
     if (!report.ok) process.exitCode = 1;
   } catch {
-    console.error('Usage: npm run smoke:frontend -- <https-origin> <full-git-sha>');
+    console.error('Usage: npm run smoke:frontend -- <https-origin> <full-git-sha> [expected-route-manifest.json]');
     process.exitCode = 2;
   }
 }
