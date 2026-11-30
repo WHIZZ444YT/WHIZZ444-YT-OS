@@ -57,3 +57,32 @@ test("validates bounded query filters and rejects broad or malformed queries", (
   assert.equal(validateFuturesObservationQuery(new URLSearchParams("root=NQ&from=2026-12-02&to=2026-11-01")).ok, false);
   assert.equal(validateFuturesObservationQuery(new URLSearchParams("root=NQ&limit=501")).ok, false);
 });
+
+test("Worker rechecks market-data rights after reading observations", async t => {
+  const { default: worker } = await import("../cloudflare/src/index.js");
+  const identity = { provider_id:"vendor-x", venue:"CME", instrument_root:"NQ", delay_class:"delayed" };
+  const grant = { ...identity, is_active:true, public_display_status:"public-display-approved",
+    rights_reference:"fixture", reviewed_at:"2026-11-20T00:00:00Z", reviewed_by:"fixture",
+    valid_until:new Date(Date.now()+3600_000).toISOString() };
+  let reads, changedGrant;
+  const fetchMock = t.mock.method(globalThis,"fetch", async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith("/futures_market_data_entitlements")) {
+      reads++;
+      return Response.json(reads===1 ? [grant] : changedGrant);
+    }
+    assert.ok(path.endsWith("/futures_market_observations"));
+    return Response.json([{...identity, volume:100, quality_status:"provider-reported"}]);
+  });
+  const env = {SUPABASE_URL:"https://db.example",SUPABASE_SECRET_KEY:"fixture-only"};
+  for (const [current,count] of [[[grant],1], [[],0], [[{...grant,valid_until:"2000-01-01T00:00:00Z"}],0]]) {
+    reads=0;
+    changedGrant=current;
+    const response=await worker.fetch(new Request("https://edge.example/api/v1/futures-observations?root=NQ"),env,{});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("cache-control"),"no-store");
+    assert.equal((await response.json()).observations.length,count);
+    assert.equal(reads,2);
+  }
+  assert.equal(fetchMock.mock.callCount(),9);
+});
