@@ -1091,7 +1091,7 @@ try {
   assert.equal(await voi.locator('#voiLatest').innerText(), '—');
   await checkTableContrast(voi, '#voiTable td');
   finishEmpty();
-  await voi.locator('#voiTable').getByText('No weekly open-interest observations for this selection.').waitFor();
+  await voi.locator('#voiTable').getByText('No open-interest observations for this selection.').waitFor();
   assert.equal(await voi.locator('#voiLatest').innerText(), '—');
   assert.equal(await voi.locator('#voiChange').innerText(), '—');
   assert.equal(await voi.locator('#voiChange').getAttribute('class'), 'metric-value');
