@@ -50,7 +50,7 @@
   const rows=toRows();
   const reportTime=row=>Date.parse(row.date+"T00:00:00Z");
   const byDate=new Map(rows.map(row=>[reportTime(row),row.oi]));
-  const weeklyChange=row=>{
+  const sevenDayChange=row=>{
    const time=reportTime(row);
    const prior=byDate.get(time-7*24*60*60*1000);
    return prior===undefined?null:row.oi-prior;
@@ -58,9 +58,9 @@
   history=rows.slice(-26);
   const chart=$("voiChart");
   if(!history.length){
-   clearMetrics("No report date available","0 weekly observations");
+   clearMetrics("No report date available","0 report observations");
    chart.innerHTML='<div class="empty-state">No historical open-interest observations were returned for this specific CFTC market label. Try another report type or contract.</div>';
-   $("voiTable").innerHTML='<tr><td colspan="4">No weekly open-interest observations for this selection.</td></tr>';
+   $("voiTable").innerHTML='<tr><td colspan="4">No open-interest observations for this selection.</td></tr>';
    return;
   }
   const max=Math.max(...history.map(x=>x.oi)),min=Math.min(...history.map(x=>x.oi)),range=Math.max(1,max-min);
@@ -68,14 +68,14 @@
    const height=Math.max(6,((x.oi-min)/range)*88+12);
    return '<div class="oi-bar-col" title="'+esc(x.date)+' · '+fmt(x.oi)+' contracts"><span>'+fmt(x.oi)+'</span><i style="height:'+height+'%"></i><small>'+esc(x.date.slice(5))+'</small></div>';
   }).join("");
-  const latest=history.at(-1),delta=weeklyChange(latest);
+  const latest=history.at(-1),delta=sevenDayChange(latest);
   $("voiLatest").textContent=fmt(latest.oi);
   $("voiAsOf").textContent="Report date "+latest.date;
   $("voiChange").textContent=delta===null?"—":(delta>0?"+":"")+fmt(delta);
   $("voiChange").className=delta===null?"metric-value":delta>0?"metric-value positive":delta<0?"metric-value negative":"metric-value";
-  $("voiRange").textContent=history.length+" weekly observations";
+  $("voiRange").textContent=history.length+" report observations";
   $("voiTable").innerHTML=history.slice().reverse().map(x=>{
-   const change=weeklyChange(x);
+   const change=sevenDayChange(x);
    return '<tr><td>'+esc(x.date)+'</td><td>'+fmt(x.oi)+'</td><td>'+(change===null?"—":(change>0?"+":"")+fmt(change))+'</td><td>'+esc(selectedName)+'</td></tr>';
   }).join("");
  }
@@ -97,7 +97,7 @@
   const variant=$("voiVariant").value;
   $("voiReport").textContent=(selectedContract.report==="tff"?"CFTC TFF":"CFTC Disaggregated")+" · "+(variant==="combined"?"Futures and Options Combined":"Futures Only");
   $("voiMarketName").textContent="Loading CFTC market rows…";
-  $("voiChart").innerHTML='<div class="loading-state">Loading weekly open-interest history…</div>';
+  $("voiChart").innerHTML='<div class="loading-state">Loading open-interest history…</div>';
   message("Requesting the latest public CFTC report for "+selectedContract.name+"…");
   try{
    const d=await api("/api/v1/volume-open-interest?report="+selectedContract.report+"&variant="+variant+"&q="+encodeURIComponent(selectedContract.query));
@@ -109,9 +109,9 @@
    $("voiStatus").textContent=(d.status||"unknown").toUpperCase();
    $("voiStatus").className="status-pill "+(d.status==="fresh"?"good":d.status==="stale"?"warn":"bad");
    $("voiRetrieved").textContent="Retrieved "+(d.retrievedAt||"timestamp unavailable")+" · data as of "+(d.dataAsOf||"unknown");
-   $("voiCount").textContent=observations.length+" weekly observations";
-   if(!observations.length){message("The CFTC query returned no weekly open-interest observations. No values have been substituted. Check the official dataset and selected market label.","warn");}
-   else {message("CFTC weekly open interest loaded. Exchange volume is shown separately when approved rows are available.","good");}
+   $("voiCount").textContent=observations.length+" report observations";
+   if(!observations.length){message("The CFTC query returned no open-interest observations. No values have been substituted. Check the official dataset and selected market label.","warn");}
+   else {message("CFTC reported open interest loaded. Exchange volume is shown separately when approved rows are available.","good");}
    renderChart();
   }catch(e){
    if(requestId!==cotRequest)return;
