@@ -346,7 +346,7 @@ test('chart controls restore Back and Forward selections without automatically l
     FormData: function (form) { return Object.values(form.elements).map(option => [option.name, option.value]); },
     addEventListener: (event, callback) => { emit[event] = callback; },
     document: {
-      querySelector: selector => selector === '#public-chart-controls' ? form : status,
+      querySelector: selector => ({'#public-chart-controls': form, '#public-chart-status': status})[selector] ?? null,
       querySelectorAll: () => slots,
       createElement: () => ({}),
       body: { classList: { contains: () => false } },
