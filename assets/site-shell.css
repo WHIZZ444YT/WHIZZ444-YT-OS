@@ -293,7 +293,7 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-micro-spec .os-spec-grid{margin:10px 0}
 .os-prop-firm-panel{border-left:3px solid var(--os-warning)!important}
 .os-content-grid.has-context-panel{grid-template-columns:minmax(0,1fr) 282px}
-.os-overview-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 16px}
+.os-overview-header{background:var(--os-bg);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 16px}
 .os-overview-header h1{margin:0;font-size:clamp(25px,3vw,36px);line-height:1.15;letter-spacing:-.04em;color:var(--os-ink)}
 .os-overview-header p{margin:5px 0 0;color:#92a8ba;font-size:10px;line-height:1.6}
 .os-overview-updated{color:#7f97aa;font-size:8px;white-space:nowrap}
@@ -752,4 +752,8 @@ body {font-size: var(--os-body-size)}
 .os-main-column :is(.ict-tabs a,.module-nav a,.cot-toggle):focus-visible,
 #accountApp :is(.account-auth-tabs,.workspace-tabs) button:focus-visible {
   outline:2px solid var(--os-focus);outline-offset:2px;
+}
+
+#reportFilters #reportResult {
+  color: var(--os-text);
 }

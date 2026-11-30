@@ -44,7 +44,7 @@ def chart_page(markets):
     primary_options = market_options(markets, "nq")
     direct = "https://www.tradingview.com/chart/?" + urlencode({"symbol": nq["chart"], "interval": "15"})
     return f"""<section class="ict-public"><header class="ict-hero"><h1>Futures charts</h1>
-<p>Compare contract families at the same interval. Load a pilot preview for NQ, ES, GC or CL, or open the full TradingView chart. Hosted availability and delay can vary by symbol.</p></header>
+<p>Compare contract families at the same interval. Load a pilot preview for NQ, ES, GC or CL, or open the full TradingView chart. Hosted availability and delay can vary by symbol. Native exchange quotes and bars require a verified display grant.</p></header>
 <form id="public-chart-controls" class="ict-chart-controls" action="/charts/" inert>
 <label>Market <select name="market">{primary_options}</select></label>
 <label>Comparison <select name="comparison"><option value="">None</option>{options}</select></label>

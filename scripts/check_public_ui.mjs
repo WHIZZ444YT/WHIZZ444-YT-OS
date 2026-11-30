@@ -811,6 +811,8 @@ try {
   const directLinks = widgetPage.getByRole('link', { name: 'Open chart on TradingView' });
   assert.equal(await previewButton.isDisabled(), true);
   assert.match(await previewStatus.textContent(), /No hosted preview/);
+  assert.match(await widgetPage.locator('[data-chart-mount]').first().textContent(), /Hosted preview unavailable/);
+  assert.equal(new URL(widgetPage.url()).pathname, '/charts/');
   assert.match(await directLinks.getAttribute('href'), /CME%3A6E1/);
   const requestsBeforeSelection = requests.length;
   await comparisonSelect.selectOption('nq');
