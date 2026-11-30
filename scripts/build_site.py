@@ -1048,7 +1048,7 @@ def build():
 
     # Independent provider and snapshot health dashboard.
     body=page_intro('Operational transparency','Sources & Data Health','Test the edge gateway and inspect each provider response independently. A successful cached API response is not necessarily a fresh upstream collection, and a configured credential is not proof of a healthy data feed.')
-    body+='<section class="health-summary"><div><span class="status-pill warn">PROVIDER CHECKS</span><h2 id="healthHeadline">Connecting to the gateway…</h2><p id="healthLatency">Checks have not completed.</p></div><button id="healthRefresh" class="primary-button">Recheck providers</button></section>'
+    body+='<section class="health-summary"><div><span class="status-pill warn">PROVIDER CHECKS</span><h2 id="healthHeadline">Connecting to the gateway…</h2><p id="healthLatency">Checks have not completed.</p><p id="healthFrontendRevision" role="status">Checking frontend revision…</p></div><button id="healthRefresh" class="primary-button">Recheck providers</button></section>'
     body+='<p><a href="/data-health/integrations/">API keys and integration setup</a></p>'
     body+='<p id="healthUpdated" class="muted">Provider states are loading.</p>'
     body+='<section class="content-section" id="provider-registry"><h2>Provider and dataset status</h2><p>Review access, authorization and observation freshness. <a href="/sources/">Browse and filter official source links</a>.</p><p id="providerRegistryStatus" role="status">Provider registry has not loaded.</p><div id="healthGrid" class="health-grid"><div class="loading-state">Checking provider status…</div></div></section>'

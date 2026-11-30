@@ -129,6 +129,23 @@
   });
   return [...output.values()];
  }
+ async function loadFrontendRevision() {
+  const target = element("healthFrontendRevision");
+  if (!target) return;
+  try {
+   const response = await fetch("/route-manifest.json", {
+    cache:"no-store", redirect:"error", signal:AbortSignal.timeout(10000)
+   });
+   if (!response.ok) throw new Error("Manifest unavailable");
+   const manifest = await response.json();
+   if (typeof manifest?.sourceCommit !== "string" || !/^[a-f0-9]{40}$/.test(manifest.sourceCommit)) {
+    throw new Error("Revision unavailable");
+   }
+   target.textContent = "Frontend revision: " + manifest.sourceCommit;
+  } catch {
+   target.textContent = "Frontend revision: not reported.";
+  }
+ }
  function deploymentSummary(health) {
   if (health?.ok !== true) return "Deployment details are unavailable. Browse the source directory for publisher links.";
   const version = typeof health.version === "string" && /^\d+\.\d+\.\d+$/.test(health.version)
@@ -189,5 +206,6 @@
   }
  }
  element("healthRefresh").addEventListener("click", refresh);
+ loadFrontendRevision();
  refresh();
 })();
