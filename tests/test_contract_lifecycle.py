@@ -207,11 +207,15 @@ class ContractLifecycleRightsGateTests(unittest.TestCase):
             page = (repo/"dist/contract-specs/index.html").read_text(encoding="utf-8")
             self.assertIn("NQZ99",page)
             self.assertIn("DXZ99",page)
+            self.assertIn("See publisher-listed rows below", page)
+            self.assertNotIn("NO LICENSED SNAPSHOT CONFIGURED", page)
             result = subprocess.run([sys.executable, "scripts/build_site.py"], cwd=repo, env={**env, "CONTRACT_LIFECYCLE_STATIC_HOST":"1"}, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             hosted_json = json.loads((repo/"dist/data/contract-lifecycle.json").read_text(encoding="utf-8"))
             self.assertEqual(hosted_json["products"],[])
-            self.assertNotIn("NQZ99",(repo/"dist/contract-specs/index.html").read_text(encoding="utf-8"))
+            hosted_page = (repo/"dist/contract-specs/index.html").read_text(encoding="utf-8")
+            self.assertNotIn("NQZ99", hosted_page)
+            self.assertIn("NO LICENSED SNAPSHOT CONFIGURED", hosted_page)
             self.assertNotIn("synthetic fixture only",json.dumps(data))
 
     def test_contract_page_and_public_json_show_the_configured_rights_state(self):
