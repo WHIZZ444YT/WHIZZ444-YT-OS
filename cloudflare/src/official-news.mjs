@@ -36,11 +36,12 @@ export function parseFedMonetaryRss(xml) {
         !/^\/newsevents\/pressreleases\/monetary[\da-z-]+\.htm$/i.test(url.pathname)) continue;
     url.search = "";
     url.hash = "";
-    const published = Date.parse(field("pubDate"));
-    if (!Number.isFinite(published)) continue;
+    const publicationDate = field("pubDate");
+    const published = Date.parse(publicationDate);
+    if (publicationDate && !Number.isFinite(published)) continue;
     if (!unique.has(url.href)) unique.set(url.href, {
       title, url:url.href, publisher:"Federal Reserve Board", topic:"Monetary policy",
-      published_at:new Date(published).toISOString()
+      published_at:Number.isFinite(published)?new Date(published).toISOString():null
     });
   }
   return [...unique.values()].sort((a,b)=>(b.published_at||"").localeCompare(a.published_at||"")).slice(0,20);
