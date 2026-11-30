@@ -1451,7 +1451,7 @@ try {
   await research.getByRole('heading', { name: 'Gateway responding' }).waitFor();
   assert.match(await research.locator('#healthLatency').innerText(),
     /Worker version: 2\.2\.0\. Snapshot KV: configured\. Database ingestion: not configured/);
-  await research.route('**/api/v1/providers?view=setup', route => route.fulfill({json:{providers:[
+  await research.route('**/api/v1/providers?view=setup', route => route.fulfill({json:{schemaVersion:1,providers:[
     {id:'bls',status:'anonymous'}, {id:'bea',status:'missing'},
     {id:'eia',status:'rejected'}, {id:'fred',status:'reference-only'}
   ]}}));
@@ -1459,6 +1459,13 @@ try {
   await research.locator('[data-setup-provider="bea"]').getByText('Key missing from this Worker.').waitFor();
   await research.locator('[data-setup-provider="eia"]').getByText(/rejected the credential/).waitFor();
   await research.locator('[data-setup-provider="fred"]').getByText(/Reference only/).waitFor();
+  await research.getByText(/no payment card requirement and no automatic billing/).waitFor();
+  await research.route('**/api/v1/providers?view=setup', route => route.fulfill({
+    json: { providers: [{ id: 'bea', status: 'configured' }] },
+  }));
+  await research.reload();
+  await research.locator('[data-setup-provider="bea"]')
+    .getByText('Gateway credential status unavailable.').waitFor();
   await research.close();
 
   const disabled = await fixturePage({viewport:{width:320,height:844}});
