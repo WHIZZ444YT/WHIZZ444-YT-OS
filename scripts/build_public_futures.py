@@ -58,6 +58,21 @@ def chart_page(markets):
 <p><a href="{escape(direct)}" target="_blank" rel="noopener noreferrer">Open chart on TradingView</a></p><p data-chart-context>Chart provider: TradingView. Delay and listed expiry are unconfirmed.</p><p><a data-chart-profile href="/markets/">Contract profile</a> · <a href="/sessions/">Sessions</a></p><div data-chart-mount></div></article>
 <article class="ict-card" data-chart-slot hidden><h2>Comparison chart</h2>
 <p><a href="https://www.tradingview.com/markets/futures/" target="_blank" rel="noopener noreferrer">Open comparison on TradingView</a></p><p data-chart-context>Chart provider: TradingView. Delay and listed expiry are unconfirmed.</p><p><a data-chart-profile href="/markets/">Contract profile</a> · <a href="/sessions/">Sessions</a></p><div data-chart-mount></div></article></div>
+<section id="private-candles" class="ict-card">
+<h2>Private CSV candles</h2>
+<p>Preview authorized bars for a single listed contract using the <a href="/strategy-lab/backtest-input-template.csv">Strategy Lab CSV format</a>. The file stays in this browser tab.</p>
+<p><a href="https://www.tradingview.com/">Chart by TradingView Lightweight Charts™</a></p>
+<button type="button" data-enable-private-chart hidden>Enable private preview</button>
+<p role="status">No local snapshot loaded.</p>
+<form hidden>
+<label>Authorized CSV <input type="file" name="csv" accept=".csv,text/csv" required></label>
+<label>Quote unit <input name="unit" required maxlength="48" placeholder="USD per barrel"></label>
+<label>Price decimals <select name="precision"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Visible bars <select name="range" disabled><option value="100">Latest 100</option><option value="500">Latest 500</option><option value="2000">Latest 2,000</option></select></label>
+<button type="submit">Load local candles</button>
+</form>
+<div data-private-chart aria-label="Local candle preview"></div>
+</section>
 <noscript><p>Enable JavaScript to change the chart selection. The direct chart link above is available.</p></noscript>
 <p>Continuous symbols may contain roll adjustments or gaps. Match listed expiries and bar times when comparing swings. Use the linked lesson to assess SMT manually.</p>
 <p><a href="/markets/">Market profiles</a> · <a href="/volume-open-interest/">Volume and open interest</a> · <a href="/ict-lab/learn/c43/">Learn NQ/ES SMT</a></p></section>"""
