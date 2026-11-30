@@ -38,12 +38,12 @@ test('publishes only approved fields from scheduled refresh and applies freshnes
   assert.equal((await secFilings(env, '320193', 1000 + 6 * 3600000)).status, 'unavailable');
 });
 
-test('rate limited refresh uses Retry-After and serves the unavailable fallback', async () => {
+test('non-JSON upstream failure uses Retry-After and serves the unavailable fallback', async () => {
   const env = fixture();
   let calls = 0;
   const get = async () => {
     calls++;
-    return Response.json({}, { status: 429, headers: { 'Retry-After': '7200' } });
+    return new Response('<html>Temporarily unavailable</html>', { status: 503, headers: { 'Retry-After': '7200' } });
   };
   await refreshSecFilings(env, 1000, get);
   await refreshSecFilings(env, 1000 + 3600000, get);

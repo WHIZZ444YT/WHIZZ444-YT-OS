@@ -56,13 +56,12 @@ export async function fetchJsonWithRetry(url, provider, options = {}) {
       await sleep(delay);
       continue;
     }
-    const text = await readBoundedText(response, options.maxResponseBytes ?? 8 * 1024 * 1024);
-    let body;
-    try { body = JSON.parse(text); }
-    catch {
-      if (![401, 403, 429].includes(response.status)) throw new Error(`${provider} returned non-JSON HTTP ${response.status}`);
+    if (response.ok) {
+      const text = await readBoundedText(response, options.maxResponseBytes ?? 8 * 1024 * 1024);
+      try { return JSON.parse(text); }
+      catch { throw new Error(`${provider} returned non-JSON HTTP ${response.status}`); }
     }
-    if (response.ok) return body;
+    await response.body?.cancel().catch(() => {});
     const transient = response.status === 408 || response.status === 429 || response.status >= 500;
     const retryAfter = retryAfterMilliseconds(response.headers.get('Retry-After'), now());
     lastError = new Error(`${provider} request failed: HTTP ${response.status}`);
