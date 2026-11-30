@@ -9,10 +9,11 @@ const auditRoutes = [
   '/data-health/integrations/', '/strategy-lab/',
 ];
 
-function check({ missing, broken, expectedManifest, sourceCommit = expectedSha } = {}) {
+function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedManifest, sourceCommit = expectedSha } = {}) {
   return runFrontendSmoke({
     baseUrl: 'https://frontend.example',
     expectedSha,
+    canonicalOrigin,
     expectedManifest,
     fetchImpl: async url => {
       const path = url.pathname;
@@ -22,7 +23,9 @@ function check({ missing, broken, expectedManifest, sourceCommit = expectedSha }
           routes: Object.fromEntries(auditRoutes.filter(route => route !== missing).map(route => [route, {}])),
         });
       }
-      return new Response('<aside id="appSidebar"></aside><meta name="robots" content="noindex,nofollow">', {
+      const canonical = path === '/account/' ? '<meta name="robots" content="noindex,nofollow">'
+        : `<link rel="canonical" href="${canonicalOrigin || url.origin}${path === canonicalMismatch ? '/wrong/' : path}">`;
+      return new Response('<aside id="appSidebar"></aside>' + canonical, {
         status: path === broken ? 404 : 200,
         headers: { 'content-type': 'text/html', 'content-security-policy': "frame-src 'self'" },
       });
@@ -64,4 +67,12 @@ test('reports both missing and unexpected routes compared with the reviewed buil
   assert.equal(matching.ok, true);
   assert.deepEqual(matching.routeParity, { missing: [], unexpected: [] });
   await assert.rejects(check({ expectedManifest: { sourceCommit: 'b'.repeat(40), routes } }), /match the requested Git SHA/);
+});
+
+test('fails a healthy HTTP shell with a mismatched canonical path', async () => {
+  const report = await check({ canonicalMismatch: '/charts/' });
+  assert.equal(report.ok, false);
+  assert.deepEqual(report.results.find(result => result.path === '/charts/'),
+    { path: '/charts/', status: 200, ok: false });
+  assert.equal((await check({ canonicalOrigin: 'https://canonical.example' })).ok, true);
 });
