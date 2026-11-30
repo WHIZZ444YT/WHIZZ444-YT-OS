@@ -295,17 +295,27 @@ export default {
    if(observedAtFilters.length)q.set("and","("+observedAtFilters.join(",")+")");
    try{
     const entitlementRows=await supabaseRequest(env,"futures_market_data_entitlements","GET",entitlementQuery.toString());
-    const now=Date.now();
-    const entitlements=(Array.isArray(entitlementRows)?entitlementRows:[]).filter(row=>row.is_active===true&&row.public_display_status==="public-display-approved"&&row.delay_class!=="unknown"&&row.rights_reference&&row.reviewed_at&&row.reviewed_by&&Date.parse(row.valid_until)>now);
+    const activeEntitlements=(rows,now)=>(Array.isArray(rows)?rows:[]).filter(row=>
+     row?.is_active===true&&row.public_display_status==="public-display-approved"&&
+     row.instrument_root===validation.query.root&&row.delay_class!=="unknown"&&
+     row.rights_reference&&row.reviewed_at&&row.reviewed_by&&Date.parse(row.valid_until)>now);
+    const entitlementKey=row=>JSON.stringify([row.provider_id,row.venue,row.instrument_root,row.delay_class]);
+    const entitlements=activeEntitlements(entitlementRows,Date.now());
     if(!entitlements.length)return json({schema_version:1,data_type:"futures_market_observations",status:"no-approved-data",root:validation.query.root,observations:[],access_note:"No active public-display entitlement is recorded for this futures root."},200,{...cors,"Cache-Control":"no-store"});
     const providerIds=[...new Set(entitlements.map(row=>String(row.provider_id||"")))].filter(id=>/^[a-z0-9][a-z0-9._-]{1,63}$/.test(id));
     if(!providerIds.length)return json({schema_version:1,data_type:"futures_market_observations",status:"no-approved-data",root:validation.query.root,observations:[],access_note:"No usable active public-display entitlement is recorded for this futures root."},200,{...cors,"Cache-Control":"no-store"});
     q.set("provider_id","in.("+providerIds.join(",")+")");
     const observationRows=await supabaseRequest(env,"futures_market_observations","GET",q.toString());
-    const visibleAt=Date.now();
-    const entitlementByKey=new Map(entitlements.filter(row=>Date.parse(row.valid_until)>visibleAt).map(row=>[JSON.stringify([row.provider_id,row.venue,row.instrument_root,row.delay_class]),row]));
-    const observations=(Array.isArray(observationRows)?observationRows:[]).filter(row=>entitlementByKey.has(JSON.stringify([row.provider_id,row.venue,row.instrument_root,row.delay_class]))&&row.quality_status!=="rejected").map(row=>{
-     const entitlement=entitlementByKey.get(JSON.stringify([row.provider_id,row.venue,row.instrument_root,row.delay_class]));
+    const initialKeys=new Set(entitlements.map(entitlementKey));
+    const currentRows=Array.isArray(observationRows)&&observationRows.length
+     ?await supabaseRequest(env,"futures_market_data_entitlements","GET",entitlementQuery.toString()):[];
+    const entitlementByKey=new Map();
+    for(const row of activeEntitlements(currentRows,Date.now())){
+     const key=entitlementKey(row);
+     if(initialKeys.has(key)&&!entitlementByKey.has(key))entitlementByKey.set(key,row);
+    }
+    const observations=(Array.isArray(observationRows)?observationRows:[]).filter(row=>entitlementByKey.has(entitlementKey(row))&&row.quality_status!=="rejected").map(row=>{
+     const entitlement=entitlementByKey.get(entitlementKey(row));
      return{...row,public_display_approved_at:entitlement.reviewed_at,public_display_valid_until:entitlement.valid_until||null};
     });
     return json({schema_version:1,data_type:"futures_market_observations",status:observations.length?"available":"no-approved-data",root:validation.query.root,query:validation.query,observations,access_note:"Only observations covered by an active provider, venue, market and delay-class entitlement are returned. Source timestamps and delay labels do not by themselves establish exchange real-time entitlement."},200,{...cors,"Cache-Control":"no-store"});
