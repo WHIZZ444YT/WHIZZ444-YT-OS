@@ -1412,6 +1412,13 @@ try {
     await research.goto(site + route);
     await research.getByText(context.families.nq.summary, { exact: true }).first().waitFor();
   }
+  await research.route(site + '/health', route => route.fulfill({ json: {
+    ok: true, version: '2.2.0', storageConfigured: true, databaseConfigured: false,
+  } }));
+  await research.goto(site + '/data-health/');
+  await research.getByRole('heading', { name: 'Gateway responding' }).waitFor();
+  assert.match(await research.locator('#healthLatency').innerText(),
+    /Worker version: 2\.2\.0\. Snapshot KV: configured\. Database ingestion: not configured/);
   await research.route('**/api/v1/providers?view=setup', route => route.fulfill({json:{providers:[
     {id:'bls',status:'anonymous'}, {id:'bea',status:'missing'},
     {id:'eia',status:'rejected'}, {id:'fred',status:'reference-only'}
