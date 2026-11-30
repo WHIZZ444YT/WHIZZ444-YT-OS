@@ -1178,6 +1178,9 @@ def build():
     manifest = route_manifest(ROOT, DIST, cutover=TERMINAL_CUTOVER,
                               commit=os.getenv('VERCEL_GIT_COMMIT_SHA') or os.getenv('GITHUB_SHA'))
     write(DIST/'route-manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2)+'\n')
+    artifact_sizes = [file.stat().st_size for file in DIST.rglob('*') if file.is_file()]
+    print(f'Static artifact | routes={len(manifest["routes"])} | files={len(artifact_sizes)} | '
+          f'total_bytes={sum(artifact_sizes)} | largest_file_bytes={max(artifact_sizes, default=0)}')
     print(f'Built {DIST} | resources={len(resources)} | futures={len(mdata)} | academy={len(academy)} | site_url={SITE_URL or "local/noindex"}')
 
 if __name__ == '__main__': build()
