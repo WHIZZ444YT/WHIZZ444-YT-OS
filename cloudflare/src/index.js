@@ -365,7 +365,7 @@ export default {
       reportDate:String(row.report_date_as_yyyy_mm_dd||row.report_date||"").slice(0,10)||null,
       openInterest:asFiniteNumber(row.open_interest_all??row.open_interest)
      })).filter(row=>row.reportDate&&row.openInterest!==null).sort((a,b)=>String(a.reportDate).localeCompare(String(b.reportDate)));
-     snapshot={schemaVersion:1,dataType:"cftc_weekly_open_interest",status:cot.status,provider:cot.provider,report,reportName:cot.reportName,variant:cot.variant,query:q||null,contractMarketCode:contractMarketCode||null,positionDate:cot.dataAsOf,publishedAt:null,publicationTimestampStatus:cot.publicationTimestampStatus,retrievedAt:cot.retrievedAt,sourceUrl:cot.sourceUrl,scheduleUrl:cot.scheduleUrl,cadence:"weekly",metric:"open_interest",unit:"contracts",observations,volume:{status:"not-connected",metric:"exchange_traded_volume",reason:"CFTC COT does not provide the daily/intraday exchange volume series required by this module."}};
+     snapshot={schemaVersion:1,dataType:"cftc_weekly_open_interest",status:cot.status,provider:cot.provider,report,reportName:cot.reportName,variant:cot.variant,query:q||null,contractMarketCode:contractMarketCode||null,positionDate:cot.dataAsOf,publishedAt:null,publicationTimestampStatus:cot.publicationTimestampStatus,retrievedAt:cot.retrievedAt,sourceUrl:cot.sourceUrl,scheduleUrl:cot.scheduleUrl,cadence:"unconfirmed",metric:"open_interest",unit:"contracts",observations,volume:{status:"not-connected",metric:"exchange_traded_volume",reason:"CFTC COT does not provide the daily/intraday exchange volume series required by this module."}};
      if(env.SNAPSHOTS)await env.SNAPSHOTS.put(cacheKey,JSON.stringify(snapshot),{expirationTtl:60*60*8});
     }catch(error){
      if(!snapshot)return json({
@@ -377,7 +377,7 @@ export default {
      snapshot={...snapshot,status:"stale",lastError:"CFTC refresh failed; showing last successful open-interest snapshot."};
     }
    }
-   return json({...snapshot,schema_version:1,data_type:"cftc_weekly_open_interest",report_family:snapshot.report,report_variant:snapshot.variant,position_date:snapshot.positionDate,published_at:snapshot.publishedAt,publication_timestamp_status:snapshot.publicationTimestampStatus,retrieved_at:snapshot.retrievedAt,source_url:snapshot.sourceUrl,schedule_url:snapshot.scheduleUrl,frequency:snapshot.cadence},200,{...cors,"Cache-Control":"public, max-age=900, s-maxage=1800"});
+   return json({...snapshot,cadence:"unconfirmed",schema_version:1,data_type:"cftc_weekly_open_interest",report_family:snapshot.report,report_variant:snapshot.variant,position_date:snapshot.positionDate,published_at:snapshot.publishedAt,publication_timestamp_status:snapshot.publicationTimestampStatus,retrieved_at:snapshot.retrievedAt,source_url:snapshot.sourceUrl,schedule_url:snapshot.scheduleUrl,frequency:"unconfirmed"},200,{...cors,"Cache-Control":"public, max-age=900, s-maxage=1800"});
   }
 
   if(url.pathname==="/api/v1/cot"){
@@ -869,7 +869,7 @@ async function fetchCot(report,variant="futures-only",market="",contractMarketCo
  const rows=await response.json();if(!Array.isArray(rows))throw new Error("CFTC PRE response was not an array");
  const dates=rows.map(r=>r.report_date_as_yyyy_mm_dd||r.report_date).filter(Boolean).map(value=>String(value).slice(0,10)).sort();
  const retrievedAt=new Date().toISOString();
- const snapshot={schemaVersion:2,status:"fresh",provider:"CFTC Public Reporting Environment",report,reportName:COT_DATASETS[report].label+" · "+dataset.label,variant,reportVariant:variant,dataAsOf:dates.at(-1)||null,positionDate:dates.at(-1)||null,publishedAt:null,publicationTimestampStatus:"not-provided-per-row-by-cftc-dataset",retrievedAt,sourceUrl:dataset.sourceUrl,scheduleUrl:"https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm",frequency:"weekly",unit:"contracts",access:"public CFTC PRE API; report variant is explicit",rows,normalizedRows:normalizeCotRows(rows,{report,variant,retrievedAt,sourceUrl:dataset.sourceUrl})};
+ const snapshot={schemaVersion:2,status:"fresh",provider:"CFTC Public Reporting Environment",report,reportName:COT_DATASETS[report].label+" · "+dataset.label,variant,reportVariant:variant,dataAsOf:dates.at(-1)||null,positionDate:dates.at(-1)||null,publishedAt:null,publicationTimestampStatus:"not-provided-per-row-by-cftc-dataset",retrievedAt,sourceUrl:dataset.sourceUrl,scheduleUrl:"https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm",frequency:"unconfirmed",unit:"contracts",access:"public CFTC PRE API; report variant is explicit",rows,normalizedRows:normalizeCotRows(rows,{report,variant,retrievedAt,sourceUrl:dataset.sourceUrl})};
  snapshot.persistence=await persistCotRows(snapshot,env);
  return snapshot;
 }
