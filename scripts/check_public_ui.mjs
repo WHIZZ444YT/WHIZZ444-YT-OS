@@ -1561,7 +1561,10 @@ try {
     assert.ok(!registry.interfaces.some(network => network.providerId === id));
   }
   await research.route(site + '/api/v1/providers', route => route.fulfill({json:{providers:[], registry}}));
+  const deploymentSha = 'a'.repeat(40);
+  await research.route(site + '/route-manifest.json', route => route.fulfill({json:{sourceCommit:deploymentSha}}));
   await research.goto(site + '/data-health/');
+  await research.getByText('Frontend revision: ' + deploymentSha, {exact:true}).waitFor();
   for (const id of candidateIds) {
     const card = research.locator('#provider-' + id);
     await card.getByText(/Hold · public display/).waitFor();
@@ -1592,6 +1595,10 @@ try {
     contentType: 'application/javascript',
     body: 'window.FINANCE_OS_CONFIG = {};',
   }));
+  await disabled.route(site + '/route-manifest.json', route => route.fulfill({json:{sourceCommit:null}}));
+  await disabled.goto(site + '/data-health/');
+  await disabled.getByText('Frontend revision: not reported.', {exact:true}).waitFor();
+  await disabled.getByRole('heading', {name:'Gateway not configured'}).waitFor();
   await disabled.goto(site + '/data-health/integrations/');
   await disabled.locator('[data-setup-provider="bls"]').getByText(/gateway is not configured/).waitFor();
   await disabled.getByRole('link', {name:/Cloudflare secret setup/}).waitFor();
