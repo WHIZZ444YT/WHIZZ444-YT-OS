@@ -782,8 +782,21 @@ def build():
     market_filter='<form hidden class="ict-chart-controls"><label>Find a contract <input type="search" name="q"></label><label>Tier <select name="tier"><option value="">All</option><option>T1</option><option>T2</option><option>T3</option></select></label></form><p role="status"></p>'
     body=page_intro('Listed futures universe','Futures markets','Explore the 15 retained futures contract families. CME currency and Bitcoin futures remain in scope. Verify current exchange specifications before trading.')
     body+=f'<section class="content-section" data-market-profiles><div class="section-top"><div><span class="kicker">ICT futures universe</span><h2>Contract profiles</h2><p>15 futures families retained from the supplied 3.0 source dataset.</p></div><a class="text-link" href="/futures-intelligence/#universe">Open the Futures Desk →</a></div>{market_filter}<div class="card-grid">{cards}</div></section>'
-    body+=f'<section class="content-section"><h2>Contract data quality rules</h2><p>Tick size, tick value, multiplier, expiry, first notice and session hours are reference values only until independently reconciled with the official exchange specification and date-stamped. No broker margin is inferred.</p></section>'
+    body+=f'<section class="content-section"><h2>Contract data quality rules</h2><p>Tick size, tick value, multiplier, expiry, first notice and session hours are reference values only until independently reconciled with the official exchange specification and date-stamped. No broker margin is inferred.</p><a class="text-link" href="/markets/crypto/">Crypto perpetual data status →</a></section>'
     write(DIST/'markets/index.html',shell('Futures Markets | Futures Intelligence OS','Explore 15 futures families across equity-index, rates, currency, metals, energy and CME Bitcoin futures.',body,'/markets/','<link rel="stylesheet" href="/assets/ict-public.css"><script defer src="/assets/market-profiles.js"></script>'))
+
+    crypto_route = '/markets/crypto/'
+    crypto_body = page_intro('Perpetual futures research', 'Crypto perpetuals',
+                             'Venue-specific research for BTC and ETH perpetuals.')
+    crypto_body += ('<section class="content-section" aria-labelledby="crypto-pilot-status">'
+                    '<h2 id="crypto-pilot-status">Market data unavailable</h2>'
+                    '<p>The read-only pilot is disabled while venue selection, public display rights and regional access are reviewed.</p>'
+                    '<p>Candles, mark and index prices, funding, open interest and order-book data are unavailable. No market timestamp is available.</p>'
+                    '<p>Perpetual contracts are separate from CME BTC and MBT listed futures.</p>'
+                    '<p><a href="/strategy-lab/">Use an authorized CSV in Strategy Lab</a> · '
+                    '<a href="/markets/">Browse listed futures</a></p></section>')
+    write(DIST/'markets/crypto/index.html', shell('Crypto Perpetuals | Futures Intelligence OS',
+          'Availability of the read-only BTC and ETH perpetual data pilot.', crypto_body, crypto_route))
 
     academy_search_index=[]
     for c in academy:
