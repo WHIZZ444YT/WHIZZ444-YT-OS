@@ -56,6 +56,16 @@ async function fixturePage(options = {}) {
 }
 async function checkPrimaryNavigation() {
   const page = await fixturePage({ reducedMotion: 'reduce' });
+  const cryptoRequests = [];
+  const collectCryptoRequest = request => cryptoRequests.push(new URL(request.url()));
+  page.on('request', collectCryptoRequest);
+  await page.goto(site + '/markets/');
+  await page.getByRole('link', { name: /Crypto perpetual data status/ }).click();
+  assert.equal(new URL(page.url()).pathname, '/markets/crypto/');
+  await page.getByRole('heading', { name: 'Market data unavailable' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Use an authorized CSV in Strategy Lab' }).getAttribute('href'), '/strategy-lab/');
+  assert.ok(!cryptoRequests.some(url => /\/api\/v1\/crypto\//.test(url.pathname) || /binance|bybit|okx/i.test(url.hostname)));
+  page.off('request', collectCryptoRequest);
   const navigation = page.locator('#appSidebar .os-sidebar-nav');
   const failures = [];
   try {
