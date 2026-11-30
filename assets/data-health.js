@@ -57,6 +57,11 @@
    ["Last upstream attempt", presentation.timestamp(attemptAt)], ["Attempt outcome", outcome],
    ["Next eligible retry", presentation.timestamp(retryAt)]
   ];
+  const selection = row.source?.selection;
+  if (selection) fields.push(
+   ["Selection decision", selection.status], ["Candidate interfaces", selection.interfaces],
+   ["Limits and history", selection.limits], ["Matrix evidence date", selection.evidenceDate]
+  );
   return `<article class="health-card" id="provider-${escape(row.id)}">
    <div class="health-card-head"><h3>${escape(row.title)}</h3><span class="status-pill ${tone}">${label(status)}</span></div>
    ${row.dataset ? `<p>${escape(row.dataset)}</p>` : ""}
