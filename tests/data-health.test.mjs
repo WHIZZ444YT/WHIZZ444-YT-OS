@@ -109,3 +109,27 @@ test('reports free-only scope independently of snapshot freshness', async () => 
   assert.match(html, /provider-paid[\s\S]*?Excluded from free stack/);
   assert.match(html, /provider-licensed-futures-market-data[\s\S]*?Outside the free baseline/);
 });
+
+test('uses economic status for catalog-only Treasury cards without conflating the datasets', async () => {
+  const nodes = await render({
+    '/api/v1/providers': { providers: [], registry: { sources: [
+      { id: 'treasury-yield', label: 'Daily Treasury yields', sourceUrl: 'https://home.treasury.gov/' },
+      { id: 'treasury', label: 'Treasury Fiscal Data', sourceUrl: 'https://fiscaldata.treasury.gov/' }
+    ] } },
+    '/api/v1/economic/providers': { providers: [
+      { id: 'treasury-yield', state: { status: 'fresh', datasetId: 'daily-yields', dataAsOf: '2026-11-27' } },
+      { id: 'us_treasury', state: { status: 'stale', datasetId: 'monthly-rates' } }
+    ] },
+    '/api/v1/market-data/status': { status: 'not-configured' },
+  });
+  const cards = nodes.get('healthGrid').innerHTML.split('</article>');
+  const daily = cards.find(card => card.includes('id="provider-treasury-yield"'));
+  const monthly = cards.find(card => card.includes('id="provider-treasury"'));
+  assert.match(daily, /Fresh snapshot/);
+  assert.match(daily, /daily-yields/);
+  assert.match(daily, /2026-11-27/);
+  assert.match(daily, /https:\/\/home\.treasury\.gov\//);
+  assert.match(monthly, /Stale snapshot/);
+  assert.match(monthly, /monthly-rates/);
+  assert.match(monthly, /https:\/\/fiscaldata\.treasury\.gov\//);
+});
