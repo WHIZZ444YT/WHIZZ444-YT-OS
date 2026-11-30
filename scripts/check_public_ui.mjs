@@ -224,6 +224,14 @@ try {
     }
   }
 
+  await page.goto(site + '/research/reports/');
+  const edgar = page.getByRole('region', { name: 'SEC issuer filing research' });
+  assert.ok(await edgar.getByText('REFERENCE ONLY', { exact: true }).isVisible());
+  assert.equal(await edgar.getByRole('link', { name: 'Search official SEC filings' }).getAttribute('href'),
+    'https://www.sec.gov/edgar/search/');
+  assert.equal(await edgar.getByRole('link', { name: 'Review provider status' }).getAttribute('href'),
+    '/data-health/#provider-registry');
+
   await page.setViewportSize({ width: 1265, height: 900 });
   for (const theme of ['light', 'dark']) {
     for (const [path, heading] of [
