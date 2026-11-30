@@ -49,11 +49,11 @@
         'TradingView · delay unconfirmed'].filter(Boolean).join(' · ');
       const profile = slot.querySelector('[data-chart-profile]');
       if (profile) profile.href = '/ict-futures/markets/' + encodeURIComponent(option.value) + '.html';
-      if (!mount) return;
       if (option.dataset.preview !== "pilot") {
-        mountPoint.textContent = "Hosted coverage has not been verified for this symbol. Use the direct chart link.";
+        mountPoint.textContent = "Hosted preview unavailable for this symbol. Contract references and sessions are available on this site.";
         return;
       }
+      if (!mount) return;
       mounted++;
       dispose[i] = widgets.mount(mountPoint, "chart", {
         autosize:true, symbol, interval:interval.value, theme:widgets.theme(),
