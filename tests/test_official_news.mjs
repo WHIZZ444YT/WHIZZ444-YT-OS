@@ -20,9 +20,9 @@ test("failed and oversized fetches leave the last permitted snapshot intact unti
  await refreshOfficialNews(storage,async (source,init)=>{
   assert.match(source,/federalreserve\.gov\/feeds\/press_monetary\.xml$/);
   assert.equal(init.redirect,"error");
-  return new Response(rss(release(url,"&lt;script&gt;plain text&lt;/script&gt;")));
+  return new Response(rss(release(url,"&lt;script&gt;plain text&lt;/script&gt;")),{headers:{"Content-Type":"text/xml"}});
  },now);
- await assert.rejects(refreshOfficialNews(storage,async()=>new Response("x".repeat(270000)),now+5*3600000),/exceeds/);
+ await assert.rejects(refreshOfficialNews(storage,async()=>new Response("x".repeat(270000),{headers:{"Content-Type":"text/xml"}}),now+5*3600000),/exceeds/);
  const fallback=await officialNewsSnapshot(storage,now+5*3600000);
  assert.equal(fallback.status,"stale");
  assert.equal(fallback.releases[0].title,"<script>plain text</script>");
