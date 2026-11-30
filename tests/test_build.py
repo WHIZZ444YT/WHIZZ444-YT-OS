@@ -396,7 +396,7 @@ class BuildTests(unittest.TestCase):
         worker=(ROOT/'cloudflare/src/index.js').read_text(encoding="utf-8")
         voi=(ROOT/'assets/volume-open-interest.js').read_text(encoding="utf-8")
         self.assertIn('/api/v1/volume-open-interest',worker)
-        self.assertIn('cadence:"weekly"',worker)
+        self.assertIn('cadence:"unconfirmed"',worker)
         self.assertIn('metric:"open_interest"',worker)
         self.assertIn('status:"not-connected"',worker)
         self.assertIn('/api/v1/volume-open-interest?',voi)
