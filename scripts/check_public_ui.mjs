@@ -921,6 +921,12 @@ try {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/official")) return route.fulfill({json:{status:"stale",releases:[{
       title:"<markup> Fixture policy release",url:"https://www.federalreserve.gov/newsevents/pressreleases/monetary20990101a.htm",published_at:null
+    },{
+      title:"Duplicate Fed release",url:"https://www.federalreserve.gov/newsevents/pressreleases/monetary20990101a.htm?tracking=1"
+    },{
+      title:"Unrelated Fed page",url:"https://www.federalreserve.gov/aboutthefed.htm"
+    },{
+      title:"Dated policy release",url:"https://www.federalreserve.gov/newsevents/pressreleases/monetary20990102a.htm",published_at:"2026-11-27T15:00:00Z"
     }]}});
     if (newsDiscoveryAvailable) return route.fulfill({json:{status:"fresh",articles:[{
       title:"Fixture headline",publisher:"Fixture Publisher",url:"https://example.com/fixture"
@@ -931,6 +937,8 @@ try {
   const official = newsPage.locator("#official-releases");
   await official.getByRole("link",{name:"<markup> Fixture policy release"}).waitFor();
   assert.equal(await official.locator("markup").count(),0);
+  assert.equal(await official.locator("#officialNewsList a").count(),2);
+  assert.equal(await official.locator("time").getAttribute("datetime"),"2026-11-27T15:00:00.000Z");
   assert.match(await official.innerText(),/Publication time unavailable/);
   await newsPage.getByText(/Fixture discovery unavailable/).waitFor();
   newsDiscoveryAvailable = true;

@@ -108,14 +108,27 @@
    const response=await fetch(base+"/api/v1/news/official",{cache:"no-store",signal:AbortSignal.timeout(10000)});
    if(!response.ok)throw new Error("Official releases unavailable");
    const data=await response.json();
-   const rows=[];
+   const rows=[],seen=new Set();
    for(const release of (Array.isArray(data.releases)?data.releases:[]).slice(0,20)){
     let url;
     try{url=new URL(release.url);}catch{continue;}
-    if(url.origin!=="https://www.federalreserve.gov"||url.username||url.password)continue;
+    if(url.origin!=="https://www.federalreserve.gov"||url.username||url.password||
+       !/^\/newsevents\/pressreleases\/monetary[\da-z-]+\.htm$/i.test(url.pathname)||
+       typeof release.title!=="string"||!release.title.trim())continue;
+    url.search="";
+    url.hash="";
+    if(seen.has(url.href))continue;
+    seen.add(url.href);
     const item=document.createElement("li"),link=document.createElement("a");
     link.href=url.href;link.textContent=release.title;
-    item.append(link,document.createTextNode(" · Federal Reserve Board · "+(release.published_at?timeLabel(release.published_at):"Publication time unavailable")));
+    item.append(link," · Federal Reserve Board · ");
+    const published=typeof release.published_at==="string"?Date.parse(release.published_at):NaN;
+    if(Number.isFinite(published)){
+     const time=document.createElement("time");
+     time.dateTime=new Date(published).toISOString();
+     time.textContent="Published "+timeLabel(time.dateTime);
+     item.append(time);
+    }else item.append("Publication time unavailable");
     rows.push(item);
    }
    list.replaceChildren(...rows);
