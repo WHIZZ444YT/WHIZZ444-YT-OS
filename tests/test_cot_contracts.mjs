@@ -76,13 +76,14 @@ test('Disaggregated and Legacy mappings stay report-specific and missing values 
   assert.equal(commercial.missingReason.spread, 'not provided by the CFTC Legacy schema');
 });
 
-test('weekly changes are computed only within the same code, category, family and variant', () => {
+test('previous-report changes are computed only within the same code, category, family and variant', () => {
   const rows = normalizeCotRows([
     { report_date_as_yyyy_mm_dd: '2026-11-10', cftc_contract_market_code: 'NQ1', contract_market_name: 'NASDAQ', lev_money_positions_long: 150, lev_money_positions_short: 100, open_interest_all: 500 },
-    { report_date_as_yyyy_mm_dd: '2026-11-03', cftc_contract_market_code: 'NQ1', contract_market_name: 'NASDAQ', lev_money_positions_long: 120, lev_money_positions_short: 110, open_interest_all: 490 }
+    { report_date_as_yyyy_mm_dd: '2026-11-08', cftc_contract_market_code: 'NQ1', contract_market_name: 'NASDAQ', lev_money_positions_long: 120, lev_money_positions_short: 110, open_interest_all: 490 }
   ], { report: 'tff' });
   const leveraged = rows.filter(item => item.traderCategory === 'Leveraged Funds');
   assert.equal(leveraged[0].reportDate, '2026-11-10');
+  assert.equal(leveraged[0].priorReportDate, '2026-11-08');
   assert.equal(leveraged[0].netChange, 40);
   assert.equal(leveraged[1].netChange, null);
 });
@@ -93,7 +94,7 @@ test('response envelope keeps position date, publication timestamp and retrieval
   assert.equal(response.position_date, '2026-11-10');
   assert.equal(response.published_at, null);
   assert.equal(response.retrieved_at, '2026-11-19T12:00:00Z');
-  assert.equal(response.frequency, 'weekly');
+  assert.equal(response.frequency, 'unconfirmed');
   assert.ok(response.schedule_url);
 });
 
