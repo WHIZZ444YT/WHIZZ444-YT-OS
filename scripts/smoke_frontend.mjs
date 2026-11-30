@@ -2,7 +2,9 @@ import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const requiredRoutes = [
-  '/', '/charts/', '/macro/', '/research/reports/', '/data-health/', '/data-health/integrations/', '/strategy-lab/', '/account/'
+  '/', '/futures-intelligence/', '/charts/', '/macro/', '/sessions/', '/research/positioning/',
+  '/research/reports/', '/news/', '/academy/', '/account/', '/data-health/',
+  '/data-health/integrations/', '/strategy-lab/'
 ];
 
 export async function runFrontendSmoke({ baseUrl, expectedSha, fetchImpl = fetch }) {
@@ -22,11 +24,17 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, fetchImpl = fetch
     }
   }
   let observedSha = null;
+  let manifestRouteCount = null;
+  let missingRequiredRoutes = null;
   const manifest = await get('/route-manifest.json', async response => {
     if (!response.headers.get('content-type')?.includes('application/json')) return false;
     const data = await response.json();
     observedSha = /^[a-f0-9]{40}$/.test(data?.sourceCommit) ? data.sourceCommit : null;
-    return observedSha === expectedSha && requiredRoutes.every(path => Object.hasOwn(data?.routes || {}, path));
+    const routes = data?.routes;
+    if (!routes || typeof routes !== 'object' || Array.isArray(routes)) return false;
+    manifestRouteCount = Object.keys(routes).length;
+    missingRequiredRoutes = requiredRoutes.filter(path => !Object.hasOwn(routes, path));
+    return observedSha === expectedSha && missingRequiredRoutes.length === 0;
   });
   const shells = await Promise.all(requiredRoutes.map(path => get(path, async response => {
     if (!response.headers.get('content-type')?.includes('text/html')) return false;
@@ -35,7 +43,7 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, fetchImpl = fetch
     return html.includes('id="appSidebar"') && (path !== '/account/' || html.includes('noindex,nofollow'));
   })));
   const results = [manifest, ...shells];
-  return {schemaVersion:1, origin:base.origin, expectedSha, observedSha, ok:results.every(result=>result.ok), results};
+  return {schemaVersion:1, origin:base.origin, expectedSha, observedSha, manifestRouteCount, missingRequiredRoutes, ok:results.every(result=>result.ok), results};
 }
 
 async function main() {

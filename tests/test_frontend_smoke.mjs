@@ -4,7 +4,8 @@ import { runFrontendSmoke } from '../scripts/smoke_frontend.mjs';
 
 const sha = 'a'.repeat(40);
 const routes = Object.fromEntries([
-  '/', '/charts/', '/macro/', '/research/reports/', '/data-health/',
+  '/', '/futures-intelligence/', '/charts/', '/macro/', '/sessions/', '/research/positioning/',
+  '/research/reports/', '/news/', '/academy/', '/data-health/',
   '/data-health/integrations/', '/strategy-lab/', '/account/'
 ].map(path => [path, {}]));
 
