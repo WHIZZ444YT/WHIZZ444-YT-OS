@@ -57,6 +57,8 @@
   let markets = [];
   let selectedMarket = "";
   let latestArticles = [];
+  let newsRequest = 0;
+  let cotRequest = 0;
   let userChangedTimezone = false;
 
   function populateMarkets() {
@@ -127,11 +129,13 @@
   }
 
   async function loadNews(force = false) {
+    const request = ++newsRequest;
     setChip("overviewNewsBadge", "checking", force ? "REFRESHING" : "CHECKING");
     const list = $("overviewNewsList");
     if (list) list.innerHTML = '<div class="os-loading-state">Requesting the futures news snapshot…</div>';
     try {
       const data = await api("/api/v1/news" + (force ? "?refresh=1" : ""));
+      if (request !== newsRequest) return;
       latestArticles = Array.isArray(data.articles) ? data.articles : [];
       const matches = marketNews(latestArticles).slice(0, 5);
       const state = data.status || "unknown";
@@ -159,6 +163,7 @@
         stamp(data.lastCheckedAt || data.retrievedAt) +
         " · discovery only, not a complete or licensed newswire.");
     } catch (error) {
+      if (request !== newsRequest) return;
       latestArticles = [];
       if (list) list.innerHTML = '<div class="os-error-state">Futures news is unavailable: ' + esc(error.message) + '</div>';
       setChip("overviewNewsBadge", "unavailable");
@@ -171,6 +176,10 @@
   async function loadCot() {
     const market = selected();
     if (!market) return;
+    const request = ++cotRequest;
+    $("overviewCotSummary")?.replaceChildren();
+    setText("overviewCotStateDetail", "Loading positioning for " + market.label + "…");
+    setText("overviewCotAttribution", "");
     setChip("overviewCotBadge", "checking", "CHECKING");
     setChip("overviewCotState", "checking", "CHECKING");
     try {
@@ -178,30 +187,30 @@
         .replace(/E-mini|Micro/ig, "").trim();
       const path = window.FinanceResearchPreview.cotPath(market.id) || "/api/v1/cot?report=tff&q=" + encodeURIComponent(term);
       const data = await api(path);
-      if (selected()?.id !== market.id) return;
+      if (request !== cotRequest) return;
       const rows = Array.isArray(data.normalizedRows) ? data.normalizedRows :
         (Array.isArray(data.rows) ? data.rows : []);
-      const reportDate = data.dataAsOf || data.reportDate || data.report_date || "Not supplied";
+      const reportDate = data.position_date || data.dataAsOf || data.reportDate || data.report_date || "Not supplied";
       const state = data.status || "unknown";
       const summary = $("overviewCotSummary");
       if (summary) summary.innerHTML = [
         ["Report date", reportDate],
-        ["Report type", [data.report_family || data.report, data.report_variant].filter(Boolean).join(" · ") || "Futures-only"],
+        ["Report type", [data.report_family || data.report, data.report_variant || data.variant].filter(Boolean).join(" · ") || "Not supplied"],
         ["Rows returned", rows.length]
       ].map(([label,value]) => '<div><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>').join("");
       setChip("overviewCotBadge", state);
       setChip("overviewCotState", state);
-      setText("overviewCotStateDetail", "Weekly CFTC report · retrieved " + stamp(data.lastCheckedAt || data.retrievedAt));
+      setText("overviewCotStateDetail", "Periodic CFTC report · retrieved " + stamp(data.retrieved_at || data.retrievedAt));
       setText("overviewCotAttribution", "Source: " + (data.provider || "CFTC Public Reporting Environment") +
-        " · report date: " + reportDate + " · weekly cadence; not intraday positioning or exchange volume.");
+        " · position date: " + reportDate + " · published " + stamp(data.published_at || data.publishedAt) + " · unit: " + (data.unit || "not supplied") + ".");
     } catch (error) {
-      if (selected()?.id !== market.id) return;
+      if (request !== cotRequest) return;
       setChip("overviewCotBadge", "unavailable");
       setChip("overviewCotState", "unavailable");
       setText("overviewCotStateDetail", error.message);
       setText("overviewCotAttribution", "No CFTC snapshot returned. This error is isolated to the positioning widget.");
       const summary = $("overviewCotSummary");
-      if (summary) summary.innerHTML = '<div><span>Report date</span><b>—</b></div><div><span>Report type</span><b>TFF</b></div><div><span>Rows returned</span><b>—</b></div>';
+      if (summary) summary.innerHTML = '<div><span>Report date</span><b>—</b></div><div><span>Report type</span><b>—</b></div><div><span>Rows returned</span><b>—</b></div>';
     }
   }
 

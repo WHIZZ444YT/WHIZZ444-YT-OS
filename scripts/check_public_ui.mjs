@@ -191,6 +191,40 @@ function sampleTextContrast(elements) {
 try {
   await checkPrimaryNavigation();
   await captureDesignFamilies();
+  const overview = await fixturePage();
+  await overview.route('**/assets/runtime-config.js', route => route.fulfill({
+    contentType:'application/javascript', body:'window.FINANCE_OS_CONFIG={apiBase:location.origin};'
+  }));
+  let requestCount = 0;
+  let releaseFirst;
+  const firstHeld = new Promise(resolve => { releaseFirst = resolve; });
+  let firstStarted;
+  const firstRequest = new Promise(resolve => { firstStarted = resolve; });
+  await overview.route('**/api/v1/cot?**', async route => {
+    const request = ++requestCount;
+    if (request === 1) { firstStarted(); await firstHeld; }
+    return route.fulfill({json:{
+      status:'stale', report_family:'tff', report_variant:'futures-only', unit:'contracts',
+      position_date:request === 1 ? '2026-11-10' : '2026-11-24',
+      retrieved_at:'2026-11-28T12:00:00Z', rows:[]
+    }});
+  });
+  await overview.goto(site + '/');
+  await firstRequest;
+  const contract = overview.locator('#overviewContract');
+  const initial = await contract.inputValue();
+  await contract.selectOption(initial === 'es' ? 'nq' : 'es');
+  await overview.locator('#overviewCotSummary').getByText('2026-11-24').waitFor();
+  await contract.selectOption(initial);
+  await overview.locator('#overviewCotSummary').getByText('2026-11-24').waitFor();
+  const oldResponse = overview.waitForResponse(response => response.url().includes('/api/v1/cot'));
+  releaseFirst();
+  await (await oldResponse).finished();
+  await overview.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.match(await overview.locator('#overviewCotSummary').innerText(), /2026-11-24/);
+  assert.match(await overview.locator('#overviewCotAttribution').innerText(), /published timestamp not supplied · unit: contracts/);
+  await overview.locator('#overviewCotBadge').getByText('STALE SNAPSHOT').waitFor();
+  await overview.close();
   const macro = await fixturePage();
   const beaRoute = '**/api/v1/economic/bea';
   const observation = { series_id: 'T10101:A191RL', series_name: 'Real GDP', unit: 'percent' };
