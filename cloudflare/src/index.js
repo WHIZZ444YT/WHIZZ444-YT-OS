@@ -217,55 +217,55 @@ export default {
   if(url.pathname==="/api/v1/events"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"U.S. Bureau of Labor Statistics Online Calendar",source_url:"https://www.bls.gov/schedule/news_release/bls.ics",schedule_url:"https://www.bls.gov/schedule/",events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,BLS_CALENDAR_KEY,fetchBlsCalendar,{provider:"U.S. Bureau of Labor Statistics Online Calendar",publisher:"U.S. Bureau of Labor Statistics",source_url:"https://www.bls.gov/schedule/news_release/bls.ics",schedule_url:"https://www.bls.gov/schedule/",source_timezone:"America/New_York",error:"The official BLS calendar could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/eia"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"U.S. Energy Information Administration WPSR Schedule",source_url:"https://www.eia.gov/petroleum/supply/weekly/schedule.php",events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,EIA_SCHEDULE_KEY,fetchEiaWpsrSchedule,{provider:"U.S. Energy Information Administration WPSR Schedule",publisher:"U.S. Energy Information Administration",source_url:"https://www.eia.gov/petroleum/supply/weekly/schedule.php",schedule_url:"https://www.eia.gov/petroleum/supply/weekly/schedule.php",source_timezone:"America/New_York",error:"The official EIA schedule could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/cftc"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"CFTC Commitments of Traders Release Schedule",source_url:CFTC_COT_SCHEDULE_URL,events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,CFTC_SCHEDULE_KEY,fetchCftcCotSchedule,{provider:"CFTC Commitments of Traders Release Schedule",publisher:"Commodity Futures Trading Commission",source_url:CFTC_COT_SCHEDULE_URL,schedule_url:CFTC_COT_SCHEDULE_URL,source_timezone:"America/New_York",error:"The official CFTC schedule could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/fomc"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"Federal Reserve FOMC meeting calendar",source_url:FOMC_CALENDAR_URL,events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,FOMC_SCHEDULE_KEY,fetchFomcCalendar,{provider:"Federal Reserve FOMC meeting calendar",publisher:"Board of Governors of the Federal Reserve System",source_url:FOMC_CALENDAR_URL,schedule_url:FOMC_CALENDAR_URL,source_timezone:null,error:"The official Federal Reserve calendar could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/ecb"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"ECB Governing Council monetary policy meeting calendar",publisher:"European Central Bank",publisher_id:"ECB",source_url:ECB_COUNCIL_CALENDAR_URL,schedule_url:ECB_COUNCIL_CALENDAR_URL,source_timezone:"Europe/Berlin",events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,ECB_SCHEDULE_KEY,fetchEcbCouncilCalendar,{provider:"ECB Governing Council monetary policy meeting calendar",publisher:"European Central Bank",publisher_id:"ECB",source_url:ECB_COUNCIL_CALENDAR_URL,schedule_url:ECB_COUNCIL_CALENDAR_URL,source_timezone:"Europe/Berlin",error:"The official ECB calendar could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/boe"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"Bank of England Monetary Policy Committee announcement calendar",publisher:"Bank of England",publisher_id:"BOE",source_url:BOE_MPC_CALENDAR_URL,schedule_url:BOE_MPC_CALENDAR_URL,source_timezone:"Europe/London",events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,BOE_SCHEDULE_KEY,fetchBoeMpcCalendar,{provider:"Bank of England Monetary Policy Committee announcement calendar",publisher:"Bank of England",publisher_id:"BOE",source_url:BOE_MPC_CALENDAR_URL,schedule_url:BOE_MPC_CALENDAR_URL,source_timezone:"Europe/London",error:"The official Bank of England calendar could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/boc"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"Bank of Canada policy interest rate announcement schedule",publisher:"Bank of Canada",publisher_id:"BOC",source_url:BOC_RATE_CALENDAR_URL,schedule_url:BOC_RATE_CALENDAR_URL,source_timezone:"America/Toronto",events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,BOC_SCHEDULE_KEY,fetchBocRateCalendar,{provider:"Bank of Canada policy interest rate announcement schedule",publisher:"Bank of Canada",publisher_id:"BOC",source_url:BOC_RATE_CALENDAR_URL,schedule_url:BOC_RATE_CALENDAR_URL,source_timezone:"America/Toronto",error:"The official Bank of Canada schedule could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/rba"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"Reserve Bank of Australia Monetary Policy Board meeting calendar",publisher:"Reserve Bank of Australia",publisher_id:"RBA",source_url:RBA_BOARD_CALENDAR_URL,schedule_url:RBA_BOARD_CALENDAR_URL,source_timezone:"Australia/Sydney",events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,RBA_SCHEDULE_KEY,fetchRbaBoardCalendar,{provider:"Reserve Bank of Australia Monetary Policy Board meeting calendar",publisher:"Reserve Bank of Australia",publisher_id:"RBA",source_url:RBA_BOARD_CALENDAR_URL,schedule_url:RBA_BOARD_CALENDAR_URL,source_timezone:"Australia/Sydney",error:"The official Reserve Bank of Australia calendar could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/events/bea"){
    if(!env.SNAPSHOTS)return json({schema_version:1,data_type:"official_economic_release_schedule",status:"not-configured",provider:"U.S. Bureau of Economic Analysis release calendar",publisher:"U.S. Bureau of Economic Analysis",publisher_id:"BEA",source_url:BEA_RELEASE_SCHEDULE_URL,source_feed_url:BEA_RELEASE_DATES_URL,schedule_url:BEA_RELEASE_SCHEDULE_URL,source_timezone:"UTC",events:[],event_count:0,error:"Calendar snapshot storage is not configured."},503,{...cors,"Cache-Control":"no-store"});
    const result=await getPublisherSchedule(env,BEA_SCHEDULE_KEY,fetchBeaReleaseCalendar,{provider:"U.S. Bureau of Economic Analysis release calendar",publisher:"U.S. Bureau of Economic Analysis",publisher_id:"BEA",source_url:BEA_RELEASE_SCHEDULE_URL,source_feed_url:BEA_RELEASE_DATES_URL,schedule_url:BEA_RELEASE_SCHEDULE_URL,source_timezone:"UTC",error:"The official BEA release schedule could not be retrieved. Check the issuer schedule directly."});
-   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
+   return json(result.snapshot,result.status,{...cors,"Cache-Control":result.status===200&&result.snapshot.status!=="stale"?"public, max-age=300, s-maxage=900":"no-store",...(result.retryAfter?{"Retry-After":String(result.retryAfter)}:{})});
   }
 
   if(url.pathname==="/api/v1/market-data/status"){
@@ -1008,29 +1008,37 @@ async function fetchKalshi(){
 }
 
 async function getPublisherSchedule(env,key,loader,metadata){
+ const maxAgeSeconds=8*60*60;
  const now=Date.now();
- let snapshot=await env.SNAPSHOTS.get(key,"json");
- const retryAt=Date.parse(snapshot?.retry_at||"");
- if(Number.isFinite(retryAt)&&retryAt>now){
-  const hasSnapshot=Boolean(snapshot&&Array.isArray(snapshot.events)&&Number.isFinite(Date.parse(snapshot.retrieved_at||"")));
-  const cached={...snapshot,status:hasSnapshot?"stale":"unavailable"};
-  return{snapshot:cached,status:hasSnapshot?200:502,retryAfter:Math.max(1,Math.ceil((retryAt-now)/1000))};
+ const previous=await env.SNAPSHOTS.get(key,"json");
+ const age=now-Date.parse(previous?.retrieved_at||"");
+ const retained=Array.isArray(previous?.events)&&age>=0&&age<maxAgeSeconds*1000;
+ const unavailable=(errorCode,retry_at)=>({
+  schema_version:1,data_type:"official_economic_release_schedule",status:"unavailable",...metadata,
+  retrieved_at:null,data_as_of:null,event_count:0,events:[],error_code:errorCode,retry_at
+ });
+ const retryAt=Date.parse(previous?.retry_at||"");
+ if(retryAt>now){
+  const snapshot=retained?{...previous,status:"stale"}:unavailable(previous.error_code||previous.last_error_code,previous.retry_at);
+  return{snapshot,status:retained?200:502,retryAfter:Math.max(1,Math.ceil((retryAt-now)/1000))};
  }
- const retrievedAt=Date.parse(snapshot?.retrieved_at||"");
- if(snapshot?.status==="fresh"&&Number.isFinite(retrievedAt)&&now-retrievedAt<=30*60*1000)return{snapshot,status:200};
+ if(retained&&previous.status==="fresh"&&age<=30*60*1000)return{snapshot:previous,status:200};
  try{
-  snapshot=await loader();
-  await env.SNAPSHOTS.put(key,JSON.stringify(snapshot),{expirationTtl:60*60*8});
+  const snapshot=await loader();
+  await env.SNAPSHOTS.put(key,JSON.stringify(snapshot),{expirationTtl:maxAgeSeconds});
   return{snapshot,status:200};
  }catch(error){
   const errorCode=classifyPublisherScheduleFailure(error);
   console.warn("publisher_schedule_refresh_failed",{publisher_id:metadata.publisher_id||null,error_code:errorCode});
-  const retry_at=new Date(now+5*60*1000).toISOString();
-  const hasSnapshot=Boolean(snapshot&&Array.isArray(snapshot.events)&&Number.isFinite(Date.parse(snapshot.retrieved_at||"")));
+  const failedAt=Date.now();
+  const retry_at=new Date(failedAt+5*60*1000).toISOString();
+  const remaining=Math.floor((maxAgeSeconds*1000-age-(failedAt-now))/1000);
+  const hasSnapshot=retained&&remaining>0;
   const failure=hasSnapshot
-   ?{...snapshot,status:"stale",last_error:`${metadata.provider} refresh failed; showing the last successful publisher snapshot.`,last_error_code:errorCode,retry_at}
-   :{schema_version:1,data_type:"official_economic_release_schedule",status:"unavailable",...metadata,retrieved_at:null,data_as_of:null,event_count:0,events:[],error:metadata.error,error_code:errorCode,retry_at};
-  await env.SNAPSHOTS.put(key,JSON.stringify(failure),{expirationTtl:60*60});
+   ?{...previous,status:"stale",last_error:`${metadata.provider} refresh failed; showing the last successful publisher snapshot.`,last_error_code:errorCode,retry_at}
+   :unavailable(errorCode,retry_at);
+  const ttl=hasSnapshot?Math.min(60*60,remaining):60*60;
+  if(ttl>=60)await env.SNAPSHOTS.put(key,JSON.stringify(failure),{expirationTtl:ttl});
   return{snapshot:failure,status:hasSnapshot?200:502,retryAfter:300};
  }
 }
