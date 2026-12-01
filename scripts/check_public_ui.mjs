@@ -55,6 +55,89 @@ async function fixturePage(options = {}) {
   await page.route('**/*', blockExternal);
   return page;
 }
+async function checkAcademyContrast() {
+  const { routes } = await (await fetch(site + '/route-manifest.json')).json();
+  const candidates = Object.keys(routes).filter(path =>
+    /^\/ict-futures\/academy\/(?:tutorials\/(?:[^/]+\.html)?|[^/]+\.html)$/.test(path));
+  const pathIndex = '/ict-futures/academy/tutorials/';
+  const observed = { lessons: 0, workbooks: 0, index: 0 };
+  const selectors = [
+    '.lesson-section a', '.lesson-section .eyebrow', '.lesson-section .section-head > span',
+    '.reference-item p', '.reference-item small', 'figcaption', '.chart-meta-grid span',
+    '.lesson-section .small-note', '.progress-foot span', '.progress-status',
+    '.tutorial-grid .module-card :is(h3, p, span)',
+  ].join(',');
+
+  async function measure(page, label) {
+    const results = await page.locator(selectors).evaluateAll(elements => {
+      function luminance(rgb) {
+        return rgb.slice(0, 3).reduce((sum, channel, index) => {
+          const value = channel / 255;
+          return sum + [0.2126, 0.7152, 0.0722][index] *
+            (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+        }, 0);
+      }
+      const channels = color => color.match(/[\d.]+/g).map(Number);
+      return elements.filter(element => element.getClientRects().length && element.textContent.trim())
+        .map(element => {
+          const ink = luminance(channels(getComputedStyle(element).color));
+          for (let surface = element; surface; surface = surface.parentElement) {
+            const style = getComputedStyle(surface);
+            const stops = style.backgroundImage.match(/rgb\([^)]+\)/g);
+            const solid = channels(style.backgroundColor);
+            const backgrounds = stops ? stops.map(channels) : solid.length === 3 ? [solid] : [];
+            if (!backgrounds.length) continue;
+            const ratio = Math.min(...backgrounds.map(color => {
+              const base = luminance(color);
+              return (Math.max(ink, base) + 0.05) / (Math.min(ink, base) + 0.05);
+            }));
+            return { text: element.textContent.trim().slice(0, 80), ratio };
+          }
+          return { text: element.textContent.trim().slice(0, 80), ratio: 0 };
+        });
+    });
+    assert.ok(results.length, label + ' has no contrast samples');
+    assert.deepEqual(results.filter(sample => sample.ratio < 4.5), [], label);
+    return Math.min(...results.map(sample => sample.ratio));
+  }
+
+  const page = await fixturePage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  let minimum = Infinity;
+  for (const path of candidates) {
+    await page.goto(site + path, { waitUntil: 'domcontentloaded' });
+    if (path === pathIndex) observed.index += 1;
+    else if (!await page.locator('main[data-academy-lesson]').count()) continue;
+    else if (path.includes('/tutorials/')) observed.workbooks += 1;
+    else observed.lessons += 1;
+    for (const light of [false, true]) {
+      await page.locator('body').evaluate((body, enabled) => body.classList.toggle('os-light', enabled), light);
+      minimum = Math.min(minimum, await measure(page, path + (light ? ' light' : ' dark')));
+    }
+  }
+  assert.deepEqual(observed, { lessons: 82, workbooks: 9, index: 1 });
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/ict-futures/academy/amd-po3.html', '/ict-futures/academy/tutorials/time-and-session.html', pathIndex]) {
+      await page.goto(site + path, { waitUntil: 'domcontentloaded' });
+      const links = page.locator(path === pathIndex ? '.tutorial-grid .module-card' : '.lesson-section a');
+      const link = links.first();
+      for (const light of [false, true]) {
+        await page.locator('body').evaluate((body, enabled) => body.classList.toggle('os-light', enabled), light);
+        const label = path + ' at ' + width + (light ? ' light' : ' dark');
+        await link.hover();
+        minimum = Math.min(minimum, await measure(page, label + ' hover'));
+        await page.mouse.move(0, 0);
+        await page.keyboard.press('Tab');
+        await link.focus();
+        assert.equal(await link.evaluate(node => node.matches(':focus-visible')), true, label);
+        minimum = Math.min(minimum, await measure(page, label + ' focus'));
+      }
+    }
+  }
+  console.log('Academy contrast: 92 routes, measured minimum ' + minimum.toFixed(2) + ':1');
+  await page.close();
+}
+
 async function checkPrimaryNavigation() {
   const page = await fixturePage({ reducedMotion: 'reduce' });
   const cryptoRequests = [];
@@ -190,6 +273,7 @@ function sampleTextContrast(elements) {
 }
 try {
   await checkPrimaryNavigation();
+  await checkAcademyContrast();
   await captureDesignFamilies();
   const overview = await fixturePage();
   await overview.route('**/assets/runtime-config.js', route => route.fulfill({

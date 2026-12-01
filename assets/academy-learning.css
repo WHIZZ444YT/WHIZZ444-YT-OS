@@ -104,3 +104,50 @@
 .academy-lesson-outline a {padding-block:.4rem; min-height:24px}
 .academy-page .lesson-section {scroll-margin-block-start:1rem}
 .academy-page .lesson-body-copy, .academy-page .exercise-task {max-width:74ch}
+
+
+/* Standalone Academy cards use light surfaces in either shell theme. */
+.academy-page {
+  --study-ink: #1b3044;
+  --study-secondary: #4e6475;
+  --study-accent: #1b6666;
+  --study-link: #174f79;
+  --study-link-active: #103854;
+}
+
+.academy-page :is(.lesson-section, .academy-progress-box, .tutorial-grid .module-card) {
+  color: var(--study-ink);
+}
+
+.academy-page :is(.lesson-section, .academy-progress-box) :is(
+  .progress-foot, .small-note, .reference-item p, .chart-meta-grid span,
+  figcaption, .quiz-feedback:not(.good, .bad), .exercise-check input:checked + span
+),
+.academy-page .tutorial-grid .module-card p {
+  color: var(--study-secondary);
+}
+
+.academy-page :is(.lesson-section, .academy-progress-box) :is(
+  .eyebrow, .section-head > span, .progress-status, .reference-item small
+),
+.academy-page .tutorial-grid .module-card .card-eyebrow {
+  color: var(--study-accent);
+}
+.academy-page .lesson-section .walkthrough li::marker {color: var(--study-accent)}
+
+.academy-page :is(.lesson-section a, a.academy-link, .tutorial-grid .module-card .card-cta) {
+  color: var(--study-link);
+}
+.academy-page :is(.lesson-section a, a.academy-link):is(:hover, :focus-visible),
+.academy-page .tutorial-grid .module-card:is(:hover, :focus-visible) .card-cta {
+  color: var(--study-link-active);
+  text-decoration: underline;
+}
+.academy-page :is(.lesson-section a, a.academy-link, .tutorial-grid .module-card):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.academy-page .lesson-section .primary-button {background: #1b6666}
+.academy-page .complete-lesson:disabled {color: var(--study-ink)}
+.academy-page .academy-disclaimer {color: var(--os-muted)}
