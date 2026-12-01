@@ -61,10 +61,12 @@ Supabase still reports the migration gaps below. Cloudflare's active Worker vers
 
 No production migration, Worker deployment or rollback was executed during this read-only audit.
 
-### Economic observation revision archive ([#103](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/issues/103))
+### Economic observation revision archive ([#195](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/issues/195))
 
-- Disposable PostgreSQL 17 verifies the existing revision migration under the ingest role. Its synthetic fixture updates a value, checks that one prior version was archived, and confirms that an older retry preserves the latest value. See [database contracts](../../../tests/database_contracts.sql).
-- Production catalog read on 28 November 2026 (IST) — `migration_applied=false`, `archive_exists=false`, `trigger_active=false`. The linked project reported no Supabase development branches. Hosted staging validation and the approved production rollout remain pending.
+- **Isolated staging, 1 December 2026 (IST)** — The archive exists and the update trigger is enabled. The revision migration is recorded under staging version `20261129132927` with name `repo_20261126120000_preserve_economic_observation_revisions`. A rolled-back transaction under `service_role` inserted a synthetic observation, updated its value from 10 to 12, and verified one archived prior value of 10. An older upsert returned no affected row, preserved 12 and its retrieval timestamp, and left the archive count at one. See the repository's [database contracts](../../../tests/database_contracts.sql) for the matching fixture.
+- **Production, 1 December 2026 (IST)** — At repository revision `3471d510b906`, the catalog query below returned `migration_applied=false`, `archive_exists=false`, and `trigger_active=false`. Production migration history has 14 entries and ends at `20261119125110`. The repository migration is [`20261126120000`](../../../supabase/migrations/20261126120000_preserve_economic_observation_revisions.sql).
+- **Owner decision pending** — Compare the production migration list with the pinned repository and review the complete dry-run order before approving any rollout. Establish the recovery point and confirm recovery access using [Doc 25](25-DEPLOYMENT-AND-LIVE-VERIFICATION.md). If the release is rolled back, disable revision-dependent consumers and preserve any archived rows for a reviewed database correction. Record the owner's decision and exact approved migration set in the release record.
+
 - After the approved rollout, record the execution date and release reference here. Run the following catalog-only check on production and require all three results to be true before completing the gate.
 
 ```sql
