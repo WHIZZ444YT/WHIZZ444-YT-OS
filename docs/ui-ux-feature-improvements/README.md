@@ -1,6 +1,6 @@
 # Finance Intelligence OS improvement plan
 
-Audit date: 22 November 2026. Scope covers the public research and learning experience, the private workspace entry, the release surface and the code that generates them. This pull request contains planning documents only. Start with the evidence inventory, then implement one workstream at a time. The integrated build is already on main and production. This plan uses that release as its baseline.
+Audit date: 22 November 2026. Scope covers the public research and learning experience, the private workspace entry, the release surface and the code that generates them. This directory contains planning documents based on the dated integrated-build baseline. Start with the evidence inventory, then implement one workstream at a time. Recheck the current source and production revision before treating historical findings as present behavior.
 
 | Order | Workstream | Outcome |
 |---|---|---|
@@ -22,3 +22,7 @@ Audit date: 22 November 2026. Scope covers the public research and learning expe
 | P2 | Improves discoverability, polish or maintainability after the core workflow works |
 
 Each guide names the current surface, change, file owner and verification. Future feature PRs should reference the relevant guide and attach route-level evidence. Recheck observed findings against their target branch before implementation.
+
+## Review evidence
+
+Record the route, source revision, viewport, theme, input method, observed result and expected result for each issue. Distinguish a reproducible defect from a proposed design improvement. Do not count a planned UI change as shipped merely because this document exists. Use [the route-level acceptance matrix](delivery/09-execution-and-acceptance.md) and [the actual public UI workflow](../../.github/workflows/quality.yml) for release evidence.
