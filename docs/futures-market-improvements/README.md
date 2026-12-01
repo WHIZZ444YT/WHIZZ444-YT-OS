@@ -47,3 +47,17 @@ sign-off. The remaining checks include live playback and chapter placement,
 two-account privacy and installed-worker cutover tests, the live Worker rollout,
 and a confirmed inventory of any consumer of the tracked static snapshot.
 Exchange data remains subject to provider approvals.
+
+## Contract research verification entry point
+
+The [contract intelligence specification](../futures-only-roadmap/04-PART-3-FUTURES-CONTRACT-INTELLIGENCE.md) defines the 15-family research universe and exact-contract requirements. The [checked-in lifecycle registry](../../data/contract-lifecycle.json) at the 1 December 2026 documentation review is `not-configured`, with rights `not-approved` and no product rows. This is source evidence, not a fresh production observation.
+
+Before publishing or using contract-specific numbers, match exchange and exact expiry, validate multiplier and tick size/value against official exchange references, check applicable hours/holiday and delivery rules, and record effective date and access rights. A continuous chart alias is not an executable expiry. Do not infer missing lifecycle dates, use weekly CFTC OI as intraday volume, or label unapproved exchange quotes live. Follow [market data and OI requirements](../free-api-integration/markets/08-VOLUME-OI-AND-MARKET-DATA.md) and the [final acceptance record](../free-api-integration/delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md).
+
+## Reproducible ES and MES risk example
+
+CME lists an outright minimum price increment of 0.25 index points for both products. One ES tick is USD 12.50 and one MES tick is USD 1.25. See [CME's E-mini tick example](https://www.cmegroup.com/education/courses/introduction-to-equity-index-products/discover-equity-index-notional-value-and-price) and [Micro E-mini S&P 500 specifications](https://www.cmegroup.com/markets/equities/sp/micro-e-mini-sandp-500.contractSpecs.html).
+
+For a hypothetical five-point stop, 20 ticks imply USD 250 gross stop risk per ES contract or USD 25 per MES contract. With a USD 100 effective risk budget, USD 4 hypothetical round-turn fees and two adverse ticks of hypothetical slippage, all-in risk is USD 279 for ES and USD 31.50 for MES. Before any separate contract cap, the sizing engine returns zero ES or three MES. This is a calculation fixture. Actual fees, fills, spreads and contract eligibility depend on the venue, broker and selected expiry.
+
+Run `node --test tests/test_futures_risk_engine.mjs` from the root to verify the risk-budget, cost and whole-contract sizing logic.
