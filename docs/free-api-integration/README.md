@@ -2,7 +2,7 @@
 
 This is the build handoff for [WHIZZ444YT/WHIZZ444-YT-OS](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS), sourced from [main at e791f37da392](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/commit/e791f37da39209f3ac6c50ebf2f960101f618efb). Start with [the master roadmap](MASTER-IMPLEMENTATION-ROADMAP.md), then use each document's coding-agent prompt after its prerequisites pass. See [the implementation sequence](delivery/26-IMPLEMENTATION-SEQUENCE.md) for merged evidence, optional dependencies and remaining acceptance steps.
 
-Repository workstreams 00–27 are merged. See [the final acceptance checklist](delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md) for live production evidence and blockers. The delivery checklists describe what to verify for each future rollout or change.
+Repository workstreams 00–27 have recorded merge evidence. This does not establish full production acceptance. The dated acceptance record reports a verified frontend revision but outstanding Worker, migration and provider gates. See [the final acceptance checklist](delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md) for live production evidence and blockers. The delivery checklists describe what to verify for each future rollout or change.
 
 | Document | Priority | Dependencies |
 |---|---|---|
@@ -36,3 +36,14 @@ Repository workstreams 00–27 are merged. See [the final acceptance checklist](
 | [27 · Final acceptance checklist](delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md) | Sequenced | 24,25,26 |
 
 [Existing provider register and licensing roadmap](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/blob/e791f37da39209f3ac6c50ebf2f960101f618efb/docs/futures-only-roadmap/12-DATA-PROVIDER-REGISTER-AND-LICENSING.md) remains the policy baseline. Verify source rights and live coverage separately at activation.
+
+## Activation evidence quick reference
+
+| Decision | Required evidence | Record |
+|---|---|---|
+| Enable an anonymous public dataset | Official terms, dataset identity, timestamp semantics, bounded retrieval and failure-state checks | [Provider registry](foundation/01-PROVIDER-REGISTRY-AND-LICENSING.md) |
+| Enable a credential-backed dataset | Server-side key configuration, allowed scope, successful retrieval, quota and rights checks | [Credential setup](foundation/03-API-KEYS-AND-AUTHENTICATION.md) |
+| Enable licensed observations | Active provider/venue/market/display entitlement, expiry and denial tests | [Volume and OI](markets/08-VOLUME-OI-AND-MARKET-DATA.md) |
+| Sign off production | Matching deployment revisions, migration parity, sanitized provider smoke and rollback evidence | [Final acceptance](delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md) |
+
+Use the [free research handbook](../free-finance-futures/README.md) for candidate providers; a candidate is not an approved integration. Do not rerun an already merged workstream solely because a provider is unconfigured.

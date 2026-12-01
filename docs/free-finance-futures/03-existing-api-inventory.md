@@ -102,7 +102,7 @@ Do not create a second page just to expose an upstream API. Add the dataset to p
 
 ## Limitations and verification status
 
-Source inspection and deployed behavior have separate evidence. Research baseline is 28 November 2026 (IST).
+Source inspection and deployed behavior have separate evidence. Research baseline is 28 November 2026 (IST). Consult the [dated production acceptance record](../free-api-integration/delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md) before interpreting this inventory as a deployment checklist. A route in source is not proof of live observations. Preserve the publisher's observation date, publication time (when supplied), retrieval time and access/rights state independently.
 
 ## Related documents
 
