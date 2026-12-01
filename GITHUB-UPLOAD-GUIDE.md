@@ -14,10 +14,13 @@ This is the existing project repository: [WHIZZ444YT/WHIZZ444-YT-OS](https://git
 ## Local build and quality checks
 
 ```bash
-python scripts/build_site.py
+python3 scripts/build_site.py
 python -m unittest discover -s tests -v
-python scripts/validate.py
-python scripts/audit_internal_links.py
+node --test tests/*.mjs
+python3 scripts/validate.py
+python3 scripts/audit_internal_links.py
+python3 scripts/check_clean_artifact.py
+python3 scripts/check_ict_watch_urls.py
 ```
 
 To preview the generated site, serve `dist/` with a local static server. A local build without `SITE_URL` is intentionally `noindex`; configure the final HTTPS production origin only in the deployment environment before an indexable release.
