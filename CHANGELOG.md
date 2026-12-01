@@ -1,5 +1,7 @@
 # Changelog
 
+The October 2026 Global Research Edition entries below are historical release records, not the current application version. The current maintained package version is recorded in [package.json](package.json); see the [v1.1.0 release notes](docs/RELEASE-NOTES-v1.1.0.md). Preserve historical version labels and do not infer release publication from a changelog entry.
+
 ## Unreleased (2026-11-22)
 
 - Group public navigation by Learn, Markets, Research, Tools and Account.
