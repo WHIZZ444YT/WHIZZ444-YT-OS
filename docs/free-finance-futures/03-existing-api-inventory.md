@@ -95,8 +95,10 @@ Use the existing /api/v1/ routes listed above as the source of truth. Read their
 | Official schedules | Existing | GET /api/v1/events and required publisher subroutes | Upcoming event in original timezone and IST |
 | BEA, EIA, FRED, ECB, World Bank, Treasury | Existing | GET /api/v1/economic/<provider>; GET /api/v1/economic/providers | Data or truthful configuration/rights state |
 | Fed RSS and GDELT | Existing | GET /api/v1/news/official; GET /api/v1/news | In-site editorial cards, indexed vs published time |
-| SEC company facts/filings | Proposed | GET /api/v1/sec/filings?cik=320193 and /api/v1/sec/facts?cik=320193 | Reports shows issuer filings and eligible facts |
+| SEC EDGAR submissions | Apple-only pilot in source; deployment activation requires verification | `GET /api/v1/sec/filings?cik=0000320193` | Reports can render five public filing fields from KV. Official SEC search remains the fallback. Company Facts and XBRL are outside pilot scope. |
 | Crypto | Proposed | GET /api/v1/crypto/markets with venue and symbol on allowlists | Separate venue/perpetual UI; held until approved |
+
+The [EDGAR adapter](../../cloudflare/src/sec-edgar.mjs) contacts [SEC EDGAR](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) through the existing scheduled dispatcher. A successful snapshot is reusable for six hours, upstream failure backs off for at least one hour and honors a longer retry instruction, and browser requests read KV only. Activation requires `SEC_EDGAR_ENABLED`, `SNAPSHOTS` and the server-side `SEC_EDGAR_CONTACT`. Verify the deployment independently before describing filings as available.
 
 Do not create a second page just to expose an upstream API. Add the dataset to provider health, then its normalized adapter, then the visible page with independent loading/error behavior. Public browser code uses the existing runtime API base. Constrain any upstream retries and keep privileged writes server-side.
 
