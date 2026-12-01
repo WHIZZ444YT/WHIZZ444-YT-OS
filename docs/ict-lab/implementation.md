@@ -12,7 +12,7 @@ Playbooks include market, timeframe, prerequisites, entry, invalidation, objecti
 11 annotation with answer reveal; 12 session planner with date-aware New York and Kolkata times; 13 blind replay with decisions persisted before advancing and confirmed pivots delayed until known; 14 backtesting with costs, fills and separate evaluation samples; 15 contract-aware NQ/MNQ/ES/MES risk sizing; 16 journal with one primary playbook, secondary tags, separate adherence, decision quality and outcome including skip days. Reuse Strategy Lab, Risk and existing journal storage. Identify educational samples and respect existing data entitlement gates.
 
 ## Sources and release
-Deduplicate by video ID and attach rank, chapter, purpose and coverage per reference. Record actual published title, uploader, language, source role, last check and availability. Preserve written lessons if playback fails. Link podcasts to chapters and lessons. Validate every internal path, external target and timestamp. Verify keyboard, narrow and wide layouts, search, back navigation and deployed deep links. Report outstanding source gaps by lesson ID.
+Deduplicate video identity by YouTube ID. Keep distinct watch URLs and timestamp offsets on each lesson, playbook or podcast reference, and attach rank, chapter, purpose and coverage to those references. Record actual published title, uploader, language, source role, last check and availability. Preserve written lessons if playback fails. Link podcasts to chapters and lessons. Validate every internal path, external target and timestamp. Verify keyboard, narrow and wide layouts, search, back navigation and deployed deep links. Report outstanding source gaps by lesson ID.
 
 ## Catalog and media verification
 
