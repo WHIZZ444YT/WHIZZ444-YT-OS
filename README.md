@@ -230,7 +230,7 @@ npm ci --no-audit --no-fund
 npm run worker:dry-run
 ```
 
-CI also builds both cutover modes, compares release manifests, checks package/service-worker version consistency, tests desktop/mobile Chromium pages and uploads QA evidence. Follow [.github/workflows/quality.yml](.github/workflows/quality.yml) for the exact browser and parity invocation. Separate [database contracts](.github/workflows/database-contracts.yml), [link audit](.github/workflows/link-audit.yml), [release](.github/workflows/release.yml) and [Worker live smoke](.github/workflows/worker-live-smoke.yml) workflows cover their respective scopes.
+CI builds and validates both cutover modes and compares their route manifests. The standard mode runs the desktop and mobile Chromium checks and uploads screenshots. Both modes record QA evidence and verify package and service-worker version consistency. Follow [.github/workflows/quality.yml](.github/workflows/quality.yml) for the exact browser and parity invocation. Separate [database contracts](.github/workflows/database-contracts.yml), [link audit](.github/workflows/link-audit.yml), [release](.github/workflows/release.yml) and [Worker live smoke](.github/workflows/worker-live-smoke.yml) workflows cover their respective scopes.
 
 Baseline main [quality run](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/46630527713) and [database contract run](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/46630527681) both reported success for `2eaada8`. This is baseline evidence, not a claim that the documentation branch has passed fresh checks.
 
