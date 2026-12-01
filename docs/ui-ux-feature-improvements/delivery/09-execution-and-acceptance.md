@@ -28,3 +28,9 @@ Each workstream requires green CI and a reviewed preview. Keep release evidence 
 ## Evidence record for individual routes
 
 For each affected route record the commit, build mode, browser/version, viewport or actual zoom, theme, keyboard interaction, expected and observed state, screenshot or test artifact and pass/fail/not-run result. Provider-unavailable and empty-data cases are distinct. Use synthetic accounts for private pages; never attach tokens or personal journal screenshots. Documentation-only changes do not establish UI acceptance. Keep unexecuted field, media and accessibility checks explicitly open.
+
+## Standard and cutover browser evidence
+
+The [quality workflow](../../../.github/workflows/quality.yml) builds both modes and compares route manifests. Its Chromium step runs only on the standard artifact. Record separate browser evidence when accepting cutover pages.
+
+The first Chromium attempts for [#214](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/46655228294/attempts/1), [#215](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/46655259453/attempts/1) and [#217](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/46655672147/attempts/1) measured 1.08:1 on light-theme funding fallback or the Reports publisher count. Later attempts passed. A root-cause check should capture foreground, ancestor backgrounds, theme class and content state at measurement time for both routes. Preserve the existing contrast threshold.
