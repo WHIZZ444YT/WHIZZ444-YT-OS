@@ -736,6 +736,52 @@ try {
   }
   await desk.close();
 
+  const contractNews = await fixturePage();
+  await contractNews.route('**/assets/runtime-config.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: 'window.FINANCE_OS_CONFIG = {apiBase: location.origin};',
+  }));
+  let newsFixture = { json: { status: 'unavailable', articles: [] } };
+  await contractNews.route('**/api/v1/**', route => route.fulfill(
+    new URL(route.request().url()).pathname === '/api/v1/news'
+      ? newsFixture : { json: { status: 'unavailable' } },
+  ));
+  await contractNews.goto(site + '/futures-intelligence/?market=nq');
+  const newsList = contractNews.locator('#fiNewsList');
+  const count = contractNews.locator('#fiNewsCount');
+  const refresh = contractNews.locator('#fiRefreshNews');
+  const unavailable = newsList.getByText(/News snapshot unavailable/);
+  const empty = newsList.getByText(/No direct headlines matched/);
+  await unavailable.waitFor();
+  assert.equal(await count.innerText(), '— items');
+  assert.equal(await empty.count(), 0);
+  assert.equal(await newsList.getByRole('link', { name: 'official publisher sources' }).getAttribute('href'), '/news/#official-releases');
+  await contractNews.locator('#fiContractGrid button[data-market="es"]').click();
+  assert.ok(await unavailable.isVisible());
+
+  newsFixture = { json: { status: 'fresh', articles: [] } };
+  await refresh.click();
+  await empty.waitFor();
+  assert.equal(await count.innerText(), '0 items');
+
+  const articles = [{ title: 'Contract news fixture', markets: ['es'], url: 'https://publisher.example/story' }];
+  const headline = newsList.getByRole('link', { name: /Contract news fixture/ });
+  for (const status of ['fresh', 'stale', 'cached', 'partial']) {
+    newsFixture = { json: { status, articles } };
+    await refresh.click();
+    await contractNews.waitForFunction(expected =>
+      document.getElementById('fiNewsStatus').textContent === expected, status.toUpperCase());
+    await headline.waitFor();
+    assert.equal(await count.innerText(), '1 items');
+  }
+
+  newsFixture = { status: 503, json: { error: 'Fixture unavailable' } };
+  await refresh.click();
+  await unavailable.waitFor();
+  assert.equal(await count.innerText(), '— items');
+  assert.equal(await headline.count(), 0);
+  await contractNews.close();
+
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto(site + '/');
   const family = page.getByRole('combobox', { name: 'FUTURES FAMILY', exact: true });
