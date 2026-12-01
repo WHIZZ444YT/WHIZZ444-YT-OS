@@ -9,7 +9,7 @@
 
 ## Vercel
 - [ ] Confirm latest production deployment is Ready and linked to the expected main commit.
-- [ ] Confirm canonical SITE_URL matches the public production alias.
+- [ ] Confirm the canonical `SITE_URL` and public production alias resolve to the intended deployment and record both values.
 - [ ] Confirm Production is publicly accessible and Preview remains protected.
 - [ ] Open every primary route and check for missing assets, 404s and client-side errors.
 - [ ] After frontend deployment, verify Sessions & Calendar shows per-source freshness, partial/unavailable states, timezone conversion, date-only FOMC entries and official source links; confirm the route does not claim complete global coverage.
@@ -17,13 +17,13 @@
 
 ## Cloudflare
 - [x] Confirm Worker 2.0.0, KV namespace and 30-minute Cron are deployed; query-string redaction is enabled (19 November 2026).
-- [ ] Review and validate the current Worker branch before deployment. It reports version 2.1.0 and includes the COT compatibility fixes plus separate BLS, EIA, CFTC-schedule and FOMC-date routes; these are not in production Worker 2.0.0 yet.
+- [ ] Record the current Worker deployment version, candidate version, bindings and live route checks. Treat earlier Worker version observations in this checklist as dated evidence.
 - [ ] Configure server-side secrets in Cloudflare only; never commit them.
 - [x] Smoke-test the existing production site's no-search COT snapshot after the bounded Worker update; the TFF futures-only UI showed a fresh response with position date 10 November 2026 (19 November 2026).
 - [ ] After approved deployment, test `/health`, `/api/v1/providers`, news, macro, filtered and unfiltered COT variants, both Legacy schemas, and `/api/v1/events`, `/api/v1/events/eia`, `/api/v1/events/cftc`, `/api/v1/events/fomc` individually; verify ingestion logs, cache/stale behavior and Supabase upserts after a real configured run.
 
 ## Supabase
-- [x] Confirm all repository migrations are applied to the active project; local migration filenames match remote history.
+- [ ] Compare repository migration versions and names with production history for the release candidate. On 1 December 2026 the five repository versions from `20261120110000` through `20261129123000` were absent from production history. The workspace composite indexes also have a source version (`20261108163000`) and a different deployed version (`20261108163224`) with the same migration name. Confirm schema parity for that pair before planning any migration replay.
 - [x] Confirm RLS and security/health advisors are clean (19 November 2026). Two-user runtime isolation remains a separate test below.
 - [ ] Test a real user signup, confirmation, login, logout and cross-device session refresh.
 - [ ] Test owner-scoped journal, watchlist, notes, alert and lesson-progress reads/writes.
