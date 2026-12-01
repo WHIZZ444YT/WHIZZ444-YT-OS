@@ -152,3 +152,21 @@ The existing `journal-attachments` bucket is private and uses `auth.uid()` as th
 Lesson progress remains local-first and now marks cloud failures pending, refreshes an expiring session and retries on reconnection/focus. Alert rules retain source, exact contract/expiry, timezone, manual-only cadence, optional active window/expiry and last evaluation. Threshold events stage a stable event UUID before insert so a retry after a network interruption can safely ignore a duplicate. There is still no background quote polling or scheduled external delivery.
 
 Live schema/policy inspection on 19 November 2026 found RLS enabled and owner predicates on the private user tables, plus a private attachment bucket with owner-folder policies. Supabase security advisors returned no lints. This was read-only policy inspection, not the required two-user runtime test; signup, session refresh, attachment access and deletion were not smoke-tested against test accounts. The live database has not received the P9 migration.
+
+## Deployment boundaries and evidence
+
+```mermaid
+flowchart LR
+  G[GitHub source] --> Q[GitHub Actions quality gates]
+  G --> B[Python static build]
+  B --> V[Vercel static site]
+  V --> U[Browser]
+  U --> W[Cloudflare Worker public API]
+  P[Official provider sources] --> W
+  W <--> K[KV snapshots]
+  W -->|Authorized ingestion only| D[Supabase PostgreSQL]
+  U -->|Authenticated session and RLS| D
+  U --> A[Supabase Auth]
+```
+
+The diagram describes component responsibilities, not evidence of current provider availability. Verify the production deployment revision separately from source and check each provider's response and display entitlement. Keep private workspace records separate from public provider snapshots. See [implementation](IMPLEMENTATION.md), [environment](ENVIRONMENT.md), and [release checklist](RELEASE-CHECKLIST.md).
