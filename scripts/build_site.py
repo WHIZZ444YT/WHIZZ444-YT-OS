@@ -427,6 +427,10 @@ def wrap_standalone_shell(path, current_path, kind):
         html = re.sub(r'<button class="menu-toggle" id="menuToggle"[^>]*>.*?</button>', '', html, count=1, flags=re.S)
         html = html.replace('</body>', '</div></div>' + js_link + '</body>', 1)
     target = "top" if kind == "ict" else "content"
+    # The standalone pages already have a skip link inside the wrapped body.
+    # Remove it before inserting the shared link ahead of the sidebar.
+    standalone_skip_class = 'skip-link' if kind == 'ict' else 'skip'
+    html = html.replace(f'<a class="{standalone_skip_class}" href="#{target}">Skip to content</a>', '', 1)
     html = html.replace(f'<main id="{target}"', f'<main id="{target}" tabindex="-1"', 1)
     html = html.replace('<div class="os-app-shell',
                         f'<a class="skip" href="#{target}">Skip to content</a><div class="os-app-shell', 1)

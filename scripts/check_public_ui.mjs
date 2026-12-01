@@ -552,6 +552,25 @@ try {
   await tutorial.waitForURL(site + destination);
   await tutorial.close();
 
+  for (const [path, target] of [['/futures-intelligence/', 'content'], ['/ict-futures/', 'top']]) {
+    for (const width of [360, 768, 1440]) {
+      const skipPage = await fixturePage({ viewport: { width, height: 900 } });
+      await skipPage.goto(site + path);
+      const skip = skipPage.getByRole('link', { name: 'Skip to content', exact: true });
+      assert.equal(await skip.count(), 1, path + ' at ' + width + 'px');
+      assert.equal(await skip.getAttribute('href'), '#' + target);
+      await skipPage.keyboard.press('Tab');
+      assert.ok(await skip.evaluate(link => {
+        const rect = link.getBoundingClientRect();
+        return link === document.activeElement && rect.bottom > 0 && rect.top < innerHeight;
+      }), path + ' first Tab at ' + width + 'px');
+      await skipPage.keyboard.press('Enter');
+      assert.equal(new URL(skipPage.url()).hash, '#' + target);
+      assert.equal(await skipPage.evaluate(() => document.activeElement.matches('main#' + location.hash.slice(1))), true);
+      await skipPage.close();
+    }
+  }
+
   const desk = await fixturePage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
   await desk.route("**/assets/runtime-config.js", route => route.fulfill({
     contentType: "application/javascript",
