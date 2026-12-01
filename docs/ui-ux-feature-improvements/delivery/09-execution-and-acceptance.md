@@ -24,3 +24,7 @@ Use the existing Python builder, Python and Node test suites, structural validat
 ## Release decision
 
 Each workstream requires green CI and a reviewed preview. Keep release evidence by PR, route, mode and commit. Staging checks include media playback and chapter/embeds, a real previous-worker upgrade, private records isolation and data-provider smoke. Handle Worker traffic independently. Promote the reviewed SHA only when acceptance is recorded. Keep a prior verified Vercel deployment and the Worker rollback version available. Re-run anonymous smoke and verify the release SHA after deployment.
+
+## Evidence record for individual routes
+
+For each affected route record the commit, build mode, browser/version, viewport or actual zoom, theme, keyboard interaction, expected and observed state, screenshot or test artifact and pass/fail/not-run result. Provider-unavailable and empty-data cases are distinct. Use synthetic accounts for private pages; never attach tokens or personal journal screenshots. Documentation-only changes do not establish UI acceptance. Keep unexecuted field, media and accessibility checks explicitly open.
