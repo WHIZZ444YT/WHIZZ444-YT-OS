@@ -4,8 +4,8 @@
 - [ ] Confirm the feature PR has been merged into main.
 - [ ] Confirm GitHub Actions quality gates are green on the merge commit.
 - [ ] Confirm package.json, homepage badge and Service Worker cache use the same version.
-- [ ] Create the matching vX.Y.Z tag only after version consistency checks pass.
-- [ ] Confirm the tag-triggered workflow publishes a GitHub Release.
+- [ ] For an explicitly authorized versioned release, create the matching vX.Y.Z tag only after version consistency checks pass. Documentation-only PRs do not require a version bump or a new tag.
+- [ ] If a versioned release was authorized and tagged, confirm the tag-triggered workflow publishes the GitHub Release.
 
 ## Vercel
 - [ ] Confirm latest production deployment is Ready and linked to the expected main commit.
@@ -46,3 +46,8 @@
 - [ ] Review Home, Learn, C34 and Charts at 320, 360, 390, 768, 1280 and 1440 CSS px in both themes, with a 200% zoom check.
 - [ ] Record keyboard focus, drawer return, phone touch targets and reduced motion outcomes.
 - [ ] Archive dated screenshots and the mobile Lighthouse report when field measurements are unavailable. Report LCP and CLS as lab observations and keep field INP pending unless field data exists.
+
+
+## Evidence maintenance
+
+Checked items with dates are historical observations for the recorded revision, not automatic approval of a later rollout. For the subsequent free-data workstreams consult [the final acceptance record](free-api-integration/delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md). Record the current Git SHA, frontend deployment, Worker version, database migration parity and provider smoke evidence independently. Mark unavailable checks as pending; retain the rollback targets and do not publish a release solely for a documentation update.
