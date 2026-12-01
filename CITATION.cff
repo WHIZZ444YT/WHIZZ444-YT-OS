@@ -1,7 +1,10 @@
 cff-version: 1.2.0
-message: "If you use Finance Intelligence OS in research or software, please cite the repository where it is published."
-title: "Finance Intelligence OS — Global Market Cockpit"
-version: 2.2.0
-date-released: 2026-10-26
+message: "If you use Finance Intelligence OS in research or software, please cite this repository and the exact revision used."
+title: "Finance Intelligence OS"
+authors:
+  - name: "Finance Intelligence OS contributors"
 type: software
+version: 1.1.0
 license: MIT
+repository-code: "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS"
+url: "https://finance-intelligence-os-alpha.vercel.app/"
