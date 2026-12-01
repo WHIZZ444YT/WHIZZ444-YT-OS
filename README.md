@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/readme-assets/banners/project-hero.webp" alt="Decorative illustration of teal candlesticks on a midnight grid" width="1200"></p>
+<p align="center"><img src="docs/readme-assets/banners/project-hero.webp" alt="Finance Intelligence OS — futures research and ICT education, with illustrative teal candlesticks" width="1200"></p>
 
 <h1 align="center">Finance Intelligence OS</h1>
 
