@@ -47,3 +47,9 @@ sign-off. The remaining checks include live playback and chapter placement,
 two-account privacy and installed-worker cutover tests, the live Worker rollout,
 and a confirmed inventory of any consumer of the tracked static snapshot.
 Exchange data remains subject to provider approvals.
+
+## Contract research verification entry point
+
+The [contract intelligence specification](../futures-only-roadmap/04-PART-3-FUTURES-CONTRACT-INTELLIGENCE.md) defines the 15-family research universe and exact-contract requirements. The [checked-in lifecycle registry](../../data/contract-lifecycle.json) at the 1 December 2026 documentation review is `not-configured`, with rights `not-approved` and no product rows. This is source evidence, not a fresh production observation.
+
+Before publishing or using contract-specific numbers, match exchange and exact expiry, validate multiplier and tick size/value against official exchange references, check applicable hours/holiday and delivery rules, and record effective date and access rights. A continuous chart alias is not an executable expiry. Do not infer missing lifecycle dates, use weekly CFTC OI as intraday volume, or label unapproved exchange quotes live. Follow [market data and OI requirements](../free-api-integration/markets/08-VOLUME-OI-AND-MARKET-DATA.md) and the [final acceptance record](../free-api-integration/delivery/27-FINAL-ACCEPTANCE-CHECKLIST.md).
