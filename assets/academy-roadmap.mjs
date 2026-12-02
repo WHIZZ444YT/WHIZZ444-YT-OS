@@ -34,10 +34,10 @@ function mount(root) {
       evidence: row.querySelector('[data-roadmap-evidence]'), anchor: row.querySelector('a'),
     })),
   }));
-  let controller, principal, goals;
+  let controller, principal, goals, pendingGoal;
 
   function clear(message) {
-    principal = goals = null;
+    principal = goals = pendingGoal = null;
     form.reset();
     form.hidden = true;
     goalStatus.textContent = '';
@@ -93,13 +93,19 @@ function mount(root) {
     saveButton.disabled = true;
     const values = { daily: daily.valueAsNumber, weekly: weekly.valueAsNumber };
     const revision = goals?.revision ?? 0;
+    if (pendingGoal?.revision !== revision || pendingGoal?.value.daily !== values.daily ||
+        pendingGoal?.value.weekly !== values.weekly) {
+      pendingGoal = { kind: 'roadmap-goals', id: GOALS, opId: crypto.randomUUID(), revision,
+        value: { ...values, metric: 'learning-activities' } };
+    }
+    const mutation = pendingGoal;
     let store;
     try {
       store = await openLearningRecords(current.owner);
       if (principal !== current || sessionToken() !== current.token) return;
-      const result = await store.save({ kind: 'roadmap-goals', id: GOALS, opId: crypto.randomUUID(),
-        revision, value: { ...values, metric: 'learning-activities' } });
+      const result = await store.save(mutation);
       if (principal !== current || sessionToken() !== current.token) return;
+      pendingGoal = null;
       goals = result.record || result.current;
       goalStatus.textContent = result.status === 'saved' ? 'Saved on this device.'
         : 'Goals changed in another tab. Your values are still here. Save again to use them.';
