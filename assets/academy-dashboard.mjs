@@ -39,11 +39,21 @@ function accountRequest(path, token, signal) {
   });
 }
 
+let verifyingOwner;
 export async function ownerFor(token, signal) {
   if (!token) return 'guest';
-  const user = await accountRequest('/auth/v1/user', token, signal);
-  if (!isLearningUser(user.id)) throw new Error('Learning owner unavailable');
-  return user.id.toLowerCase();
+  if (signal?.aborted) throw signal.reason;
+  if (verifyingOwner?.token !== token || verifyingOwner.signal?.aborted) {
+    const verification = { token, signal };
+    verification.request = accountRequest('/auth/v1/user', token, signal).then(user => {
+      if (!isLearningUser(user.id)) throw new Error('Learning owner unavailable');
+      return user.id.toLowerCase();
+    }).finally(() => {
+      if (verifyingOwner === verification) verifyingOwner = null;
+    });
+    verifyingOwner = verification;
+  }
+  return verifyingOwner.request;
 }
 
 function lessonHref(id) { return '/ict-futures/academy/' + id + '.html'; }
