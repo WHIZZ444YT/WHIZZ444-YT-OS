@@ -53,7 +53,7 @@ def lesson_video_checkpoint(concept, video):
         'target="_blank" rel="noopener noreferrer">Watch verified video on YouTube ↗</a>'
         '<p>Use full screen in the provider player. Save your own position and progress here.</p>'
         f'{editors}<section data-video-record="watch-progress"><h4>Watch progress and bookmark</h4>'
-        '<div data-video-editor hidden><label>Watch progress <select name="progress">'
+        '<div data-video-editor hidden><label>Watch progress <select name="progress" aria-label="Watch progress">'
         '<option value="not-started">Not started</option><option value="in-progress">In progress</option>'
         '<option value="complete">Complete</option></select></label>'
         '<label><input name="bookmark" type="checkbox"> Bookmark for this lesson</label>'
