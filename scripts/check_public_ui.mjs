@@ -518,6 +518,43 @@ try {
   assert.ok(await staticLesson.locator('#lesson-objectives li').count());
   assert.ok(await staticLesson.locator('#study-section-16 a[href^="https://"]').count());
   await staticLesson.close();
+  const checkpoint = await fixturePage({ viewport: { width: 320, height: 900 } });
+  await checkpoint.goto(site + '/academy/videos/');
+  const detailPath = '/academy/videos/C_0Jh7HwCUI/';
+  await checkpoint.locator('main a[href="' + detailPath + '"]').first().press('Enter');
+  await checkpoint.waitForURL(site + detailPath);
+  const study = checkpoint.locator('[data-video-study][data-video-lesson="liquidity"]');
+  const openStudy = async () => {
+    if (!await study.evaluate(node => node.open)) await study.locator('summary').press('Enter');
+  };
+  await openStudy();
+  assert.equal(await study.locator('[data-video-watch]').getAttribute('href'),
+    'https://www.youtube.com/watch?v=C_0Jh7HwCUI');
+  for (const [id, text] of [['concept-evidence', 'Evidence from example A'], ['practice-observation', 'Practice observation B']]) {
+    const panel = study.locator('[data-video-record="' + id + '"]');
+    await panel.getByLabel('Checkpoint response').fill(text);
+    await panel.getByRole('button', { name: 'Save response' }).press('Enter');
+    await panel.getByText('Saved on this device.', { exact: true }).waitFor();
+  }
+  assert.ok(await checkpoint.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await checkpoint.setViewportSize({ width: 1440, height: 900 });
+  await checkpoint.reload();
+  await openStudy();
+  const responses = study.getByLabel('Checkpoint response');
+  await responses.first().waitFor();
+  assert.equal(await responses.nth(0).inputValue(), 'Evidence from example A');
+  assert.equal(await responses.nth(1).inputValue(), 'Practice observation B');
+  await study.getByRole('link', { name: 'Continue to lesson practice' }).press('Enter');
+  await checkpoint.waitForURL(site + '/ict-futures/academy/liquidity.html#study-section-17');
+  await checkpoint.goBack();
+  await checkpoint.waitForURL(site + detailPath);
+  await openStudy();
+  await responses.first().waitFor();
+  assert.equal(await responses.nth(1).inputValue(), 'Practice observation B');
+  await checkpoint.goto(lessonUrl + '#study-section-16');
+  assert.equal(await checkpoint.locator('[data-video-study]').count(), 0);
+  assert.ok(await checkpoint.getByText('VIDEO NEEDED', { exact: true }).isVisible());
+  await checkpoint.close();
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
   const child = '/academy/learn/c01/';
