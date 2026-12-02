@@ -12,7 +12,12 @@
 .academy-video-study :is(p, label) { font-size: 1rem; }
 .academy-video-study section { margin-block-start: 20px; padding-block-start: 12px; border-block-start: 1px solid var(--os-line); }
 .academy-video-study h4 { margin: 0; font-size: 1rem; }
-.academy-video-study [data-video-watch] { display: inline-block; color: var(--os-primary-ink); white-space: normal; }
+.academy-video-study [data-video-watch],
+.academy-page .lesson-section .academy-video-study [data-video-watch] {
+  display: inline-block;
+  color: var(--os-primary-ink);
+  white-space: normal;
+}
 .academy-video-study [data-video-editor] label { display: block; margin-block-end: 8px; }
 .academy-video-study :is(textarea, select, input[type=number]) {
   display: block;
