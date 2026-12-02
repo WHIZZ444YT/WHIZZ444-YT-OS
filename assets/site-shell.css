@@ -56,6 +56,10 @@
   --os-body-size: 1rem;
   --os-label-size: .875rem;
   --os-meta-size: .8125rem;
+  --os-page-title-size: clamp(1.75rem, 3vw, 2rem);
+  --os-section-title-size: 1.375rem;
+  --os-card-title-size: 1rem;
+  --os-metric-size: clamp(1.75rem, 3vw, 2rem);
 }
 body.os-light {
   color-scheme: light;
@@ -814,4 +818,73 @@ body {font-size: var(--os-body-size)}
 
 #reportFilters #reportResult {
   color: var(--os-text);
+}
+.os-icon {
+  display:inline-block;
+  flex:none;
+  vertical-align:middle;
+}
+
+.os-sidebar .os-nav-link {
+  font-size:var(--os-meta-size);
+  line-height:1.4;
+}
+.os-sidebar-toggle:has(.os-icon),
+.os-drawer-close:has(.os-icon) {
+  align-items:center;
+  justify-content:center;
+  gap:var(--os-space-2);
+}
+.os-sidebar-toggle:has(.os-icon) {display:inline-flex}
+.os-drawer-close:has(.os-icon) {display:none}
+@media(max-width:850px) {
+  .os-sidebar .os-drawer-close:has(.os-icon){display:inline-flex}
+}
+
+.os-overview-header h1,.os-account .page-hero h1 {
+  font-size:var(--os-page-title-size);
+  line-height:1.15;
+}
+.os-overview-header h1 .os-icon {color:var(--os-info)}
+.os-overview-header p:not(.os-eyebrow),.os-account .page-hero > p:not(.kicker),
+#accountApp .account-auth-copy > p {
+  font-size:var(--os-body-size);
+  line-height:1.55;
+}
+.os-overview-grid .os-widget h2,#overviewPrimaryMarkets,#accountApp :is(.account-auth-copy,.workspace-topbar) h2 {
+  font-size:var(--os-section-title-size);
+  line-height:1.25;
+}
+.os-primary-markets article,#accountApp .account-auth-card {
+  padding:var(--os-space-4);
+}
+.os-primary-markets h3,#accountApp :is(.workspace-section-heading h3,.account-benefit-grid b) {
+  font-size:var(--os-card-title-size);
+  line-height:1.35;
+}
+.os-overview-updated,.os-primary-markets article p,
+#accountApp :is(.account-benefit-grid span,.account-auth-card small,.account-message) {
+  font-size:var(--os-meta-size);
+  line-height:1.5;
+}
+.os-home-search button,#accountApp :is(#authSubmit,#syncNow,.workspace-tabs button,.mini-action):has(.os-icon) {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:var(--os-space-2);
+  font-size:var(--os-meta-size);
+}
+#accountApp .account-form :is(label,input) {
+  font-size:var(--os-label-size);
+  line-height:1.45;
+}
+#accountApp #authSubmit {min-block-size:44px}
+#accountApp .workspace-table :is(th,td) {font-size:var(--os-meta-size)}
+#accountApp :is(.workspace-table td,.workspace-metric strong),.os-overview-grid .os-cot-summary b {
+  font-variant-numeric:tabular-nums;
+}
+#accountApp .workspace-metric strong {font-size:var(--os-metric-size)}
+#accountApp .workspace-table-wrap:focus-visible {
+  outline:2px solid var(--os-focus);
+  outline-offset:2px;
 }

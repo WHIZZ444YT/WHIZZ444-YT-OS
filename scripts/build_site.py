@@ -115,6 +115,27 @@ def current_area(path):
                 return child_label
     return AREA_LABELS.get(path, 'Futures Research')
 
+NAV_ICONS = {
+    "Overview": "layout-dashboard", "Search": "search", "Futures Markets": "chart-candlestick",
+    "Markets": "chart-no-axes-combined", "Charts": "chart-line", "Contract Specs & Expiry": "file-text",
+    "ICT Academy": "graduation-cap", "Entry Models": "workflow", "Sessions & Calendar": "clock",
+    "Futures News": "newspaper", "Reports & Publications": "file-text", "Macro": "globe",
+    "COT & Positioning": "chart-bar", "Volume & Open Interest": "activity",
+    "Strategy Lab": "flask-conical", "Risk & Prop Firms": "shield-check",
+    "Journal practice": "notebook", "Journal & Watchlists": "circle-user-round",
+    "Data Health & Sources": "database", "Energy Intelligence": "fuel",
+    "Global Macro & Liquidity": "earth", "Agriculture Intelligence": "sprout",
+    "Integration Setup": "settings",
+}
+
+
+def ui_icon(name, size=18):
+    return (
+        f'<svg class="os-icon" width="{size}" height="{size}" aria-hidden="true" focusable="false">'
+        f'<use href="/assets/vendor/lucide-0.468.0.svg#{name}"></use></svg>'
+    )
+
+
 def nav_markup(current='/'):
     active = '/markets/' if current.startswith('/ict-futures/markets/') else AREA_ALIASES.get(current, current)
     if current.startswith(('/academy/', '/ict-futures/academy/')) or (
@@ -131,17 +152,11 @@ def nav_markup(current='/'):
             is_active = active == href
             has_active_child = any(path == current for _, path in children)
             visible_label = NAV_DISPLAY.get(label, label)
-            symbol = {
-                'Search':'SE','Markets':'MK','Charts':'CH','Macro':'MA','Journal practice':'JP',
-                'Overview':'OV','Futures Markets':'FD','ICT Academy':'AC','Entry Models':'EM',
-                'Sessions & Calendar':'SC','Futures News':'NW','Reports & Publications':'RP','Volume & Open Interest':'OI',
-                'COT & Positioning':'CT','Contract Specs & Expiry':'SP','Strategy Lab':'SL',
-                'Risk & Prop Firms':'RK','Journal & Watchlists':'JW','Data Health & Sources':'DH'
-            }[label]
+            symbol = ui_icon(NAV_ICONS[label], 20)
             current_state = 'page' if current == href else 'location'
             current_attr = f' aria-current="{current_state}"' if is_active else ''
             items.append(
-                f'<a class="os-nav-link{" is-active" if is_active or has_active_child else ""}" href="{href}"{current_attr} aria-label="{escape(visible_label)}" title="{escape(visible_label)}">'
+                f'<a class="os-nav-link{" is-active" if is_active or has_active_child else ""}" href="{href}"{current_attr} title="{escape(visible_label)}">'
                 f'<span class="os-nav-symbol" aria-hidden="true">{symbol}</span>'
                 f'<span class="os-nav-label">{escape(visible_label)}</span></a>'
             )
@@ -149,10 +164,10 @@ def nav_markup(current='/'):
                 child_links = []
                 for child_label, child_path in children:
                     child_current = ' aria-current="page"' if current == child_path else ''
-                    child_symbol = ''.join(word[0] for word in child_label.split()[:2]).upper()
+                    child_symbol = ui_icon(NAV_ICONS[child_label], 20)
                     label_text = escape(child_label)
                     child_links.append(
-                        f'<li><a class="os-nav-link os-nav-child" href="{child_path}"{child_current} aria-label="{label_text}" title="{label_text}">'
+                        f'<li><a class="os-nav-link os-nav-child" href="{child_path}"{child_current} title="{label_text}">'
                         f'<span class="os-nav-symbol os-nav-child-symbol" aria-hidden="true">{child_symbol}</span>'
                         f'<span class="os-nav-label">{label_text}</span></a></li>'
                     )
@@ -160,7 +175,7 @@ def nav_markup(current='/'):
         groups.append(f'<div class="os-nav-group"><span class="os-nav-group-label">{group}</span>{"".join(items)}</div>')
     return (
         '<aside class="os-sidebar" id="appSidebar" aria-label="Primary navigation">'
-        '<button class="os-drawer-close secondary-button" type="button">Close navigation</button>'
+        f'<button class="os-drawer-close secondary-button" type="button">{ui_icon("x")} Close navigation</button>'
         '<a class="os-sidebar-brand" href="/" aria-label="Futures Intelligence OS overview">'
         '<span class="brand-mark">FI</span><span class="os-brand-copy"><b>FUTURES INTELLIGENCE OS</b><small>RESEARCH WORKSPACE</small></span></a>'
         f'<nav class="os-sidebar-nav" aria-label="Futures product areas">{"".join(groups)}</nav>'
@@ -247,18 +262,19 @@ def shell(title, description, body, page_path='/', extra_head='', right_panel=''
     speed_insights = '<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script><script defer src="/_vercel/speed-insights/script.js"></script>'
     area = escape(current_area(page_path))
     right_class = ' has-context-panel' if right_panel else ''
+    account_class = ' os-account' if page_path == '/account/' else ''
     content = f'<div class="os-content-grid{right_class}"><div class="os-page-body">{body}</div>{right_panel}</div>'
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(description)}">{canonical}
 <meta property="og:type" content="website"><meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(description)}"><meta property="og:image" content="{escape((SITE_URL + '/assets/social-card.png') if SITE_URL else '/assets/social-card.png')}"><meta property="og:url" content="{og_url}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="/assets/social-card.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/assets/site-shell.css"><script defer src="/assets/runtime-config.js"></script>{speed_insights}{extra_head}</head>
-<body class="os-dark"><a class="skip" href="#content">Skip to content</a>
+<body class="os-dark{account_class}"><a class="skip" href="#content">Skip to content</a>
 <div class="os-app-shell" data-os-shell>
 {nav_markup(page_path)}<div class="os-sidebar-scrim" id="sidebarScrim" hidden></div>
 <div class="os-main-column"><header class="os-topbar">
-<div class="os-topbar-start"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation"><span aria-hidden="true">☰</span></button><div class="os-topbar-heading"><span>FUTURES INTELLIGENCE OS</span><b>{area}</b></div></div>
-<div class="os-topbar-actions"><a class="os-global-search" href="/search/">Search</a><span class="os-mode-chip"><i></i> RESEARCH ONLY</span><button class="os-theme-toggle" id="osThemeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch theme">☼</button><a class="os-workspace-link" href="/account/">Private workspace <span aria-hidden="true">↗</span></a></div>
+<div class="os-topbar-start"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">{ui_icon("menu")}</button><div class="os-topbar-heading"><span>FUTURES INTELLIGENCE OS</span><b>{area}</b></div></div>
+<div class="os-topbar-actions"><a class="os-global-search" href="/search/">Search</a><span class="os-mode-chip"><i></i> RESEARCH ONLY</span><button class="os-theme-toggle" id="osThemeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch theme">{ui_icon("sun")}</button><a class="os-workspace-link" href="/account/">Private workspace <span aria-hidden="true">↗</span></a></div>
 </header><main id="content" tabindex="-1" class="os-content">{content}</main>
 <footer class="os-footer"><div><b>Futures Intelligence OS</b><span>Exchange-listed futures research · ICT Futures education</span></div><div class="os-footer-links"><a href="/data-health/">Data Health &amp; Sources</a><a href="/status/">Platform status</a><a href="/docs/">Documentation</a><a href="/charts/">Futures Charts</a></div><small>Public-source frequency, freshness, contract verification and licensing boundaries apply. No broker execution is connected.</small></footer>
 </div></div><script src="/assets/site-shell.js" defer></script></body></html>'''
@@ -414,16 +430,16 @@ def wrap_standalone_shell(path, current_path, kind):
         html = html.replace('<body>', '<body class="dark os-ict-terminal">', 1)
         html = html.replace('<body class="dark os-ict-terminal">', '<body class="dark os-ict-terminal"><div class="os-app-shell os-ict-shell" data-os-shell>' + sidebar + '<div class="os-sidebar-scrim" id="sidebarScrim" hidden></div><div class="os-main-column">', 1)
         html = html.replace("if(localStorage.getItem('ictfos.theme')==='dark')document.body.classList.add('dark');", "if(localStorage.getItem('ictfos.theme')==='light')document.body.classList.remove('dark');else document.body.classList.add('dark');")
-        html = html.replace('<div class="wrap topbar-inner">', '<div class="wrap topbar-inner"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">☰</button>', 1)
+        html = html.replace('<div class="wrap topbar-inner">', f'<div class="wrap topbar-inner"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">{ui_icon("menu")}</button>', 1)
         # Retain the terminal's own theme preference/toggle and its anchor-based secondary navigation.
         html = html.replace('</body>', '</div></div>' + js_link + '</body>', 1)
     elif kind == 'desk':
         html = html.replace('<body>', '<body class="os-dark os-futures-desk">', 1)
         html = html.replace('<body class="os-dark os-futures-desk">', '<body class="os-dark os-futures-desk"><div class="os-app-shell os-desk-shell" data-os-shell>' + sidebar + '<div class="os-sidebar-scrim" id="sidebarScrim" hidden></div><div class="os-main-column">', 1)
-        html = html.replace('<div class="head-inner">', '<div class="head-inner"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">☰</button>', 1)
+        html = html.replace('<div class="head-inner">', f'<div class="head-inner"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">{ui_icon("menu")}</button>', 1)
         html = re.sub(r'<nav class="topnav"[^>]*>.*?</nav>', '', html, count=1, flags=re.S)
         html = re.sub(r'<nav class="mobile-nav"[^>]*>.*?</nav>', '', html, count=1, flags=re.S)
-        html = html.replace('<a class="fi-ict-link"', '<button class="os-theme-toggle" id="osThemeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch theme">☼</button><a class="fi-ict-link"', 1)
+        html = html.replace('<a class="fi-ict-link"', f'<button class="os-theme-toggle" id="osThemeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch theme">{ui_icon("sun")}</button><a class="fi-ict-link"', 1)
         html = re.sub(r'<button class="menu-toggle" id="menuToggle"[^>]*>.*?</button>', '', html, count=1, flags=re.S)
         html = html.replace('</body>', '</div></div>' + js_link + '</body>', 1)
     target = "top" if kind == "ict" else "content"
@@ -1118,7 +1134,7 @@ def build():
     write(DIST/'tools/index.html',redirect_page('Risk tools moved','/risk/'))
 
     # Supabase account sign-in and private workspace sync.
-    body=page_intro('Account & sync','Your private cloud workspace','Manage your cloud trade journal, multi-list watchlists, research notes, price-alert rules, performance analytics and account preferences. Every private record is scoped to your authenticated account.')+'<div id="accountApp"><section class="content-section"><p>Loading your secure cloud workspace…</p></section></div>'
+    body=page_intro('Account & sync','Your private cloud workspace','Manage your cloud trade journal, multi-list watchlists, research notes, price-alert rules, performance analytics and account preferences. Every private record is scoped to your authenticated account.')+'<div id="accountApp"><section class="content-section" role="status"><p>Loading your secure cloud workspace…</p></section></div>'
     write(DIST/'account/index.html',shell('Account & Private Workspace | Futures Intelligence OS','Cloud trade journal, watchlists, research notes, alerts, analytics and cross-device account synchronization.',body,'/account/', '<script defer src="/assets/session-time.js"></script><script defer src="/assets/account.js"></script>'))
 
     # Status / docs pages
