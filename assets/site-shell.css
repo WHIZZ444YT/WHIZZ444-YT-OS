@@ -914,3 +914,29 @@ body {font-size: var(--os-body-size)}
 .os-breadcrumbs {margin-block-end:var(--os-space-3);font-size:var(--os-meta-size);color:var(--os-muted)}
 .os-breadcrumbs ol {display:flex;flex-wrap:wrap;gap:var(--os-space-2);list-style:none;margin:0;padding:0}
 .os-breadcrumbs li + li {border-inline-start:1px solid var(--os-line-strong);padding-inline-start:var(--os-space-2)}
+
+/* Shared patterns piloted in Markets and the Account journal. */
+.os-component-card {min-inline-size:0;padding:clamp(var(--os-space-4),3vw,var(--os-space-6))}
+.os-component-form {min-inline-size:0;gap:var(--os-space-2)}
+.os-component-form :is(input,select,textarea) {min-inline-size:0;max-inline-size:100%;font-size:var(--os-body-size)}
+.os-component-form [aria-invalid="true"] {border-color:var(--os-negative)}
+.os-component-form-error {color:var(--os-negative);margin:0}
+.os-component-table {max-inline-size:100%;overflow-x:auto}
+.os-component-table:focus-visible,.os-component-form :is(input,select,textarea,button):focus-visible,.os-component-dialog button:focus-visible {
+  outline:2px solid var(--os-focus);outline-offset:2px;
+}
+.os-component-dialog {
+  box-sizing:border-box;width:min(28rem,calc(100% - 2rem));padding:var(--os-space-6);
+  border:1px solid var(--os-line-strong);border-radius:var(--os-radius-lg);
+  background:var(--os-section-surface);color:var(--os-text);
+}
+.os-component-dialog::backdrop {background:rgb(0 0 0 / .65)}
+.os-component-dialog form,#accountApp .workspace-top-actions {display:flex;flex-wrap:wrap;gap:var(--os-space-2)}
+#accountApp,#accountApp .workspace-tab-panel {min-inline-size:0}
+#accountApp .workspace-top-actions button,#tradeForm button,.os-component-dialog button {min-block-size:44px}
+@media (max-width:560px) {
+  #accountApp .workspace-top-actions {inline-size:100%}
+  #accountApp .workspace-top-actions button {flex:1 1 8rem}
+}
+
+#accountApp .workspace-tabs {flex-wrap:wrap;overflow:visible;gap:var(--os-space-2)}

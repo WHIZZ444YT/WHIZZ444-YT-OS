@@ -2046,7 +2046,31 @@ try {
   assert.equal(await tradeTable.getByRole('button', { name: 'Edit', exact: true }).first().locator('svg').getAttribute('width'), '16');
   assert.equal(await tradeTable.locator('td').first().evaluate(node => getComputedStyle(node).fontVariantNumeric), 'tabular-nums');
   await assertNamedIcons(workspace, '.workspace-table-wrap');
+  for (const width of [320, 375, 390, 480, 768, 1024, 1280, 1440, 1920]) {
+    await workspace.setViewportSize({ width, height: 900 });
+    assert.ok(await workspace.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Account overflow at ' + width);
+  }
+  await workspace.setViewportSize({ width: 320, height: 900 });
+  assert.ok(await tradeTable.evaluate(node => node.scrollWidth > node.clientWidth));
+  const actions = workspace.locator('.workspace-top-actions');
+  assert.ok(await actions.evaluate(node => new Set([...node.children].map(child => child.offsetTop)).size > 1));
+  assert.ok(await workspace.locator('.workspace-tabs').evaluate(node => node.scrollWidth <= node.clientWidth));
+  const del = tradeTable.getByRole('button', { name: 'Delete', exact: true }).first();
+  await del.press('Enter');
+  const dialog = workspace.getByRole('dialog', { name: 'Delete trade' });
+  await dialog.waitFor();
+  await workspace.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  assert.ok(await del.evaluate(node => document.activeElement === node));
   await workspace.locator('#tradeMarket').fill('NQH27');
+  await workspace.locator('#tradeExpiry').fill('2027-03-19');
+  const quantity = workspace.locator('#tradeQty');
+  await quantity.fill('-1');
+  await workspace.getByRole('button', { name: 'Save cloud trade' }).press('Enter');
+  assert.equal(await quantity.inputValue(), '-1');
+  assert.equal(await quantity.getAttribute('aria-invalid'), 'true');
+  assert.ok(await quantity.evaluate(node => document.activeElement === node));
+  assert.match(await workspace.locator('#tradeFormError').innerText(), /Quantity must be positive/);
   await workspace.getByRole('button', { name: 'Sync now' }).click();
   assert.match(await workspace.locator('#syncStatus').innerText(), /Save or cancel your edits/);
   assert.equal(await workspace.locator('#tradeMarket').inputValue(), 'NQH27');
