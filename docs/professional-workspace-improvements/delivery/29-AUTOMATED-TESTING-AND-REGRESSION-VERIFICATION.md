@@ -1,0 +1,188 @@
+# 29 · Automated testing and regression verification
+
+## 1. Document metadata
+
+| Field | Value |
+|---|---|
+| Repository and baseline | WHIZZ444YT/WHIZZ444-YT-OS · main · `3d21118dd3fa95e82b99d7d40d8d812443813a80` |
+| Phase / version / priority | 8 / 1.0 / release gate |
+| Direct prerequisites | 27, 28 |
+| Product surface | all build outputs and account test sessions |
+| Deliverable | Seed disposable fixtures, exercise normal entry points, compare content identity sets and export sanitized evidence for each failing assertion. |
+
+## 2. Autonomous agent role
+
+Own automated testing and regression verification as the release and verification engineer for Finance Intelligence OS.
+
+## 3. Task objective
+
+Seed disposable fixtures, exercise normal entry points, compare content identity sets and export sanitized evidence for each failing assertion. Deliver the observable result through all build outputs and account test sessions.
+
+## 4. Existing repository analysis
+
+CI runs standard and cutover builds, unit suites, artifact parity, Chromium and separate database contracts. Primary source: `.github/workflows/quality.yml`. The website uses Python generation, static HTML and progressive JavaScript. Review the current default branch before editing generated surfaces.
+
+## 5. Reference HTML extraction
+
+resetQuiz(), gradeWeekly() and exportData() supply concrete history, validation and round-trip regression cases. Reference symbols: `submitQuiz()`, `resetQuiz()`, `exportData()`. These interaction requirements stand independently of the original reference file.
+
+## 6. Exact feature requirements
+
+Create a comprehensive quality assurance plan.
+
+Include:
+
+- Unit testing.
+- Integration testing.
+- Database contract testing.
+- Row-level security testing.
+- End-to-end testing.
+- Visual regression testing.
+- Responsive testing.
+- Accessibility testing.
+- Browser compatibility.
+- Search testing.
+- Navigation testing.
+- Offline testing.
+- Synchronization testing.
+- Import/export testing.
+- Content preservation testing.
+- Financial calculation testing.
+- Deployment verification.
+
+Inspect and use the actual repository commands.
+
+Use the commands and prerequisites in section 18.
+
+Run additional current CI checks and applicable database tests.
+
+Verify both legacy and canonical Academy behavior where the repository still supports a cutover flag.
+
+Do not invent successful test results.
+
+Record:
+
+- Command.
+- Environment.
+- Exit status.
+- Passed tests.
+- Failed tests.
+- Skipped tests.
+- Error details.
+- Fixes applied.
+- Remaining blockers.
+
+No implementation document should be considered complete until its applicable acceptance criteria pass.
+
+
+
+## 7. Target UI/UX
+
+| Context | Reading and interaction order |
+|---|---|
+| Desktop | Test matrix → failure by route → reproducible evidence. Keep the selected detail adjacent to its controlling list when space permits. |
+| Mobile | Stack the same sequence in document order. Put the back action and context before the detail. Reflow controls at 320px and preserve selection across rotation. |
+
+Use this arrangement for evidence and review surfaces; changes to the public UI require a verified defect within this task. Maintain visible keyboard focus, reduced-motion behavior and a recoverable error state.
+
+## 8. Route mapping
+
+Entry and destination: **all build outputs and account test sessions**. An arrow marked proposed identifies a new destination. Existing aliases, fragments, query dispatch and canonical tags follow the current manifest. Resolve catalog placeholders to existing IDs before linking. Add navigation at the closest owning section. For private information, guard reads with the active session even when the HTML shell is public.
+
+## 9. Source file mapping
+
+- `.github/workflows/quality.yml` — primary inspection and integration point.
+- `.github/workflows/database-contracts.yml` — related implementation or contract to preserve.
+- `scripts/check_public_ui.mjs` — related implementation or contract to preserve.
+- `tests/database_contracts.sql` — related implementation or contract to preserve.
+
+
+## 10. Frontend implementation specification
+
+Seed disposable fixtures, exercise normal entry points, compare content identity sets and export sanitized evidence for each failing assertion. Derive displayed state from the underlying record or request. Announce asynchronous completion in a status region. Render user input as text. Keep descriptive anchors usable when enhancement fails. For data or verification phases, implement only the status and recovery surfaces required by this contract.
+
+## 11. Backend implementation specification
+
+Use established static build, gateway and account endpoints as applicable. This task introduces no new backend service.
+
+## 12. Database specification
+
+No new database migration belongs to this task. Preserve historical migrations and owner controls. Check dependent schemas read-only wherever this journey displays private data.
+
+## 13. Data and state contracts
+
+Matrix key is commit, cutover, route family, role, viewport and outcome; skipped, failed and blocked are distinct.
+
+Represent absent, loading, restricted, empty and failed observations distinctly. Retain route and content identity across refresh. Unknown input must leave existing state intact.
+
+## 14. Integration instructions
+
+Start from all build outputs and account test sessions. CI runs standard and cutover builds, unit suites, artifact parity, Chromium and separate database contracts. Verify prerequisites 27, 28 from merged behavior on the base branch. Use the verified source owners above and leave unrelated feature contracts to their assigned phase.
+
+## 15. Step-by-step implementation
+
+1. Check out the latest default branch, record its SHA and reproduce the current journey at the entry point. Capture IDs, URLs, visible actions and existing saved state.
+2. Inspect `.github/workflows/quality.yml`, `.github/workflows/database-contracts.yml`, `scripts/check_public_ui.mjs`, `tests/database_contracts.sql`. Confirm applicable dependencies and branch from the verified base.
+3. Establish the contract in section 13 and write a focused regression for this condition: Inject a changed ID, stale write or visible future bar into a test fixture and see the corresponding assertion fail; restore fixture and rerun.
+4. Seed disposable fixtures, exercise normal entry points, compare content identity sets and export sanitized evidence for each failing assertion.
+5. Integrate the actual data path, navigation, responsive layout and failure recovery. Exercise keyboard, narrow viewport and reload.
+6. Run section 18 and compare preservation baselines. Repair regressions, update the relevant documentation and submit one focused PR.
+
+## 16. Security and privacy
+
+Escape generated labels and validate external URLs. Preserve CSP, public/private separation, gateway entitlement controls and existing authentication. Use disposable fixtures for testing.
+
+## 17. Performance
+
+Reuse the shared static shell and existing assets; collect before/after timings on the same route and device profile. Avoid duplicate fetches and remove listeners or timers when leaving a view. Disclose field-measurement gaps separately from laboratory evidence.
+
+## 18. Testing commands
+
+From the repository root on the CI Linux runtime:
+
+```sh
+npm ci
+python3 scripts/build_site.py
+python3 -m unittest discover -s tests -v
+node --test tests/*.mjs
+python3 scripts/validate.py
+python3 scripts/audit_internal_links.py
+```
+
+For the reviewed staging origin and SHA, run the following in the CI Linux shell with FRONTEND_ORIGIN, EXPECTED_SHA and WORKER_ORIGIN supplied by that environment. Generate the expected manifest from the corresponding commit.
+
+```sh
+npm run smoke:frontend -- "$FRONTEND_ORIGIN" "$EXPECTED_SHA" dist/route-manifest.json
+npm run smoke:worker -- "$WORKER_ORIGIN"
+```
+
+For parity, build with ICT_TERMINAL_CUTOVER=0, copy dist/route-manifest.json to a temporary standard-routes.json, rebuild with ICT_TERMINAL_CUTOVER=1 and run `python3 scripts/check_release_parity.py "$TMPDIR/standard-routes.json" dist/route-manifest.json` using the same temporary directory. For the Chromium runner use the Playwright install, local server on port 8798 and two directory arguments shown in .github/workflows/quality.yml. Unavailable environments are recorded as blocked.
+
+Run `python3 scripts/check_ict_watch_urls.py` for verified media placements.
+
+Run `python3 scripts/check_clean_artifact.py` and `npm run worker:dry-run` for artifact and bundling verification.
+
+Against disposable PostgreSQL 17 with the repository CI fixture, run `psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f tests/database_contracts.sql`.
+
+## 19. Acceptance criteria
+
+- Inject a changed ID, stale write or visible future bar into a test fixture and see the corresponding assertion fail; restore fixture and rerun.
+- From all build outputs and account test sessions, exercise every requirement in section 6. Record one expected and observed result per requirement, including missing input or unavailable data.
+- Verify a 320px phone viewport and a desktop viewport, keyboard-only interaction, reload and back navigation. Capture the applicable evidence with route and commit.
+- The phase passes when its specific checks and applicable CI jobs pass and the preservation comparison has no unexplained differences.
+
+## 20. Preservation requirements
+
+Preserve stable concept, playbook, exercise and tutorial IDs; exact video URLs, timestamps, source attribution and deep links; versioned progress, journal, notes and watchlists; existing trade/risk calculations and public provider behavior. Compare both cutover modes where a route is affected. CI runs standard and cutover builds, unit suites, artifact parity, Chromium and separate database contracts.
+
+## 21. Rollback and recovery
+
+Revert the scoped application commit or restore its previous static artifact. Preserve persisted records and legacy readers; retain backups and pending writes. Disable any incompatible new writer, restore access through the prior reader and test the entry point before re-enabling writes. For database changes, retain owner protections and use additive forward repair.
+
+## 22. Completion report
+
+Return base and head SHA, changed paths, entry point, before/after behavior, test commands and exit codes, evidence, preservation differences, unresolved limitations, rollback action and PR URL. Mark untested environments explicitly.
+
+## 23. Embedded autonomous execution prompt
+
+> Work as the implementation owner for WHIZZ444YT/WHIZZ444-YT-OS, task 29, Automated testing and regression verification. Read this supplied document in full. Check the latest default branch and dependencies 27, 28. Inspect .github/workflows/quality.yml .github/workflows/database-contracts.yml scripts/check_public_ui.mjs tests/database_contracts.sql, reuse existing behavior and create a dedicated branch. Seed disposable fixtures, exercise normal entry points, compare content identity sets and export sanitized evidence for each failing assertion. Implement sections 6–17, including accessible layouts, persistence, offline and error behavior where specified. Verify from all build outputs and account test sessions. Required regression: Inject a changed ID, stale write or visible future bar into a test fixture and see the corresponding assertion fail; restore fixture and rerun. Preserve educational material, routes, financial calculations and private records. Run the specified tests, resolve defects, audit the diff, update documentation and report evidence. Commit, push and open one focused PR against the default branch for manual merge. Use a closing keyword only for a matching issue fully resolved. If a prerequisite blocks verified behavior, record the specific gap. Deliver working behavior and truthful status for every action.
