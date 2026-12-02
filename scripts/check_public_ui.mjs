@@ -373,10 +373,65 @@ async function checkProfessionalDesign() {
   await page.close();
 }
 
+async function assertNamedIcons(page, scope) {
+  const controls = page.locator(scope).locator('a:has(svg.os-icon):visible, button:has(svg.os-icon):visible');
+  assert.ok(await controls.count() > 0, scope);
+  for (const control of await controls.all()) {
+    const details = await control.evaluate(node => ({
+      role: node.tagName === 'A' ? 'link' : 'button',
+      name: node.getAttribute('aria-label') || node.innerText.trim().replace(/\s+/g, ' ') || node.title,
+      decorative: [...node.querySelectorAll('svg.os-icon')].every(svg =>
+        svg.getAttribute('aria-hidden') === 'true' && svg.getAttribute('focusable') === 'false'),
+    }));
+    assert.ok(details.name && details.decorative, scope);
+    const snapshot = await control.ariaSnapshot();
+    const name = `- ${details.role} ${JSON.stringify(details.name)}`;
+    assert.ok(snapshot === name || snapshot.startsWith(name + ' ') || snapshot.startsWith(name + ':'), snapshot);
+    assert.equal(await control.getByRole('img').count(), 0, snapshot);
+  }
+}
+
+async function checkIconography() {
+  const page = await fixturePage({ viewport: { width: 320, height: 900 } });
+  await page.route('**/*', route => route.request().resourceType() === 'font' ? route.abort() : route.fallback());
+  await page.goto(site + '/');
+  const menu = page.locator('#sidebarToggle');
+  await menu.press('Enter');
+  const overview = page.locator('#appSidebar').getByRole('link', { name: 'Overview', exact: true });
+  await overview.waitFor();
+  await page.waitForFunction(() => document.querySelector('.os-nav-link svg use')?.getBBox().width > 0);
+  assert.equal(await overview.locator('svg').getAttribute('width'), '20');
+  const type = await overview.evaluate(node => ({ size: getComputedStyle(node).fontSize, family: getComputedStyle(node).fontFamily }));
+  assert.equal(type.size, '13px');
+  assert.match(type.family, /system-ui/);
+  await assertNamedIcons(page, '#appSidebar');
+  const account = page.locator('#appSidebar').getByRole('link', { name: 'Account', exact: true });
+  await account.press('Enter');
+  await page.waitForURL(site + '/account/');
+  await page.getByRole('heading', { name: 'Your private cloud workspace' }).waitFor();
+  await page.goBack();
+  await page.waitForURL(site + '/');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await assertNamedIcons(page, '.os-topbar');
+  await assertNamedIcons(page, '.os-home-search');
+  const theme = page.locator('#osThemeToggle');
+  const before = await theme.locator('use').getAttribute('href');
+  await theme.press('Enter');
+  assert.notEqual(await theme.locator('use').getAttribute('href'), before);
+  const after = await theme.locator('use').getAttribute('href');
+  await page.reload();
+  assert.equal(await theme.locator('use').getAttribute('href'), after);
+  await menu.press('Enter');
+  assert.equal(await overview.locator('.os-nav-label').isVisible(), false);
+  await assertNamedIcons(page, '#appSidebar');
+  await page.close();
+}
+
 try {
   await checkPrimaryNavigation();
   await checkAcademyContrast();
   await checkProfessionalDesign();
+  await checkIconography();
   await captureDesignFamilies();
   const overview = await fixturePage();
   await overview.route('**/assets/runtime-config.js', route => route.fulfill({
@@ -1899,11 +1954,15 @@ try {
   }));
   await workspace.goto(site + '/account/');
   await workspace.getByRole('heading', { name: 'Sign in to your private workspace' }).waitFor();
+  await assertNamedIcons(workspace, '#authForm');
+  assert.equal(await workspace.locator('#authSubmit svg').getAttribute('width'), '18');
   const password = workspace.locator('#authPassword');
   assert.ok(await password.isVisible());
   await workspace.getByRole('button', { name: 'Reset password', exact: true }).focus();
   await workspace.keyboard.press('Enter');
   await workspace.getByRole('button', { name: 'Send reset email' }).waitFor();
+  await assertNamedIcons(workspace, '#authForm');
+  assert.match(await workspace.locator('#authSubmit use').getAttribute('href'), /#key-round$/);
   await password.waitFor({ state: 'hidden' });
   await workspace.getByRole('button', { name: 'Sign in', exact: true }).click();
   await password.waitFor({ state: 'visible' });
@@ -1943,6 +2002,7 @@ try {
   assert.equal(await workspace.locator('#accountMessage.error').count(), 0,
     await workspace.locator('#accountMessage').first().textContent());
   await workspace.getByRole('heading', { name: 'Performance overview' }).waitFor();
+  await assertNamedIcons(workspace, '.workspace-tabs');
   await workspace.getByRole('heading', { name: 'Daily realised P&L (UTC)', exact: true }).waitFor();
   assert.ok(await workspace.getByRole('img', { name: 'Daily realised P and L grouped by UTC date' }).isVisible());
   assert.ok(await workspace.getByText(/Recent trade timestamps use your device timezone/).isVisible());
@@ -1954,6 +2014,11 @@ try {
   const total = workspace.getByText('Net realised P&L', { exact: true }).locator('..').locator('strong');
   assert.equal(await total.innerText(), '$60.00');
   await workspace.getByRole('button', { name: 'Trade journal', exact: true }).click();
+  const tradeTable = workspace.getByRole('region', { name: 'Trade journal table' });
+  await tradeTable.waitFor();
+  assert.equal(await tradeTable.getByRole('button', { name: 'Edit', exact: true }).first().locator('svg').getAttribute('width'), '16');
+  assert.equal(await tradeTable.locator('td').first().evaluate(node => getComputedStyle(node).fontVariantNumeric), 'tabular-nums');
+  await assertNamedIcons(workspace, '.workspace-table-wrap');
   await workspace.locator('#tradeMarket').fill('NQH27');
   await workspace.getByRole('button', { name: 'Sync now' }).click();
   assert.match(await workspace.locator('#syncStatus').innerText(), /Save or cancel your edits/);

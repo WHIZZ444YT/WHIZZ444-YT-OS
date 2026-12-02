@@ -14,7 +14,14 @@
       document.body.classList.toggle('os-dark', theme !== 'light');
     }
     if (themeButton) {
-      themeButton.textContent = theme === 'dark' ? '☼' : '◐';
+      const glyph = themeButton.querySelector('use');
+      if (glyph) {
+        const sprite = glyph.getAttribute('href').split('#')[0];
+        glyph.setAttribute('href', sprite + (theme === 'dark' ? '#sun' : '#moon'));
+      } else {
+        // An older cached home document can still carry the text control.
+        themeButton.textContent = theme === 'dark' ? '☼' : '◐';
+      }
       themeButton.setAttribute('aria-pressed', String(theme === 'light'));
       themeButton.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
       themeButton.title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
