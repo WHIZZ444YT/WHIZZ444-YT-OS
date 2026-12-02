@@ -449,8 +449,14 @@ try {
   assert.equal(await opener.evaluate(node => node === document.activeElement), true);
   await navPage.goBack();
   await navPage.waitForURL(site + '/academy/');
+  await navPage.evaluate(() => {
+    localStorage.setItem('fios.app-sidebar.groups.v1', JSON.stringify(['LEARN', 'MARKETS']));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
   await opener.press('Enter');
   assert.equal(await learn.getAttribute('aria-expanded'), 'true');
+  const marketsGroup = navPage.locator('#appSidebar').getByRole('button', { name: 'MARKETS', exact: true });
+  assert.equal(await marketsGroup.getAttribute('aria-expanded'), 'false');
   await navPage.keyboard.press('Escape');
   await navPage.close();
   await captureDesignFamilies();

@@ -53,10 +53,13 @@
 
   const GROUPS_KEY = 'fios.app-sidebar.groups.v1';
   let closedGroups = new Set();
-  try {
-    const saved = JSON.parse(localStorage.getItem(GROUPS_KEY));
-    if (Array.isArray(saved)) closedGroups = new Set(saved);
-  } catch (_) {}
+  function restoreGroups() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(GROUPS_KEY));
+      closedGroups = new Set(Array.isArray(saved) ? saved : []);
+    } catch (_) {}
+  }
+  restoreGroups();
 
   const groups = [...sidebar.querySelectorAll('.os-nav-group')].flatMap(group => {
     const label = group.querySelector('.os-nav-group-label');
@@ -88,9 +91,13 @@
 
   window.addEventListener('pageshow', event => {
     if (event.persisted) {
+      restoreGroups();
+      try { collapsed = localStorage.getItem(COLLAPSED_KEY) === '1'; } catch (_) {}
+      const focusWasInDrawer = sidebar.contains(document.activeElement);
       drawerOpen = false;
       renderNav();
       renderGroups(true);
+      if (mobileQuery.matches && focusWasInDrawer) toggle.focus();
     }
   });
 
