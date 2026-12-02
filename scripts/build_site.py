@@ -647,7 +647,8 @@ def build():
     playbook_data=load(ROOT/'ict-futures/data/ict-playbook.json',{})
     crosswalk = IctCrosswalk(academy_data, catalog, playbook_data)
     build_academy(DIST, academy_data, SITE_URL, crosswalk)
-    academy_canonical_routes, media_search_rows = build_ict_lab(ROOT, DIST, shell, write, academy, json_script, catalog, crosswalk, mdata, page_intro)
+    academy_canonical_routes, media_search_rows = build_ict_lab(ROOT, DIST, shell, write, academy, json_script, catalog, crosswalk, mdata, page_intro,
+                                                           academy_tracks=academy_data["tracks"])
     write(DIST/'academy/crosswalk/index.html', shell(
         'Academy and Lab Crosswalk | Futures Intelligence OS',
         'Find shared definitions, distinct models and Academy media gaps.',

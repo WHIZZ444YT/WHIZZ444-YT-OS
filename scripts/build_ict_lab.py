@@ -293,7 +293,7 @@ def playbook_page(item, catalog, crosswalk, *, legacy=True):
             f'{link("practice journal", url("practice", 16))}.</p></div>')
 
 
-def build_ict_lab(root, dist, shell, write, academy, json_script, source, crosswalk, markets, page_intro):
+def build_ict_lab(root, dist, shell, write, academy, json_script, source, crosswalk, markets, page_intro, *, academy_tracks):
     validate_sources(source)
     for row in source["concepts"] + source["playbooks"]:
         videos = {placement["id"] for placement in row["sources"]}
@@ -378,10 +378,37 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
             home_menu = menu.replace('href="/academy/learn/" aria-current="page"',
                                      'href="/academy/" aria-current="page"')
             intro = page_intro("Education library", "ICT Futures Academy", subtitle)
-            home = (intro + '<section class="content-section ict-public ict-academy" data-ict-view="learn">'
+            curriculum = {c["id"]: c for c in academy}
+            tracks = [{"name": t["name"], "sequence": [id for id in t["sequence"] if id in curriculum]}
+                      for t in academy_tracks]
+            order = dict.fromkeys([id for t in tracks for id in t["sequence"]] + list(curriculum))
+            dashboard_data = {
+                "lessons": [{"id": id, "title": curriculum[id]["name"],
+                             "version": curriculum[id].get("curriculum", {}).get("contentVersion", 2)}
+                            for id in order],
+                "tracks": tracks,
+            }
+            dashboard = (
+                '<section class="content-section os-component-card" data-learning-dashboard aria-label="Learning dashboard">'
+                '<h2>Continue learning</h2><p data-learning-title></p>'
+                '<a class="primary-button" data-learning-action href="/academy/learn/">Browse curriculum</a>'
+                '<p data-learning-status role="status"></p>'
+                '<div data-learning-evidence hidden><h3>Path and progress</h3><dl>'
+                '<dt>Current curriculum path</dt><dd data-learning-path></dd>'
+                '<dt>Concept completion</dt><dd data-learning-completed></dd>'
+                '<dt>Module completion</dt><dd data-learning-modules></dd>'
+                '<dt>Recommended lesson</dt><dd data-learning-next></dd>'
+                '<dt>Latest quiz result</dt><dd data-learning-quiz></dd></dl>'
+                '<h3>Recent work</h3><ul data-learning-recent></ul>'
+                '<h3>Concepts to review</h3><ul data-learning-review></ul></div>'
+                '<script type="application/json" data-learning-catalog>' + json_script(dashboard_data) + '</script>'
+                '</section>'
+            )
+            home = (intro + dashboard + '<section class="content-section ict-public ict-academy" data-ict-view="learn">'
                     + home_menu + academy_body + '</section>')
             write(dist / "academy/index.html",
-                  shell("ICT Futures Academy | Futures Intelligence OS", subtitle, home, "/academy/", assets))
+                  shell("ICT Futures Academy | Futures Intelligence OS", subtitle, home, "/academy/",
+                        assets + '<script type="module" src="/assets/academy-dashboard.mjs"></script>'))
 
     full = sum(p["type"] == "Full episode" for p in podcasts)
     clips = sum(p["type"] == "Clip" for p in podcasts)
