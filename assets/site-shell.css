@@ -888,3 +888,29 @@ body {font-size: var(--os-body-size)}
   outline:2px solid var(--os-focus);
   outline-offset:2px;
 }
+
+.os-nav-disclosure {
+  inline-size:100%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:var(--os-space-2);
+  border:0;
+  background:none;
+  color:var(--os-muted);
+  cursor:pointer;
+  text-align:start;
+}
+.os-nav-disclosure::after {
+  content:"";
+  inline-size:.4rem;
+  block-size:.4rem;
+  border:solid currentColor;
+  border-width:0 1px 1px 0;
+  transform:rotate(45deg);
+}
+.os-nav-disclosure[aria-expanded="true"]::after {transform:rotate(225deg)}
+.os-nav-disclosure:focus-visible {outline:2px solid var(--os-focus);outline-offset:-2px}
+.os-breadcrumbs {margin-block-end:var(--os-space-3);font-size:var(--os-meta-size);color:var(--os-muted)}
+.os-breadcrumbs ol {display:flex;flex-wrap:wrap;gap:var(--os-space-2);list-style:none;margin:0;padding:0}
+.os-breadcrumbs li + li {border-inline-start:1px solid var(--os-line-strong);padding-inline-start:var(--os-space-2)}
