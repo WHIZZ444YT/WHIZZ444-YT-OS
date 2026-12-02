@@ -938,3 +938,5 @@ body {font-size: var(--os-body-size)}
   #accountApp .workspace-top-actions {inline-size:100%}
   #accountApp .workspace-top-actions button {flex:1 1 8rem}
 }
+
+#accountApp .workspace-tabs {flex-wrap:wrap;overflow:visible;gap:var(--os-space-2)}

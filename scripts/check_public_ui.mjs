@@ -2052,7 +2052,9 @@ try {
   }
   await workspace.setViewportSize({ width: 320, height: 900 });
   assert.ok(await tradeTable.evaluate(node => node.scrollWidth > node.clientWidth));
-  assert.equal(await workspace.locator('.workspace-top-actions').evaluate(node => getComputedStyle(node).flexWrap), 'wrap');
+  const actions = workspace.locator('.workspace-top-actions');
+  assert.ok(await actions.evaluate(node => new Set([...node.children].map(child => child.offsetTop)).size > 1));
+  assert.ok(await workspace.locator('.workspace-tabs').evaluate(node => node.scrollWidth <= node.clientWidth));
   const del = tradeTable.getByRole('button', { name: 'Delete', exact: true }).first();
   await del.press('Enter');
   const dialog = workspace.getByRole('dialog', { name: 'Delete trade' });
