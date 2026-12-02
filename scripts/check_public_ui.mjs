@@ -1796,6 +1796,14 @@ try {
   }));
   await workspace.goto(site + '/account/');
   await workspace.getByRole('heading', { name: 'Sign in to your private workspace' }).waitFor();
+  const password = workspace.locator('#authPassword');
+  assert.ok(await password.isVisible());
+  await workspace.getByRole('button', { name: 'Reset password', exact: true }).focus();
+  await workspace.keyboard.press('Enter');
+  await workspace.getByRole('button', { name: 'Send reset email' }).waitFor();
+  await password.waitFor({ state: 'hidden' });
+  await workspace.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await password.waitFor({ state: 'visible' });
   for (const theme of ['dark', 'light']) {
     await workspace.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
     await workspace.reload();

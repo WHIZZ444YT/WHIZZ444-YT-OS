@@ -5,6 +5,7 @@ Uses only Python's standard library so the check works on a clean GitHub runner.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import sys
 from html.parser import HTMLParser
@@ -12,7 +13,10 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
-DIST = ROOT / "dist"
+argument_parser = argparse.ArgumentParser(description=__doc__)
+argument_parser.add_argument("--dist", type=Path, default=ROOT / "dist",
+                             help="generated artifact directory (default: dist)")
+DIST = argument_parser.parse_args().dist
 
 
 def web_origin(parsed):
