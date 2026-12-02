@@ -1,7 +1,7 @@
 import { isLearningUser, openLearningRecords } from './learning-records.mjs';
 
-const SESSION = 'finance-os-supabase-session-v1';
-const RESUME = '6a19e001-e0fe-43b1-8604-978bbf36b1dd';
+export const SESSION = 'finance-os-supabase-session-v1';
+export const RESUME = '6a19e001-e0fe-43b1-8604-978bbf36b1dd';
 const lessonId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function dashboardState(lessons, tracks, rows, pointer) {
@@ -21,7 +21,7 @@ export function dashboardState(lessons, tracks, rows, pointer) {
     track: tracks.find(item => item.sequence.includes(choice?.id)) };
 }
 
-function sessionToken() {
+export function sessionToken() {
   try {
     return JSON.parse(localStorage.getItem(SESSION) || sessionStorage.getItem(SESSION) || 'null')?.access_token || null;
   } catch { return null; }
@@ -39,7 +39,7 @@ function accountRequest(path, token, signal) {
   });
 }
 
-async function ownerFor(token, signal) {
+export async function ownerFor(token, signal) {
   if (!token) return 'guest';
   const user = await accountRequest('/auth/v1/user', token, signal);
   if (!isLearningUser(user.id)) throw new Error('Learning owner unavailable');
@@ -65,11 +65,15 @@ async function writeLocal(owner, token, kind, id, value) {
 
 function trackLesson(lesson) {
   const id = lesson.dataset.academyLesson;
-  if (!lessonId.test(id) || location.pathname !== lessonHref(id)) return;
+  const tutorial = id.startsWith('tutorial-') &&
+    location.pathname === '/ict-futures/academy/tutorials/' + id.slice('tutorial-'.length) + '.html';
+  if (!lessonId.test(id) || (!tutorial && location.pathname !== lessonHref(id))) return;
   const token = sessionToken();
   let writes = Promise.resolve();
-  const owner = ownerFor(token, AbortSignal.timeout(8000));
-  owner.then(name => writeLocal(name, token, 'resume', RESUME, { id })).catch(() => {});
+  if (!tutorial) {
+    const owner = ownerFor(token, AbortSignal.timeout(8000));
+    owner.then(name => writeLocal(name, token, 'resume', RESUME, { id })).catch(() => {});
+  }
   window.addEventListener('academy:progress-updated', event => {
     if (event.detail?.slug !== id || token || sessionToken() !== token) return;
     const record = event.detail.record;
@@ -80,7 +84,7 @@ function trackLesson(lesson) {
   });
 }
 
-async function readProgress(owner, token, signal, local) {
+export async function readProgress(owner, token, signal, local) {
   if (owner === 'guest') return (await local.list('progress')).map(row => row.value);
   const params = new URLSearchParams({
     select: 'lesson_slug,status,score,updated_at,completed_at,progress_data',

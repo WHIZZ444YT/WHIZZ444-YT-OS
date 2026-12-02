@@ -59,3 +59,69 @@ def featured_for(key, catalog, existing):
         {**featured[video], "explanation": explanation}
         for video, explanation in supplemental.items() if video not in by_id
     ]
+
+
+# The roadmap references existing tracks and Lab modules. The order of each
+# source sequence is editorial; learning evidence is keyed by content ID.
+ROADMAP = (
+    ("foundations", "ICT Foundations", "Beginner", (),
+     "Start with contract mechanics, liquidity and the reference points that anchor chart review.",
+     ("foundations-futures-mechanics",), (1,), (), (), (), 3),
+    ("structure-liquidity", "Market Structure and Liquidity", "Beginner to intermediate", ("foundations",),
+     "Distinguish swing structure, displacement, acceptance and liquidity sweeps.",
+     ("market-structure-dealing-ranges", "liquidity-draw-on-liquidity"), (2, 3), (), (),
+     ("structure-map", "liquidity-ledger", "sweep-vs-acceptance"), 4),
+    ("gaps-arrays", "Fair Value Gaps and PD Arrays", "Intermediate", ("structure-liquidity",),
+     "Map gaps and arrays in context and compare valid structures with failed examples.",
+     ("displacement-imbalances", "pd-arrays"), (4, 5), (), (),
+     ("imbalance-lab", "range-and-arrays"), 4),
+    ("sessions-bias", "Sessions, Kill Zones and Market Bias", "Intermediate", ("foundations",),
+     "Build a time-aware session plan and compare the prior session's levels with the current bias.",
+     ("time-sessions-narratives",), (6, 8), (), (12,), ("time-and-session",), 4),
+    ("entry-models", "Entry Models and Playbooks", "Intermediate to advanced", ("gaps-arrays", "sessions-bias"),
+     "Compare entry criteria, invalidation and no-trade cases before practicing an execution model.",
+     ("entry-models-execution",), (), tuple(f"P{i:02}" for i in range(1, 11)), (), (), 4),
+    ("chart-practice", "Chart Practice and Replay", "Intermediate to advanced", ("entry-models",),
+     "Annotate a chart, commit decisions in blind replay and review a bounded practice sample.",
+     ("replay-journaling-evaluation",), (), (), (11, 13, 14), ("entry-model-replay",), 4),
+    ("risk-psychology", "Risk Management and Trading Psychology", "Intermediate", ("foundations",),
+     "Practice sizing and review process adherence separately from trade outcomes.",
+     ("futures-contract-roll-risk",), (), (), (15, 16), (), 3),
+    ("advanced", "Advanced ICT Concepts", "Advanced", ("entry-models", "chart-practice"),
+     "Study timeframe alignment, SMT, projections and market maker models alongside source evidence.",
+     ("cross-market-futures-smt",), (7, 9, 10), (), (),
+     ("cross-market-smt", "supplemental-source-audit"), 4),
+)
+
+
+def validate_roadmap(paths, content):
+    """Reject unknown references and report the full offending prerequisite chain."""
+    by_id = {path["id"]: path for path in paths}
+    if len(by_id) != len(paths):
+        raise ValueError("Duplicate roadmap path IDs")
+    visiting, visited, chain = set(), set(), []
+
+    def visit(key):
+        if key in visiting:
+            raise ValueError("Roadmap prerequisite cycle: " + " -> ".join(chain[chain.index(key):] + [key]))
+        if key in visited:
+            return
+        visiting.add(key)
+        chain.append(key)
+        for prerequisite in by_id[key]["prerequisites"]:
+            if prerequisite not in by_id:
+                raise ValueError(f"Roadmap path {key}: missing prerequisite {prerequisite}")
+            visit(prerequisite)
+        chain.pop()
+        visiting.remove(key)
+        visited.add(key)
+
+    for path in paths:
+        key = path["id"]
+        ids = [item["id"] for item in path["items"]]
+        if not ids or len(ids) != len(set(ids)):
+            raise ValueError(f"Roadmap path {key}: empty or duplicate content references")
+        for item in ids:
+            if item not in content:
+                raise ValueError(f"Roadmap path {key}: missing content {item}")
+        visit(key)
