@@ -356,7 +356,7 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
 {f'<link rel="canonical" href="{canonical_url}">' if canonical_url else '<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="article"><meta property="og:title" content="{escape(title)} — ICT Futures Academy"><meta property="og:description" content="{escape(definition[:180])}">
 <link rel="stylesheet" href="/assets/site-shell.css"><link rel="stylesheet" href="/assets/academy-learning.css"><script defer src="/assets/site-shell.js"></script>
-<script defer src="/assets/runtime-config.js"></script><script defer src="/assets/academy-learning.js"></script>
+<script defer src="/assets/runtime-config.js"></script><script defer src="/assets/academy-learning.js"></script><script type="module" src="/assets/academy-dashboard.mjs"></script>
 <script type="application/json" id="academyQuizData">{_json_for_script(quiz_payload)}</script>
 <script>window.si = window.si || function () {{ (window.siq = window.siq || []).push(arguments); }};</script><script defer src="/_vercel/speed-insights/script.js"></script>
 </head><body>

@@ -432,6 +432,28 @@ try {
   await checkAcademyContrast();
   await checkProfessionalDesign();
   await checkIconography();
+  const learning = await fixturePage({ viewport: { width: 320, height: 900 } });
+  await learning.goto(site + '/academy/');
+  const start = learning.getByRole('link', { name: 'Start learning', exact: true });
+  await start.waitFor();
+  assert.ok(await learning.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const first = await start.getAttribute('href');
+  await start.press('Enter');
+  await learning.waitForURL(site + first);
+  await learning.waitForFunction(async () => {
+    const {openLearningRecords}=await import('/assets/learning-records.mjs');
+    const db=await openLearningRecords('guest');
+    try { return (await db.list('resume')).length > 0; } finally { db.close(); }
+  });
+  await learning.goBack();
+  const resume = learning.getByRole('link', { name: 'Resume lesson', exact: true });
+  await resume.waitFor();
+  assert.equal(await resume.getAttribute('href'), first);
+  await learning.setViewportSize({width:1440,height:900});
+  await learning.reload();
+  await resume.waitFor();
+  assert.equal(await resume.getAttribute('href'), first);
+  await learning.close();
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
   const child = '/academy/learn/c01/';
@@ -1653,7 +1675,7 @@ try {
   await page.goto(site + '/academy/');
   assert.ok(await page.locator('main a[href="/academy/learn/c17/"]').first().isVisible());
   assert.equal(await page.locator('main .academy-progress-summary, main .academy-tutorial-card').count(), 0);
-  assert.equal(await page.locator('main a[href^="/ict-futures/academy/"]').count(), 0);
+  assert.equal(await page.locator('.ict-academy a[href^="/ict-futures/academy/"]').count(), 0);
   for (const section of ['playbooks', 'practice', 'podcasts', 'mentors', 'videos']) {
     const path = '/academy/' + section + '/';
     const entry = page.getByRole('navigation', { name: 'ICT Academy sections' }).locator('a[href="' + path + '"]');
