@@ -4,6 +4,7 @@ import json
 import re
 from urllib.parse import parse_qs, urlsplit
 
+from build_ict_roadmap import ROADMAP_URL, build_roadmap
 from ict_editorial import TERMINAL_PLACEMENTS, featured_for, learning_paths
 from ict_official_sources import CHARTER_INDEX, CREATOR_PLACEMENTS, MENTOR_FOLLOWUPS, OFFICIAL_SERIES, comparable_popular, creator_sources
 from ict_gap_register import gap_register, verification
@@ -293,7 +294,7 @@ def playbook_page(item, catalog, crosswalk, *, legacy=True):
             f'{link("practice journal", url("practice", 16))}.</p></div>')
 
 
-def build_ict_lab(root, dist, shell, write, academy, json_script, source, crosswalk, markets, page_intro, *, academy_tracks):
+def build_ict_lab(root, dist, shell, write, academy, json_script, source, crosswalk, markets, page_intro, *, academy_tracks, academy_tutorials):
     validate_sources(source)
     for row in source["concepts"] + source["playbooks"]:
         videos = {placement["id"] for placement in row["sources"]}
@@ -351,7 +352,8 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
             category, keywords = search
             media_search_rows.append({"title": title, "path": academy_path,
                                       "category": category, "keywords": keywords})
-        sections = [("/academy/" + key + "/", label) for key, label in VIEWS.items()]
+        sections = [(ROADMAP_URL, "Learning roadmap")] if path == url("learn") else []
+        sections.extend(("/academy/" + key + "/", label) for key, label in VIEWS.items())
         sections.append((ACADEMY_VIDEOS, "Video library"))
         links = []
         for href, label in sections:
@@ -728,4 +730,14 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
           f'<p>The video library is now in ICT Academy. <a href="{target}">Open the video library</a>.</p>'
           f'<script>location.replace({json_script(ACADEMY_VIDEOS)} + location.search + location.hash);</script>'
           '</body></html>')
+    roadmap_title = "ICT learning roadmap"
+    description = "Explore eight self-paced paths through ICT concepts, tutorials and chart practice."
+    roadmap = build_roadmap(dist, source, academy, academy_tracks, academy_tutorials, link, json_script)
+    write(dist / "academy/roadmap/index.html",
+          shell(roadmap_title, description, page_intro("ICT Academy", roadmap_title, description) + roadmap,
+                ROADMAP_URL, '<link rel="stylesheet" href="/assets/academy-roadmap.css">'
+                '<script type="module" src="/assets/academy-roadmap.mjs"></script>'))
+    canonical_routes.append(ROADMAP_URL)
+    media_search_rows.append(dict(title=roadmap_title, path=ROADMAP_URL, category="Academy",
+                                  keywords="curriculum prerequisites learning paths study plan"))
     return canonical_routes, media_search_rows
