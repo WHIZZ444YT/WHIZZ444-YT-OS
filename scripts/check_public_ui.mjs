@@ -464,7 +464,9 @@ try {
   await roadmap.waitForURL(site + '/academy/roadmap/#chart-practice');
   const sequence = roadmap.locator('#chart-practice');
   assert.ok(await sequence.locator('ol > li').count() >= 4);
-  assert.equal(await sequence.locator('[data-roadmap-current]').getAttribute('href'),
+  const currentLesson = sequence.getByRole('link', { name: 'Open current lesson', exact: true });
+  await currentLesson.waitFor();
+  assert.equal(await currentLesson.getAttribute('href'),
     '/ict-futures/academy/tutorials/entry-model-replay.html');
   assert.ok(await roadmap.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const goals = roadmap.locator('[data-roadmap-goals]');

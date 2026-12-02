@@ -43,7 +43,7 @@ function mount(root) {
     goalStatus.textContent = '';
     status.textContent = message;
     for (const { action, position, items } of paths) {
-      action.href = items[0].anchor.href;
+      action.href = items[0].anchor.getAttribute('href');
       action.textContent = 'Open first lesson';
       position.textContent = message;
       for (const item of items.filter(row => row.progress)) item.evidence.textContent = 'Progress unavailable';
@@ -70,7 +70,7 @@ function mount(root) {
       for (const { action, position, items } of paths) {
         const result = pathPosition(items, progress, pointer?.tombstone ? null : pointer?.value?.id);
         for (const item of items.filter(row => row.progress)) item.evidence.textContent = result.states.get(item.id);
-        action.href = (result.current || items[0]).anchor.href;
+        action.href = (result.current || items[0]).anchor.getAttribute('href');
         action.textContent = result.current ? 'Open current lesson' : 'Review this path';
         position.textContent = result.completed + ' of ' + result.required + ' required items complete.';
       }
