@@ -432,6 +432,27 @@ try {
   await checkAcademyContrast();
   await checkProfessionalDesign();
   await checkIconography();
+  const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
+  await navPage.goto(site + '/academy/');
+  const child = '/academy/learn/c01/';
+  await navPage.locator('main a[href="' + child + '"]').first().press('Enter');
+  await navPage.waitForURL(site + child);
+  await navPage.reload();
+  const opener = navPage.locator('#sidebarToggle');
+  await opener.press('Enter');
+  const learn = navPage.locator('#appSidebar').getByRole('button', { name: 'LEARN', exact: true });
+  assert.equal(await learn.getAttribute('aria-expanded'), 'true');
+  assert.equal(await navPage.locator('#appSidebar a[href="/academy/"]').getAttribute('aria-current'), 'location');
+  await learn.press('Enter');
+  assert.equal(await learn.getAttribute('aria-expanded'), 'false');
+  await navPage.keyboard.press('Escape');
+  assert.equal(await opener.evaluate(node => node === document.activeElement), true);
+  await navPage.goBack();
+  await navPage.waitForURL(site + '/academy/');
+  await opener.press('Enter');
+  assert.equal(await learn.getAttribute('aria-expanded'), 'true');
+  await navPage.keyboard.press('Escape');
+  await navPage.close();
   await captureDesignFamilies();
   const overview = await fixturePage();
   await overview.route('**/assets/runtime-config.js', route => route.fulfill({

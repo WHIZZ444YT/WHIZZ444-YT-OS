@@ -172,7 +172,7 @@ def nav_markup(current='/'):
                         f'<span class="os-nav-label">{label_text}</span></a></li>'
                     )
                 items.append('<ul class="os-nav-children">' + ''.join(child_links) + '</ul>')
-        groups.append(f'<div class="os-nav-group"><span class="os-nav-group-label">{group}</span>{"".join(items)}</div>')
+        groups.append(f'<div class="os-nav-group"><span class="os-nav-group-label">{group}</span><div class="os-nav-group-links">{"".join(items)}</div></div>')
     return (
         '<aside class="os-sidebar" id="appSidebar" aria-label="Primary navigation">'
         f'<button class="os-drawer-close secondary-button" type="button">{ui_icon("x")} Close navigation</button>'
@@ -262,6 +262,11 @@ def shell(title, description, body, page_path='/', extra_head='', right_panel=''
     speed_insights = '<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script><script defer src="/_vercel/speed-insights/script.js"></script>'
     area = escape(current_area(page_path))
     right_class = ' has-context-panel' if right_panel else ''
+    breadcrumbs = ''
+    if page_path.startswith('/academy/'):
+        academy = '<span aria-current="page">Academy</span>' if page_path == '/academy/' else '<a href="/academy/">Academy</a>'
+        detail = '' if page_path == '/academy/' else f'<li><span aria-current="page">{escape(title.split(" | ", 1)[0])}</span></li>'
+        breadcrumbs = f'<nav class="os-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Overview</a></li><li>{academy}</li>{detail}</ol></nav>'
     account_class = ' os-account' if page_path == '/account/' else ''
     content = f'<div class="os-content-grid{right_class}"><div class="os-page-body">{body}</div>{right_panel}</div>'
     return f'''<!doctype html>
@@ -275,7 +280,7 @@ def shell(title, description, body, page_path='/', extra_head='', right_panel=''
 <div class="os-main-column"><header class="os-topbar">
 <div class="os-topbar-start"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">{ui_icon("menu")}</button><div class="os-topbar-heading"><span>FUTURES INTELLIGENCE OS</span><b>{area}</b></div></div>
 <div class="os-topbar-actions"><a class="os-global-search" href="/search/">Search</a><span class="os-mode-chip"><i></i> RESEARCH ONLY</span><button class="os-theme-toggle" id="osThemeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch theme">{ui_icon("sun")}</button><a class="os-workspace-link" href="/account/">Private workspace <span aria-hidden="true">↗</span></a></div>
-</header><main id="content" tabindex="-1" class="os-content">{content}</main>
+</header><main id="content" tabindex="-1" class="os-content">{breadcrumbs}{content}</main>
 <footer class="os-footer"><div><b>Futures Intelligence OS</b><span>Exchange-listed futures research · ICT Futures education</span></div><div class="os-footer-links"><a href="/data-health/">Data Health &amp; Sources</a><a href="/status/">Platform status</a><a href="/docs/">Documentation</a><a href="/charts/">Futures Charts</a></div><small>Public-source frequency, freshness, contract verification and licensing boundaries apply. No broker execution is connected.</small></footer>
 </div></div><script src="/assets/site-shell.js" defer></script></body></html>'''
 

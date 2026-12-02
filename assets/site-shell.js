@@ -51,8 +51,52 @@
   let collapsed = false, drawerOpen = false;
   try { collapsed = localStorage.getItem(COLLAPSED_KEY) === '1'; } catch (_) {}
 
+  const GROUPS_KEY = 'fios.app-sidebar.groups.v1';
+  let closedGroups = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(GROUPS_KEY));
+    if (Array.isArray(saved)) closedGroups = new Set(saved);
+  } catch (_) {}
+
+  const groups = [...sidebar.querySelectorAll('.os-nav-group')].flatMap(group => {
+    const label = group.querySelector('.os-nav-group-label');
+    const links = group.querySelector('.os-nav-group-links');
+    if (!label || !links) return [];
+    const name = label.textContent.trim();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = label.className + ' os-nav-disclosure';
+    button.textContent = name;
+    label.replaceWith(button);
+    button.addEventListener('click', () => {
+      if (closedGroups.has(name)) closedGroups.delete(name);
+      else closedGroups.add(name);
+      try { localStorage.setItem(GROUPS_KEY, JSON.stringify([...closedGroups])); } catch (_) {}
+      renderGroups();
+    });
+    return [{ group, links, name, button }];
+  });
+
+  function renderGroups(revealCurrent = false) {
+    for (const { group, links, name, button } of groups) {
+      if (revealCurrent && group.querySelector('[aria-current]')) closedGroups.delete(name);
+      const expanded = (!mobileQuery.matches && collapsed) || !closedGroups.has(name);
+      button.setAttribute('aria-expanded', String(expanded));
+      links.hidden = !expanded;
+    }
+  }
+
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      drawerOpen = false;
+      renderNav();
+      renderGroups(true);
+    }
+  });
+
   function renderNav() {
     const mobile = mobileQuery.matches;
+    renderGroups();
     shell.classList.toggle('sidebar-collapsed', !mobile && collapsed);
     shell.classList.toggle('drawer-open', mobile && drawerOpen);
     const expanded = mobile ? drawerOpen : !collapsed;
@@ -112,8 +156,9 @@
     if (event.key === 'Escape' && drawerOpen) { event.preventDefault(); closeDrawer(); return; }
     if (event.key === 'Tab' && drawerOpen && mobileQuery.matches) {
       const items = [...sidebar.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')];
-      if (!items.length) return;
-      const first = items[0], last = items[items.length - 1];
+      const visible = items.filter(item => item.getClientRects().length);
+      if (!visible.length) return;
+      const first = visible[0], last = visible[visible.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
@@ -126,5 +171,6 @@
     if ((mobileQuery.matches && focusWasInDrawer) || focusWasOnClose) toggle.focus();
   });
   renderNav();
+  renderGroups(true);
   shell.classList.add('nav-enhanced');
 })();
