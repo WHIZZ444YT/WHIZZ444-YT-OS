@@ -1,4 +1,5 @@
 from __future__ import annotations
+from academy_lesson_workspace import lesson_drafts, lesson_outline
 
 import json
 import re
@@ -356,20 +357,23 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
 {f'<link rel="canonical" href="{canonical_url}">' if canonical_url else '<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="article"><meta property="og:title" content="{escape(title)} — ICT Futures Academy"><meta property="og:description" content="{escape(definition[:180])}">
 <link rel="stylesheet" href="/assets/site-shell.css"><link rel="stylesheet" href="/assets/academy-learning.css"><script defer src="/assets/site-shell.js"></script>
-<script defer src="/assets/runtime-config.js"></script><script defer src="/assets/academy-learning.js"></script><script type="module" src="/assets/academy-dashboard.mjs"></script>
+<script defer src="/assets/runtime-config.js"></script><script defer src="/assets/academy-learning.js"></script><script type="module" src="/assets/academy-lesson-workspace.mjs"></script>
 <script type="application/json" id="academyQuizData">{_json_for_script(quiz_payload)}</script>
 <script>window.si = window.si || function () {{ (window.siq = window.siq || []).push(arguments); }};</script><script defer src="/_vercel/speed-insights/script.js"></script>
 </head><body>
-<a class="skip" href="#content">Skip to content</a><header class="academy-top"><a href="/academy/">← All ICT lessons</a><span>FINANCE INTELLIGENCE OS · ICT FUTURES ACADEMY</span><a href="/academy/videos/">Video library ↗</a></header>
-<main id="content" tabindex="-1" class="academy-page" data-academy-lesson="{escape(concept.get('id',''), quote=True)}" data-content-version="{int(content_version)}">
+<a class="skip" href="#content">Skip to content</a><header class="academy-top academy-workspace-top"><a class="academy-brand" href="/">Finance Intelligence OS</a>
+<nav aria-label="Workspace links"><a href="/search/">Search</a><a href="/academy/videos/">Video library ↗</a><a href="/account/">Account</a></nav></header>
+<main id="content" tabindex="-1" class="academy-page academy-workspace" data-academy-lesson="{escape(concept.get('id',''), quote=True)}" data-content-version="{int(content_version)}">
+<nav class="academy-crumbs" aria-label="Breadcrumb"><a href="/academy/">Academy</a> <span aria-hidden="true">/</span>
+<a href="/academy/learn/">Learn ICT</a> <span aria-hidden="true">/</span> <span aria-current="page">{escape(title)}</span></nav>
 <header class="lesson-hero"><div><div class="lesson-tags"><span>{escape(str(track.get('name') or concept.get('category') or 'ICT'))}</span><span>{escape(str(concept.get('level') or 'Study'))}</span><span>{escape(str(learning.get('durationMinutes',20)))} min read</span><span>{escape(str(content_version))} · content version</span></div>
 <p class="eyebrow">LESSON {escape(str(concept.get('id') or '').upper())} · {escape(str(acronym))}</p><h1>{escape(title)}</h1><p class="lead">{escape(definition)}</p>
 <div class="lesson-aliases"><span class="eyebrow">CANONICAL NAME / ALIASES</span><p>{aliases_display}</p></div>
-<div class="lesson-hero-links"><a href="/academy/">Open Academy curriculum →</a>{official_portal}</div></div>
+<div class="lesson-hero-links"><a class="primary-button" href="#lesson-objectives">Start studying</a><a href="/academy/">Open Academy curriculum →</a>{official_portal}</div></div>
 <aside class="evidence-card"><span class="eyebrow">SOURCE / EVIDENCE LABEL</span><strong>{escape(str(evidence))}</strong><p>{escape(str(source_caution))}</p>
 <div class="evidence-card-foot"><span class="eyebrow">TRACK</span><b>{escape(str(track.get('name') or curriculum.get('trackId') or 'Not assigned'))}</b></div></aside></header>
-<nav class="academy-lesson-outline" aria-label="Lesson contents"><a href="#study-section-1">Objective</a>
-<a href="#study-section-4">Rule</a><a href="#study-section-5">Examples</a><a href="#study-section-17">Practice next</a><a href="#study-section-16">Sources</a></nav>
+<section class="lesson-section" id="lesson-objectives" tabindex="-1"><h2>Learning objectives</h2>{objectives}</section>
+<div class="lesson-workspace-grid">{lesson_outline()}<div class="lesson-workspace-detail">
 {_progress_markup(concept.get('id',''), 'Lesson progress', content_version)}
 {lab_paths}
 {_section(1,'CONCEPT IDENTITY','Definition and purpose','<p class="lesson-body-copy">'+escape(definition)+'</p><div class="lesson-purpose"><b>What question does this answer?</b><p>'+escape(str(use_case))+'</p><div class="lesson-pill-row">'+purpose_html+'</div></div>')}
@@ -391,6 +395,7 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
 {_section(17,'PRACTICE TASK','Chart replay and written deliverable','<h3>'+escape(str(practice.get("title") or "Chart-replay assignment"))+'</h3><p class="exercise-task">'+escape(str(practice.get("task") or "Create a dated chart study using a predeclared rule."))+'</p><div class="exercise-checks">'+checks_html+'</div><div class="deliverable"><b>Save / submit</b><p>'+escape(str(practice.get("deliverable") or "Save annotated screenshots and a written rule sheet."))+'</p></div><h3>Review criteria</h3>'+review_html)}
 {_section(18,'SELF-REVIEW AND KNOWLEDGE CHECK','Check understanding and rule discipline','<div class="self-review">'+_items(practice.get("reviewCriteria"))+'</div><div class="quiz-stack">'+("".join(quiz_sections) or '<p class="small-note">No quiz questions supplied.</p>')+'</div><button class="complete-lesson" type="button" data-mark-complete disabled>Complete lesson after exercise + all correct answers</button><p class="small-note" data-progress-message role="status">Complete the practice checklist and answer all questions correctly to complete this current content version. Earlier progress is retained as history.</p>')}
 {_section(19,'SOURCE NOTES AND EDITORIAL REVIEW','Provenance, version and maintenance','<p><b>Source note:</b> '+escape(str(concept.get("sourceNote") or source_caution))+'</p><p><b>Editor:</b> Curriculum editorial synthesis · <b>Content version:</b> '+escape(str(content_version))+' · <b>Last reviewed:</b> '+escape(str(source_date))+'</p><p><b>Editorial status:</b> '+escape(str(curriculum.get("editorialStatus") or "Needs review"))+'</p><p class="small-note">The PDF is a secondary synthesis and its own research notes disclose limits in source review. Do not treat its historical session, tick-value, expiry or event-calendar snapshots as current without checking primary exchange/regulator sources.</p>')}
+{lesson_drafts()}</div></div>
 <footer class="academy-disclaimer">Educational material only. This lesson is not investment advice, a signal or a recommendation. Futures are leveraged and can cause substantial losses. Independently verify the exchange's current contract terms, trading hours, expiry, margin and data permissions.</footer>
 </main></body></html>'''
 

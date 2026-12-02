@@ -482,6 +482,42 @@ try {
   await roadmap.goBack();
   assert.equal(new URL(roadmap.url()).pathname, '/academy/roadmap/');
   await roadmap.close();
+  const lessonUrl = site + '/ict-futures/academy/listed-futures-market-basics.html';
+  const lessonWorkspace = await fixturePage({ viewport: { width: 320, height: 900 } });
+  await lessonWorkspace.goto(lessonUrl + '#study-section-16');
+  const outline = lessonWorkspace.getByRole('navigation', { name: 'Lesson contents' });
+  const references = outline.getByRole('link', { name: 'Video and references' });
+  const draftsLink = outline.getByRole('link', { name: 'Notes and drafts' });
+  await references.waitFor();
+  await lessonWorkspace.waitForFunction(() =>
+    document.querySelector('[data-lesson-outline] [aria-current="location"]')?.hash === '#study-section-16');
+  await draftsLink.press('Enter');
+  await lessonWorkspace.waitForURL(lessonUrl + '#lesson-drafts');
+  const notes = lessonWorkspace.getByLabel('Personal notes', { exact: true });
+  await notes.fill('Disposable chart study notes <example>');
+  await lessonWorkspace.getByLabel('Assignment draft', { exact: true }).fill('Identify a contract specification.');
+  await references.press('Enter');
+  await lessonWorkspace.waitForFunction(() =>
+    document.querySelector('[data-draft-status]').textContent === 'Saved on this device.');
+  await lessonWorkspace.setViewportSize({ width: 1440, height: 900 });
+  await lessonWorkspace.reload();
+  assert.equal(new URL(lessonWorkspace.url()).hash, '#study-section-16');
+  await lessonWorkspace.waitForFunction(() =>
+    document.querySelector('[data-lesson-outline] [aria-current="location"]')?.hash === '#study-section-16');
+  await lessonWorkspace.goBack();
+  await lessonWorkspace.waitForURL(lessonUrl + '#lesson-drafts');
+  await notes.waitFor();
+  assert.equal(await notes.inputValue(), 'Disposable chart study notes <example>');
+  assert.equal(await lessonWorkspace.getByLabel('Assignment draft', { exact: true }).inputValue(), 'Identify a contract specification.');
+  await lessonWorkspace.setViewportSize({ width: 320, height: 900 });
+  assert.ok(await lessonWorkspace.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await lessonWorkspace.close();
+  const staticLesson = await fixturePage({ javaScriptEnabled: false });
+  await staticLesson.goto(lessonUrl + '#study-section-16');
+  await staticLesson.getByRole('heading', { name: 'Learning objectives', exact: true }).waitFor();
+  assert.ok(await staticLesson.locator('#lesson-objectives li').count());
+  assert.ok(await staticLesson.locator('#study-section-16 a[href^="https://"]').count());
+  await staticLesson.close();
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
   const child = '/academy/learn/c01/';

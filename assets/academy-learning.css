@@ -106,6 +106,44 @@
 .academy-page .lesson-body-copy, .academy-page .exercise-task {max-width:74ch}
 
 
+.academy-workspace-top {position:sticky;top:0;z-index:15;gap:8px 16px}
+.academy-workspace-top nav,.academy-crumbs,.academy-workspace .lesson-hero-links {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;
+}
+.academy-workspace-top a,.academy-crumbs a {padding-block:4px}
+.academy-crumbs {padding-block:4px 12px;font-size:1rem}
+.academy-workspace {max-width:1320px}
+.academy-workspace .lesson-hero-links .primary-button {color:var(--os-primary-ink);margin:0}
+.lesson-workspace-detail {min-inline-size:0}
+.academy-workspace .academy-lesson-outline {
+  display:block;align-self:start;min-inline-size:0;background:var(--os-section-surface);
+  padding:16px;border:1px solid var(--os-line);border-radius:var(--os-radius-lg);
+}
+.academy-lesson-outline h2 {font-size:1rem;margin:0 0 8px}
+.academy-lesson-outline ul {list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.academy-lesson-outline li {margin:0}
+.academy-lesson-outline a {display:block;overflow-wrap:anywhere}
+.academy-lesson-outline a[aria-current="location"] {font-weight:800;text-decoration-thickness:2px}
+.academy-workspace .lesson-section[id] {scroll-margin-block-start:94px}
+.academy-workspace .lesson-section:target {outline:2px solid var(--os-focus);outline-offset:-2px}
+.academy-workspace :is(.quiz-option,.exercise-check,.lesson-drafts label) {font-size:1rem}
+.academy-workspace textarea {
+  display:block;width:100%;margin:4px 0 12px;resize:vertical;padding:8px;
+  font:inherit;color:var(--os-text);background:var(--os-bg);border:1px solid var(--os-line-strong);
+  border-radius:8px;
+}
+.academy-workspace textarea:focus-visible {outline:2px solid var(--os-focus);outline-offset:2px}
+.academy-workspace pre {white-space:pre-wrap;overflow-wrap:anywhere}
+
+@media(min-width:960px){
+  .lesson-workspace-grid {display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,4fr);gap:16px}
+  .academy-workspace .academy-lesson-outline {position:sticky;top:62px;max-height:calc(100vh - 80px);overflow:auto}
+}
+@media(max-width:959px){
+  .academy-lesson-outline ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
 /* Standalone study components use the same semantic roles as the Desk. */
 .academy-top{border-bottom:1px solid var(--os-line);font-size:var(--os-label-size);flex-wrap:wrap}
 .academy-page .lesson-hero {

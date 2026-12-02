@@ -208,7 +208,10 @@ def creator_references(key, catalog):
 
 def concept_page(item, module, catalog, names, crosswalk, *, legacy=True):
     key = item["id"]
-    links = crosswalk.academy_links(item["academy"]) if legacy else []
+    links = crosswalk.academy_links(item["academy"])
+    workspace = ('<aside aria-label="Full lesson workspaces"><h2>Related Academy lessons</h2>'
+                 '<p>Open the full lesson for learning objectives, knowledge checks and your notes.</p>'
+                 + items(links) + '</aside>') if links and not legacy else ""
     adjacent = [lesson_link(other, f"{other} · {names[other]}") for other in module["concepts"] if other != key][:3]
     if key == "C17":
         adjacent = [lesson_link("C16", "C16 · Fair value gap"), lesson_link("C09", "C09 · Displacement"),
@@ -253,7 +256,7 @@ def concept_page(item, module, catalog, names, crosswalk, *, legacy=True):
             f'<p>{link("Practice next", url("practice", MODULES[module["id"]][2]))}</p>'
             f'<h2 id="lesson-sources">Watch</h2>{resource_list(featured_for(key, catalog, item["sources"]), catalog, 3, notes.get(key))}'
             f'{crosswalk.media(key, item["sources"]) if legacy else ""}{featured_index_link(key)}{creator_references(key, catalog)}'
-            f'<h2>Continue learning</h2>{items([*adjacent, *links])}</div>')
+            f'<h2>Continue learning</h2>{items([*adjacent, *(links if legacy else [])])}{workspace}</div>')
 
 
 def playbook_page(item, catalog, crosswalk, *, legacy=True):
