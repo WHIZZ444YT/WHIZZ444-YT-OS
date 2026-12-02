@@ -1,21 +1,7 @@
 (() => {
-  const shell = document.querySelector('[data-os-shell]');
-  if (!shell) return;
-  const sidebar = document.getElementById('appSidebar');
-  const toggle = document.getElementById('sidebarToggle');
-  const scrim = document.getElementById('sidebarScrim');
-  if (!sidebar || !toggle) return;
-
-  const background = shell.querySelector('.os-main-column');
-  const skip = document.querySelector('.skip');
-  const closeButton = sidebar.querySelector('.os-drawer-close');
-
-  const COLLAPSED_KEY = 'fios.app-sidebar.collapsed.v1';
   const THEME_KEY = 'fios.theme.preference.v1';
-  const mobileQuery = window.matchMedia('(max-width: 850px)');
-  let collapsed = false, drawerOpen = false, theme = 'dark';
+  let theme = 'dark';
   try {
-    collapsed = localStorage.getItem(COLLAPSED_KEY) === '1';
     const savedTheme = localStorage.getItem(THEME_KEY) ?? localStorage.getItem('ictfos.theme');
     if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
   } catch (_) {}
@@ -39,6 +25,24 @@
     try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
     renderTheme();
   });
+
+  renderTheme();
+
+  const shell = document.querySelector('[data-os-shell]');
+  if (!shell) return;
+  const sidebar = document.getElementById('appSidebar');
+  const toggle = document.getElementById('sidebarToggle');
+  const scrim = document.getElementById('sidebarScrim');
+  if (!sidebar || !toggle) return;
+
+  const background = shell.querySelector('.os-main-column');
+  const skip = document.querySelector('.skip');
+  const closeButton = sidebar.querySelector('.os-drawer-close');
+
+  const COLLAPSED_KEY = 'fios.app-sidebar.collapsed.v1';
+  const mobileQuery = window.matchMedia('(max-width: 850px)');
+  let collapsed = false, drawerOpen = false;
+  try { collapsed = localStorage.getItem(COLLAPSED_KEY) === '1'; } catch (_) {}
 
   function renderNav() {
     const mobile = mobileQuery.matches;
@@ -114,7 +118,6 @@
     renderNav();
     if ((mobileQuery.matches && focusWasInDrawer) || focusWasOnClose) toggle.focus();
   });
-  renderTheme();
   renderNav();
   shell.classList.add('nav-enhanced');
 })();

@@ -101,6 +101,21 @@ async function checkAcademyContrast() {
     return Math.min(...results.map(sample => sample.ratio));
   }
 
+  async function setTheme(page, light) {
+    const theme = light ? 'light' : 'dark';
+    await page.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    // Wait for paint of the themed surface as well as the class set by the script.
+    await page.waitForFunction(({ theme, light }) => {
+      const card = document.querySelector('.lesson-section, .tutorial-grid .module-card');
+      const heading = card?.querySelector('h2, h3');
+      const surface = light ? 'rgb(255, 255, 255)' : 'rgb(17, 30, 44)';
+      const ink = light ? 'rgb(18, 37, 57)' : 'rgb(236, 243, 250)';
+      return document.body.classList.contains('os-' + theme) && heading &&
+        getComputedStyle(card).backgroundColor === surface && getComputedStyle(heading).color === ink;
+    }, { theme, light });
+  }
+
   const page = await fixturePage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   let minimum = Infinity;
   for (const path of candidates) {
@@ -110,7 +125,7 @@ async function checkAcademyContrast() {
     else if (path.includes('/tutorials/')) observed.workbooks += 1;
     else observed.lessons += 1;
     for (const light of [false, true]) {
-      await page.locator('body').evaluate((body, enabled) => body.classList.toggle('os-light', enabled), light);
+      await setTheme(page, light);
       minimum = Math.min(minimum, await measure(page, path + (light ? ' light' : ' dark')));
     }
   }
@@ -122,7 +137,7 @@ async function checkAcademyContrast() {
       const links = page.locator(path === pathIndex ? '.tutorial-grid .module-card' : '.lesson-section a');
       const link = links.first();
       for (const light of [false, true]) {
-        await page.locator('body').evaluate((body, enabled) => body.classList.toggle('os-light', enabled), light);
+        await setTheme(page, light);
         const label = path + ' at ' + width + (light ? ' light' : ' dark');
         await link.hover();
         minimum = Math.min(minimum, await measure(page, label + ' hover'));
@@ -263,17 +278,105 @@ function sampleTextContrast(elements) {
       const alpha = color[3] ?? 1;
       return base.map((value, index) => color[index] * alpha + value * (1 - alpha));
     }, [255, 255, 255]);
-    const foreground = luminance(channels(getComputedStyle(element).color));
+    const style = getComputedStyle(element);
+    const foreground = luminance(channels(style.color));
     const surface = luminance(background);
+    const size = parseFloat(style.fontSize);
+    const large = size >= 24 || (size >= 18.6667 && Number(style.fontWeight) >= 700);
     return {
-      tag: element.tagName, label: element.textContent.trim().slice(0, 100),
+      tag: element.tagName, label: element.textContent.trim().slice(0, 100), large,
       ratio: (Math.max(foreground, surface) + 0.05) / (Math.min(foreground, surface) + 0.05),
     };
   });
 }
+async function checkProfessionalDesign() {
+  const page = await fixturePage({ reducedMotion: 'reduce' });
+  await page.route('**/assets/runtime-config.js', route => route.fulfill({
+    contentType: 'application/javascript', body: 'window.FINANCE_OS_CONFIG={apiBase:location.origin};',
+  }));
+  let cot;
+  let held;
+  const report = { status: 'fresh', normalizedRows: [{ marketName: 'S&P 500', positionDate: '2026-11-27' }] };
+  await page.route('**/api/v1/cot?**', async route => {
+    if (cot === 'hold') await held;
+    if (cot === 'error') return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: cot === 'empty' ? { ...report, normalizedRows: [] } : report });
+  });
+  await page.route('**/api/v1/news', route => route.fulfill({ status: 503, json: {} }));
+
+  async function measure(selector) {
+    const samples = await page.locator(selector).evaluateAll(sampleTextContrast);
+    assert.ok(samples.length > 0, selector);
+    for (const sample of samples) {
+      const minimum = sample.large ? 3 : 4.5;
+      assert.ok(sample.ratio >= minimum, `${selector} ${sample.label}: ${sample.ratio.toFixed(2)} < ${minimum}`);
+    }
+  }
+
+  const lesson = '/ict-futures/academy/market-structure.html';
+  for (const theme of ['dark', 'light']) {
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(site + '/academy/');
+      await page.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
+      await page.reload();
+      await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+      if (width !== 768) {
+        await measure('main h1, main .ict-tabs a, main form button');
+        await page.goto(site + lesson);
+        await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+        await measure('.lesson-hero h1, .lesson-hero .lead, .lesson-body-copy, .section-head h2, .progress-status, .progress-foot span, .quiz-option span');
+        const firstQuiz = page.locator('.academy-quiz').first();
+        await firstQuiz.locator('[data-check-answer]').press('Enter');
+        await firstQuiz.locator('[data-quiz-feedback]').filter({ hasText: 'Select one answer first' }).waitFor();
+        await measure('.quiz-feedback.bad');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const backToAcademy = page.getByRole('link', { name: /Open Academy curriculum/ });
+        await page.keyboard.press('Tab');
+        await backToAcademy.focus();
+        assert.ok(await backToAcademy.evaluate(element => element.matches(':focus-visible')));
+        await page.keyboard.press('Enter');
+        await page.waitForURL(site + '/academy/');
+        await page.goBack();
+        await page.waitForURL(site + lesson);
+        await page.reload();
+        await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
+      }
+
+      let release;
+      cot = 'hold';
+      held = new Promise(resolve => { release = resolve; });
+      await page.goto(site + '/futures-intelligence/');
+      try {
+        await page.getByRole('status').filter({ hasText: /^LOADING$/ }).waitFor();
+        await measure('#fiCotStatus, #fiCotRows td');
+      } finally {
+        cot = 'populated';
+        release();
+      }
+      await page.locator('#fiCotRows').getByText('S&P 500', { exact: true }).waitFor();
+      await measure('.fi-title-row h1, .fi-subtitle, .fi-btn.primary, .fi-tier.t3, .fi-table th, #fiCotRows td');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      cot = 'empty';
+      const reports = page.locator('[data-cot]');
+      await reports.nth(1).press('Enter');
+      await page.locator('#fiCotRows').getByText(/No normalized/).waitFor();
+      await measure('#fiCotRows td');
+      cot = 'error';
+      await page.locator('[data-cot]').first().press('Enter');
+      await page.locator('#fiCotStatus').filter({ hasText: /^UNAVAILABLE$/ }).waitFor();
+      await page.locator('#fiNewsList').getByText(/News snapshot unavailable/).waitFor();
+      await measure('#fiCotStatus, #fiCotRows td, #fiNewsList .fi-error, #fiNewsList .fi-error a');
+    }
+  }
+  console.log('Professional design: Desk and Academy contrast, theme persistence, labeled states and navigation passed.');
+  await page.close();
+}
+
 try {
   await checkPrimaryNavigation();
   await checkAcademyContrast();
+  await checkProfessionalDesign();
   await captureDesignFamilies();
   const overview = await fixturePage();
   await overview.route('**/assets/runtime-config.js', route => route.fulfill({

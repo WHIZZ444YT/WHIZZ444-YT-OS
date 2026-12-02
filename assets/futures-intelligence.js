@@ -42,7 +42,7 @@
   const asOf = $("fiCotAsOf");
   rowsBody.innerHTML = '<tr><td colspan="7">Loading CFTC report…</td></tr>';
   status.textContent = "LOADING";
-  status.className = "fi-status-pill";
+  status.className = "fi-status-pill pending";
   asOf.textContent = "Report date —";
   try {
    const market = state.markets.find(item => item.id === state.selected);
@@ -52,6 +52,7 @@
    $("fiCotProvider").textContent = data.provider || "CFTC";
    asOf.textContent = "Latest report date " + (data.position_date || data.dataAsOf || "not supplied");
    status.textContent = (data.status || "unknown").toUpperCase();
+   status.classList.remove("pending");
    status.classList.toggle("fresh", data.status === "fresh");
    status.classList.toggle("stale", data.status === "stale");
    const rows = Array.isArray(data.normalizedRows) ? data.normalizedRows.slice(0, 30) : [];
@@ -67,6 +68,7 @@
   } catch {
    if (request !== latestCotRequest) return;
    status.textContent = "UNAVAILABLE";
+   status.className = "fi-status-pill unavailable";
    rowsBody.innerHTML = '<tr><td colspan="7">CFTC public data temporarily unavailable. Check the official source below.</td></tr>';
    setProvider("cot", "unavailable");
   }

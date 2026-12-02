@@ -6,7 +6,7 @@
   --os-section-surface: #111e2c;
   --os-control-surface: #183243;
   --os-cta-surface: #90d7c0;
-  --os-ink: #ecf3fa;
+  --os-ink: var(--os-text);
   --os-muted: #a9b9ca;
   --os-line: #2a3b4e;
   --os-blue: #9acbff;
@@ -33,6 +33,14 @@
   --os-space-4: 16px;
   --os-space-5: 20px;
   --os-space-6: 24px;
+  --os-space-7: 32px;
+  --os-space-8: 40px;
+  --os-space-9: 48px;
+  --os-space-10: 64px;
+  --os-primary-fill: var(--os-blue);
+  --os-primary-ink: #0c1420;
+  --os-info: #86ded5;
+  --os-progress: #5ab9b0;
   --os-table-row-height: 42px;
   --os-z-sidebar: 30;
   --os-z-scrim: 25;
@@ -50,6 +58,7 @@
   --os-meta-size: .8125rem;
 }
 body.os-light {
+  color-scheme: light;
   --os-bg: #f5f8fc;
   --os-card: #fff;
   --os-hero-surface: #edf5f9;
@@ -57,7 +66,14 @@ body.os-light {
   --os-control-surface: #f2f7fa;
   --os-cta-surface: #087064;
   --os-surface: #fff;
-  --os-ink: #122539;
+  --os-surface-elevated: #edf5f9;
+  --os-surface-soft: #f2f7fa;
+  --os-ink: var(--os-text);
+  --os-neutral: var(--os-muted);
+  --os-primary-fill: var(--os-blue);
+  --os-primary-ink: #fff;
+  --os-info: #17665f;
+  --os-progress: #087064;
   --os-text: #122539;
   --os-muted: #475c70;
   --os-card-surface: #fff;
@@ -65,6 +81,7 @@ body.os-light {
   --os-action: #087064;
   --os-action-ink: #fff;
   --os-blue: #174f86;
+  --os-line: #c7d4df;
   --os-line-strong: #62778c;
   --os-focus: #744600;
   --os-positive: #176548;
@@ -401,28 +418,68 @@ body.os-futures-desk{background:var(--os-bg);color:var(--os-text)}
 .os-futures-desk .brand{min-width:0;font-size:10px}
 .os-futures-desk .fi-ict-link{font-size:9px;color:#93c9c2;text-decoration:none;font-weight:850;white-space:nowrap}
 .os-futures-desk .fi-main{width:min(1550px,calc(100% - 44px));margin:20px auto 50px;color:var(--os-text)}
-.os-futures-desk .fi-hero{background:#142639;border:1px solid #2c4256;box-shadow:none;border-radius:13px}
-.os-futures-desk .fi-stat-card,.os-futures-desk .fi-section,.os-futures-desk .fi-selected-market,.os-futures-desk .fi-panel{background:#111e2c;border-color:#2a3b4e;box-shadow:none}
-.os-futures-desk .fi-stat-card span,.os-futures-desk .fi-stat-card small,.os-futures-desk .fi-section-head p:not(.fi-eyebrow),.os-futures-desk .fi-panel-head p{color:#91a5b8}
-.os-futures-desk .fi-stat-card strong,.os-futures-desk .fi-section-head h2,.os-futures-desk .fi-panel-head h2,.os-futures-desk .fi-selected-head h2{color:#e3edf5}
-.os-futures-desk .fi-detail-box,.os-futures-desk .fi-macro-card,.os-futures-desk .fi-rate-card{background:#142437;border-color:#2b4054;color:#dfe9f0}
-.os-futures-desk .fi-contract-name,.os-futures-desk .fi-contract-role,.os-futures-desk .fi-contract-foot,.os-futures-desk .fi-detail-box span,.os-futures-desk .fi-rate-card span,.os-futures-desk .fi-rate-card small{color:#9bb0c0}
-.os-futures-desk .fi-filter,.os-futures-desk .fi-tab{background:#142437;border-color:#344b60;color:#a8bbca}
-.os-futures-desk .fi-filter.active,.os-futures-desk .fi-tab.active{background:#27575b;color:#e7f3f2;border-color:#4d8f8c}
-.os-futures-desk .fi-search-wrap input{background:#0d1b29;border-color:#354c60;color:#e2edf3}
-.os-futures-desk .fi-table th,.os-futures-desk .fi-table td{border-color:#2a4053;color:#cbd9e4}
-.os-futures-desk .fi-table th{background:#142437;color:#91a8b9}
-.os-futures-desk .fi-news-item,.os-futures-desk .fi-disclaimer{border-color:#2b4054;background:#111e2c;color:#9fb3c2}
-.os-futures-desk .fi-news-title,.os-futures-desk .fi-disclaimer b{color:#dbe7ef}
-.os-futures-desk .fi-source-link,.os-futures-desk .fi-source-row a,.os-futures-desk .fi-disclaimer>a{color:#8ec9c1}
-.os-futures-desk .fi-empty,.os-futures-desk .fi-loading{background:#142437;border-color:#30465b;color:#9fb3c2}
-.os-futures-desk .fi-quote-placeholder{color:#e2c48f}
-.os-futures-desk .fi-status-pill{border-color:#40566a;color:#b6c6d2;background:#17283a}
-.os-futures-desk .fi-status-pill.fresh{border-color:#386b60;color:#96d3c3;background:#18372f}
-.os-futures-desk .fi-status-pill.stale{border-color:#6c5737;color:#e1bd83;background:#362e21}
-.os-futures-desk .fi-main .fi-disclaimer p{color:#9fb2c1}
-.os-futures-desk .fi-rates-grid .fi-rate-card strong{color:#dce9f0}
-.os-futures-desk .fi-main a:focus-visible,.os-futures-desk .fi-main button:focus-visible,.os-futures-desk .fi-main input:focus-visible{outline:3px solid #78d0c2;outline-offset:3px}
+.os-futures-desk .fi-hero {
+  background:var(--os-hero-surface);color:var(--os-text);border:1px solid var(--os-line);
+  border-radius:var(--os-radius-lg);box-shadow:none;padding:clamp(var(--os-space-4),4vw,var(--os-space-7));
+}
+.fi-hero .fi-title-row h1{font-size:clamp(1.75rem,4vw,2.5rem);line-height:1.12}
+.os-futures-desk .fi-subtitle{font-size:var(--os-body-size);color:var(--os-muted)}
+.os-futures-desk :is(.fi-hero-actions,.fi-filter-row,.fi-tab-row){gap:var(--os-space-2)}
+.os-futures-desk .fi-btn.primary{background:var(--os-primary-fill);color:var(--os-primary-ink)}
+.os-futures-desk .fi-btn.ghost{color:var(--os-blue);border-color:var(--os-line-strong)}
+.os-futures-desk :is(.fi-hero-aside,.fi-detail-box,.fi-macro-card,.fi-rate-card) {
+  background:var(--os-surface-elevated);border-color:var(--os-line);color:var(--os-text);
+}
+.os-futures-desk :is(.fi-clock-label,.fi-kicker,.fi-eyebrow){color:var(--os-info)}
+.os-futures-desk .fi-clock-divider{background:var(--os-line-strong)}
+.os-futures-desk :is(.fi-live-indicator,.fi-date,.fi-data-state){color:var(--os-muted)}
+.os-futures-desk .fi-live-indicator{border-color:var(--os-line-strong)}
+.os-futures-desk .fi-live-indicator i{background:var(--os-progress);box-shadow:none}
+.os-futures-desk .fi-data-state b{color:var(--os-info)}
+.os-futures-desk .fi-data-state b.state-neutral{color:var(--os-warning)}
+.os-futures-desk :is(.fi-stat-card,.fi-section,.fi-selected-market,.fi-panel) {
+  background:var(--os-section-surface);border-color:var(--os-line);
+  border-radius:var(--os-radius-lg);box-shadow:none;
+}
+.os-futures-desk :is(.fi-section,.fi-selected-market,.fi-panel) {
+  padding:clamp(var(--os-space-4),3vw,var(--os-space-6));
+}
+.os-futures-desk :is(.fi-stat-card span,.fi-stat-card small,.fi-section-head p:not(.fi-eyebrow),
+  .fi-panel-head p,.fi-selected-head > div > p:not(.fi-eyebrow),.fi-detail-box :is(span,p,small),
+  .fi-search-wrap span,.fi-muted,.fi-news-meta,.fi-macro-card :is(span,small),.fi-cot-meta,
+  .fi-rate-card :is(span,small),.fi-rates-head :is(b,span),.fi-disclaimer p) {
+  color:var(--os-muted);
+}
+.os-futures-desk .fi-footnote{color:var(--os-muted)!important}
+.os-futures-desk :is(.fi-stat-card strong,.fi-section-head h2,.fi-panel-head :is(h2,h3),
+  .fi-selected-head h2,.fi-macro-card strong,.fi-rate-card strong,.fi-news-title,.fi-disclaimer b) {
+  color:var(--os-text);
+}
+.os-futures-desk :is(.fi-filter,.fi-tab,.fi-small-btn,.fi-search-wrap input) {
+  background:var(--os-control-surface);border-color:var(--os-line-strong);color:var(--os-text);
+  border-radius:var(--os-radius-sm);
+}
+.os-futures-desk :is(.fi-filter,.fi-tab).active {
+  background:var(--os-card-interactive);color:var(--os-text);border-color:var(--os-blue);
+}
+.os-futures-desk .fi-search-wrap input::placeholder{color:var(--os-muted);opacity:1}
+.os-futures-desk .fi-table-wrap{border-color:var(--os-line-strong)}
+.os-futures-desk .fi-table :is(th,td){border-color:var(--os-line);color:var(--os-text)}
+.os-futures-desk .fi-table th{background:var(--os-surface-elevated);color:var(--os-muted)}
+.os-futures-desk :is(.fi-news-item,.fi-disclaimer) {
+  border-color:var(--os-line);background:var(--os-section-surface);color:var(--os-muted);
+}
+.os-futures-desk .fi-news-item:hover{background:var(--os-card-interactive);border-color:var(--os-line-strong)}
+.os-futures-desk :is(.fi-source-link,.fi-source-row a,.fi-disclaimer > a,.fi-error a){color:var(--os-blue)}
+.os-futures-desk :is(.fi-empty,.fi-loading,.fi-status-pill,.fi-news-topic) {
+  background:var(--os-surface-elevated);border-color:var(--os-line-strong);color:var(--os-muted);
+}
+.os-futures-desk :is(.fi-quote-placeholder,.fi-loading,.fi-status-pill.pending,.fi-status-pill.stale){color:var(--os-warning)}
+.os-futures-desk .fi-status-pill.fresh{color:var(--os-positive)}
+.os-futures-desk :is(.fi-empty.fi-error,.fi-status-pill.unavailable){color:var(--os-negative)}
+.os-futures-desk .fi-main :is(a,button,input):focus-visible {
+  outline:2px solid var(--os-focus);outline-offset:3px;
+}
 @media(max-width:850px){.os-futures-desk .fi-main{width:calc(100% - 28px)}.os-futures-desk .head-inner{width:calc(100% - 24px)}.os-futures-desk .fi-ict-link{display:none}}
 @media(max-width:400px){
   .os-futures-desk .head-inner{gap:8px}
