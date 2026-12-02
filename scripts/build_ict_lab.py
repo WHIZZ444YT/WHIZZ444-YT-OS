@@ -293,7 +293,7 @@ def playbook_page(item, catalog, crosswalk, *, legacy=True):
             f'{link("practice journal", url("practice", 16))}.</p></div>')
 
 
-def build_ict_lab(root, dist, shell, write, academy, json_script, source, crosswalk, markets, page_intro):
+def build_ict_lab(root, dist, shell, write, academy, json_script, source, crosswalk, markets, page_intro, *, academy_tracks):
     validate_sources(source)
     for row in source["concepts"] + source["playbooks"]:
         videos = {placement["id"] for placement in row["sources"]}
@@ -378,9 +378,9 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
             home_menu = menu.replace('href="/academy/learn/" aria-current="page"',
                                      'href="/academy/" aria-current="page"')
             intro = page_intro("Education library", "ICT Futures Academy", subtitle)
-            curriculum = {c["id"]: c for c in academy["concepts"]}
+            curriculum = {c["id"]: c for c in academy}
             tracks = [{"name": t["name"], "sequence": [id for id in t["sequence"] if id in curriculum]}
-                      for t in academy["tracks"]]
+                      for t in academy_tracks]
             order = dict.fromkeys([id for t in tracks for id in t["sequence"]] + list(curriculum))
             dashboard_data = {
                 "lessons": [{"id": id, "title": curriculum[id]["name"],

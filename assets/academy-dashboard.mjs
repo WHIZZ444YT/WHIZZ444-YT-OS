@@ -67,12 +67,13 @@ function trackLesson(lesson) {
   const id = lesson.dataset.academyLesson;
   if (!lessonId.test(id) || location.pathname !== lessonHref(id)) return;
   const token = sessionToken();
+  let writes = Promise.resolve();
   const owner = ownerFor(token, AbortSignal.timeout(8000));
   owner.then(name => writeLocal(name, token, 'resume', RESUME, { id })).catch(() => {});
   window.addEventListener('academy:progress-updated', event => {
     if (event.detail?.slug !== id || token || sessionToken() !== token) return;
     const record = event.detail.record;
-    progressUuid(id).then(key => writeLocal('guest', null, 'progress', key, {
+    writes = writes.then(() => progressUuid(id)).then(key => writeLocal('guest', null, 'progress', key, {
       id, status: record.status, score: record.quizAnswers?.length ? record.score : null,
       version: record.contentVersion, at: record.updatedAt,
     })).catch(() => {});
