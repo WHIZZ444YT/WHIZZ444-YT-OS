@@ -13,6 +13,7 @@ from build_route_manifest import route_manifest
 from build_academy_notebook import NOTEBOOK_ASSETS, NOTEBOOK_ROUTE, notebook_page
 from build_academy_journal import JOURNAL_ASSETS, JOURNAL_ROUTE, journal_page
 from build_academy_assessments import ASSESSMENTS_ASSETS, ASSESSMENTS_ROUTE, assessments_page
+from build_academy_assignments import ASSIGNMENTS_ASSETS, ASSIGNMENTS_ROUTE, assignment_catalog, assignments_page
 from build_reports import reports_markup
 from ict_crosswalk import IctCrosswalk, PUBLIC_MODELS
 from public_market_context import build_market_context, market_context_text
@@ -260,7 +261,7 @@ def futures_terminal_bundle():
 
 def shell(title, description, body, page_path='/', extra_head='', right_panel='', *, canonical_path=None):
     canonical_path = page_path if canonical_path is None else canonical_path
-    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
+    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE, ASSIGNMENTS_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
     og_url = escape(SITE_URL + canonical_path) if SITE_URL else ''
     speed_insights = '<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script><script defer src="/_vercel/speed-insights/script.js"></script>'
     area = escape(current_area(page_path))
@@ -662,6 +663,12 @@ def build():
         "Academy assessments | Futures Intelligence OS", "ICT knowledge assessments and private device history.",
         page_intro("ICT Academy", "Knowledge assessments", "Review concepts and keep track of your attempts.")
         + assessments_page(academy_data, json_script), ASSESSMENTS_ROUTE, ASSESSMENTS_ASSETS))
+    assignments, worked_examples = assignment_catalog(academy_data, catalog)
+    write(DIST / "academy/assignments/index.html", shell(
+        "Academy practical assignments | Futures Intelligence OS", "ICT assignments and self-review.",
+        page_intro("ICT Academy", "Practical assignments", "Analyze a chart, record your evidence, and review your submission.")
+        + assignments_page(assignments, json_script), ASSIGNMENTS_ROUTE, ASSIGNMENTS_ASSETS))
+    write(DIST / "academy/assignments/worked-examples.json", json_script(worked_examples))
     academy_canonical_routes, media_search_rows = build_ict_lab(ROOT, DIST, shell, write, academy, json_script, catalog, crosswalk, mdata, page_intro,
                                                            academy_tracks=academy_data["tracks"],
                                                            academy_tutorials=academy_data["learningProgram"]["tutorials"])
