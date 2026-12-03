@@ -150,7 +150,8 @@ function mount(root) {
     entry.dirty = !!entry.pending || !same(v, session.rows.get(entry.id)?.value);
     if (entry.dirty) stage(session, entry);
     else unstage(session, entry.id);
-    announce(entry.conflict ? 'Review the saved version before saving.' : 'Draft edits pending.');
+    announce(entry.conflict ? 'Review the saved version before saving.' :
+      entry.dirty ? 'Draft edits pending.' : 'Saved on this device.');
     detail(v);
     clearTimeout(timer);
     timer = setTimeout(flush, 500);

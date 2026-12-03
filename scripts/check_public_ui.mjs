@@ -2257,6 +2257,8 @@ try {
     await reflections.getByRole('button', { name: 'Save reflection', exact: true }).press('Enter');
     await reflections.waitForFunction(() =>
       document.querySelector('[data-journal-save]').textContent === 'Saved on this device.');
+    await reflections.getByRole('button', { name: 'Save reflection', exact: true }).press('Enter');
+    assert.equal(await reflections.locator('[data-journal-save]').textContent(), 'Saved on this device.');
   }
   assert.ok(await reflections.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await reflections.setViewportSize({ width: 1440, height: 900 });
