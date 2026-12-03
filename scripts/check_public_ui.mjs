@@ -2234,6 +2234,49 @@ try {
   assert.equal(await tradeTable.getByRole('button', { name: 'Edit', exact: true }).first().locator('svg').getAttribute('width'), '16');
   assert.equal(await tradeTable.locator('td').first().evaluate(node => getComputedStyle(node).fontVariantNumeric), 'tabular-nums');
   await assertNamedIcons(workspace, '.workspace-table-wrap');
+  const reflections = await contextForAccount.newPage();
+  await reflections.route('**/assets/runtime-config.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.FINANCE_OS_CONFIG = { supabaseUrl: '${site}/__workspace-fixture', supabaseAnonKey: 'public-fixture' };`,
+  }));
+  const tradeRequests = [];
+  reflections.on('request', request => {
+    if (request.url().includes('/rest/v1/journal_trades')) tradeRequests.push(request.method());
+  });
+  await reflections.setViewportSize({ width: 320, height: 900 });
+  await reflections.goto(site + '/academy/');
+  await reflections.getByRole('link', { name: 'Learning journal', exact: true }).press('Enter');
+  await reflections.waitForURL(site + '/academy/journal/');
+  const newReflection = reflections.getByRole('button', { name: 'New reflection', exact: true });
+  const reflectionText = reflections.getByLabel('What I learned', { exact: true });
+  for (const [name, detail] of [['First session', 'Study note A'], ['Second session', 'Study note B']]) {
+    await newReflection.press('Enter');
+    await reflections.getByLabel('Study date', { exact: true }).fill('2026-11-27');
+    await reflections.getByLabel('Learning session', { exact: true }).fill(name);
+    await reflectionText.fill(detail);
+    await reflections.getByRole('button', { name: 'Save reflection', exact: true }).press('Enter');
+    await reflections.waitForFunction(() =>
+      document.querySelector('[data-journal-save]').textContent === 'Saved on this device.');
+  }
+  assert.ok(await reflections.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await reflections.setViewportSize({ width: 1440, height: 900 });
+  await reflections.reload();
+  await reflectionText.waitFor();
+  assert.equal(await reflectionText.inputValue(), 'Study note B');
+  await reflections.getByRole('button', { name: /First session/ }).press('Enter');
+  assert.equal(await reflectionText.inputValue(), 'Study note A');
+  await reflections.getByLabel('From date', { exact: true }).fill('2026-11-27');
+  await reflections.getByLabel('To date', { exact: true }).fill('2026-11-27');
+  assert.equal(await reflections.locator('[data-journal-list] li').count(), 2);
+  assert.deepEqual(tradeRequests, []);
+  await reflections.goBack();
+  await reflections.waitForURL(site + '/academy/');
+  await reflections.close();
+  await workspace.reload();
+  await workspace.getByRole('heading', { name: 'Performance overview' }).waitFor();
+  assert.equal(await total.innerText(), '$60.00');
+  await workspace.getByRole('button', { name: 'Trade journal', exact: true }).click();
+  assert.equal(await tradeTable.getByRole('button', { name: 'Edit', exact: true }).count(), 2);
   for (const width of [320, 375, 390, 480, 768, 1024, 1280, 1440, 1920]) {
     await workspace.setViewportSize({ width, height: 900 });
     assert.ok(await workspace.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Account overflow at ' + width);

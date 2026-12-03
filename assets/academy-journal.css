@@ -1,0 +1,47 @@
+.academy-journal { color: var(--os-text); font-size: 1rem; overflow-wrap: anywhere; }
+.journal-layout:not([hidden]) { display: grid; align-items: start; gap: 16px; }
+.academy-journal .content-section { min-inline-size: 0; padding: clamp(16px, 2.5vw, 24px); }
+.os-main-column .academy-journal p { font-size: 1rem; }
+.academy-journal label { display: block; margin-block: 8px; }
+.academy-journal :is(input:not([type=checkbox]), textarea, select) {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin-block-start: 4px;
+  color: var(--os-text);
+  background: var(--os-bg);
+  border: 1px solid var(--os-line-strong);
+  border-radius: 8px;
+  font: inherit;
+}
+.academy-journal textarea { resize: vertical; }
+.academy-journal button:not(.primary-button) {
+  padding: 8px;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--os-line-strong);
+  color: var(--os-text);
+  background: var(--os-control-surface);
+  cursor: pointer;
+}
+.journal-pair { display: grid; gap: 8px; }
+.journal-pair label { min-inline-size: 0; }
+.journal-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
+.journal-list { padding-inline-start: 22px; }
+.journal-list li { margin-block: 8px; }
+.journal-list button { width: 100%; text-align: start; overflow-wrap: anywhere; }
+.academy-journal :is([aria-current="true"],[aria-pressed="true"]) { border-color: var(--os-focus); font-weight: 750; }
+.academy-journal :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 2px; }
+.academy-journal summary { cursor: pointer; margin-block: 12px; }
+.academy-journal pre { white-space: pre-wrap; }
+.journal-calendar { width: 100%; table-layout: fixed; border-spacing: 2px; text-align: center; }
+.journal-calendar caption { text-align: start; font-weight: 750; }
+.journal-calendar th { font-size: .8rem; }
+.academy-journal .journal-calendar button { padding: 2px; width: 100%; }
+.journal-calendar [data-has-entries] { text-decoration: underline 2px; }
+@media (min-width: 650px) {
+  .journal-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1050px) {
+  .journal-layout:not([hidden]) { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); }
+}
