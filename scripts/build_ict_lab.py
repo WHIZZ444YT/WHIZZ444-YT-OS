@@ -5,6 +5,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from build_ict_roadmap import ROADMAP_URL, build_roadmap
+from build_academy_journal import JOURNAL_ROUTE
 from academy_video_checkpoints import VIDEO_ASSET, lesson_video_checkpoint
 from ict_editorial import TERMINAL_PLACEMENTS, featured_for, learning_paths
 from ict_official_sources import CHARTER_INDEX, CREATOR_PLACEMENTS, MENTOR_FOLLOWUPS, OFFICIAL_SERIES, comparable_popular, creator_sources
@@ -398,6 +399,7 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
                 '<section class="content-section os-component-card" data-learning-dashboard aria-label="Learning dashboard">'
                 '<h2>Continue learning</h2><p data-learning-title></p>'
                 '<a class="primary-button" data-learning-action href="/academy/learn/">Browse curriculum</a>'
+                f'<p>{link("Learning journal", JOURNAL_ROUTE)}</p>'
                 '<p data-learning-status role="status"></p>'
                 '<div data-learning-evidence hidden><h3>Path and progress</h3><dl>'
                 '<dt>Current curriculum path</dt><dd data-learning-path></dd>'
