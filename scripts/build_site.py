@@ -968,8 +968,8 @@ def build():
         slug = model['id']
         _, role, _ = PUBLIC_MODELS[slug]
         video_status = 'Mapped Academy video' if slug in crosswalk.covered else 'Exact model video needed'
-        study_links.append(f'<li><a href="#model-{slug}">{escape(model["name"])}</a>'
-                           f'<span class="card-tag">{escape(video_status)}</span></li>')
+        study_links.append(f'<li><a class="module-card" href="#model-{slug}"><strong>{escape(model["name"])}</strong>'
+                           f'<span class="card-tag">{escape(video_status)}</span></a></li>')
         model_cards.append(
             f'<details name="entry-models" data-model-detail id="model-{slug}" class="model-study-detail">'
             f'<summary>{escape(model["name"])}</summary>'

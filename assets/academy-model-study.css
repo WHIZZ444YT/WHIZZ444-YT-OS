@@ -4,7 +4,9 @@
   gap: 1rem;
 }
 .model-study-layout > *, .model-study { min-width: 0; }
-.model-study-layout nav .card-tag { display: table; margin-block: .25rem .5rem; }
+.model-study-layout nav ul { display: grid; list-style: none; gap: .5rem; padding: 0; }
+.model-study-layout nav .module-card { min-height: 0; }
+.model-study-layout nav .card-tag { margin-block-start: .25rem; }
 .model-study-detail, .model-study-record {
   background: var(--os-bg);
   border: 1px solid var(--os-line, var(--os-muted));
