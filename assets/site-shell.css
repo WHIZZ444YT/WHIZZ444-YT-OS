@@ -817,6 +817,7 @@ body {font-size: var(--os-body-size)}
 }
 
 #reportFilters #reportResult {
+  background-color: var(--os-section-surface);
   color: var(--os-text);
 }
 .os-icon {
