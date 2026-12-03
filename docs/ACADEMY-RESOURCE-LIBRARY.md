@@ -26,5 +26,19 @@ Back, and mentor and podcast entry points. Hosted sign-in, cold offline navigati
 and field performance require separate evidence. The page can save locally once
 loaded; sign-in verification relies on the existing account connection.
 
+## Preservation and local timing
+
+Both cutover builds preserve 471 routes. The only changed HTML surfaces are the three Academy indexes. Their existing hrefs, canonical targets and anchors remain available. The legacy alias still forwards the query and fragment intact. The exact watch URL check passed for all 100 supplied variants.
+
+Five same-profile Chromium reloads gave the following median DOM-ready times with third-party requests stubbed. Cards defer layout when off-screen, and paging limits how many filtered placements appear at once.
+
+| Route | 320px base → candidate | 1440px base → candidate |
+|---|---:|---:|
+| `/academy/videos/` | 42.2 → 112.7 ms | 63.2 → 107.8 ms |
+| `/academy/podcasts/` | 34.5 → 52.7 ms | 39.0 → 67.0 ms |
+| `/academy/mentors/` | 31.1 → 45.0 ms | 45.3 → 57.6 ms |
+
+A disposable signed-in fixture could not see the guest's recent opens. A simulated transaction abort recovered after reload with the same operation ID. A loaded page could change a bookmark while offline.
+
 Rollback by reverting the scoped application commit or restoring the previous
 public artifact. Retain the device learning database and pending writes.

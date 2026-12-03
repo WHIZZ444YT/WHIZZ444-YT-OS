@@ -29,6 +29,8 @@
 .resource-grid > article {
   min-width: 0;
   overflow-wrap: anywhere;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 17rem;
   border: 1px solid var(--os-line);
   border-radius: .75rem;
   padding: clamp(1rem, 2vw, 1.5rem);
