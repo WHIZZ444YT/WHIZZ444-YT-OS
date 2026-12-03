@@ -5,6 +5,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from build_ict_roadmap import ROADMAP_URL, build_roadmap
+from academy_video_checkpoints import VIDEO_ASSET, lesson_video_checkpoint
 from ict_editorial import TERMINAL_PLACEMENTS, featured_for, learning_paths
 from ict_official_sources import CHARTER_INDEX, CREATOR_PLACEMENTS, MENTOR_FOLLOWUPS, OFFICIAL_SERIES, comparable_popular, creator_sources
 from ict_gap_register import gap_register, verification
@@ -686,6 +687,11 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
         for video_id in {ref["id"] for ref in topic["sources"]}:
             video_topics[video_id].append((topic["title"], topic.get("summary") or topic.get("definition") or ""))
     source_classes = {"original ict": "original", "creator explanation": "creator", "independent supplement": "creator"}
+    verified_studies = {}
+    for lesson_id, videos in crosswalk.verified.items():
+        concept = crosswalk.academy[lesson_id]
+        for video in videos:
+            verified_studies.setdefault(video["videoId"], []).append(lesson_video_checkpoint(concept, video))
     video_cards = []
     for video_id, refs in refs_by_video.items():
         video = source["videos"][video_id]
@@ -703,8 +709,9 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
                  + '<p>' + link("Watch on YouTube", video["url"], True) + '</p>'
                  + '<details><summary>Chapter links and source details</summary>' + resource_list(refs, source, video_details=False)
                  + '</details></div>')
+        studies = verified_studies.get(video_id, [])
         emit(video_path, "", title, '<article class="ict-reading"><p>' + escape(summary) + '</p>'
-             + context + watch + '</article>', metadata,
+             + context + watch + "".join(studies) + '</article>', metadata, VIDEO_ASSET if studies else "",
              search=("Academy video", " ".join(filter(None, (video_id, video["title"], video.get("uploader"), role)))))
 
     emit(ACADEMY_VIDEOS, "", "ICT Academy video library",

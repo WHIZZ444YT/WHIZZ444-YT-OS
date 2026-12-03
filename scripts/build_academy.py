@@ -1,5 +1,6 @@
 from __future__ import annotations
 from academy_lesson_workspace import lesson_drafts, lesson_outline
+from academy_video_checkpoints import VIDEO_ASSET, lesson_video_checkpoint
 
 import json
 import re
@@ -297,7 +298,10 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
     video_records = _lesson_video_records(concept)
     verified_videos = [r for r in video_records if _is_verified_lesson_video(r, str(concept.get("id") or ""))]
     candidate_videos = [r for r in video_records if r not in verified_videos]
-    verified_video_html = _resource_cards(verified_videos, "Watch this lesson on YouTube") if verified_videos else '<p class="small-note">No exact verified video mapping is currently recorded.</p>'
+    verified_video_html = "".join(
+        _resource_cards([video], "Watch this lesson on YouTube") + lesson_video_checkpoint(concept, video)
+        for video in verified_videos
+    ) if verified_videos else '<p class="small-note">No exact verified video mapping is currently recorded.</p>'
     candidate_video_html = _resource_cards(candidate_videos, "Open unverified candidate") if candidate_videos else '<p class="small-note">No individual YouTube candidate has been recorded. The channel/playlist and topic-search links below are discovery only.</p>'
     supplemental = curriculum.get("supplementalResources") or refs.get("secondary") or []
     supplemental_html = _resource_cards(supplemental, "Open supplemental reference")
@@ -358,6 +362,7 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
 <meta property="og:type" content="article"><meta property="og:title" content="{escape(title)} — ICT Futures Academy"><meta property="og:description" content="{escape(definition[:180])}">
 <link rel="stylesheet" href="/assets/site-shell.css"><link rel="stylesheet" href="/assets/academy-learning.css"><script defer src="/assets/site-shell.js"></script>
 <script defer src="/assets/runtime-config.js"></script><script defer src="/assets/academy-learning.js"></script><script type="module" src="/assets/academy-lesson-workspace.mjs"></script>
+{VIDEO_ASSET if verified_videos else ""}
 <script type="application/json" id="academyQuizData">{_json_for_script(quiz_payload)}</script>
 <script>window.si = window.si || function () {{ (window.siq = window.siq || []).push(arguments); }};</script><script defer src="/_vercel/speed-insights/script.js"></script>
 </head><body>

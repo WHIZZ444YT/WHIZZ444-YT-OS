@@ -4,9 +4,30 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_academy import verified_lesson_videos
+from academy_video_checkpoints import editorial_segment
 
 
 class AcademyVideoVerificationTests(unittest.TestCase):
+    def test_checkpoint_uses_editorial_offsets_and_leaves_missing_offset_empty(self):
+        self.assertEqual(editorial_segment({"url": "https://youtu.be/abcdefghijk"}, "fixture"), (None, None))
+        self.assertEqual(editorial_segment({"url": "https://youtu.be/abcdefghijk?t=25s"}, "fixture"), (25, None))
+        self.assertEqual(editorial_segment({
+            "url": "https://youtu.be/abcdefghijk?t=25s",
+            "segments": {"fixture": {"startSeconds": 25, "endSeconds": 75}},
+        }, "fixture"), (25, 75))
+
+    def test_checkpoint_handles_null_optional_segment_metadata(self):
+        for segments in (None, {"fixture": None}):
+            with self.subTest(segments=segments):
+                self.assertEqual(editorial_segment({
+                    "url": "https://youtu.be/abcdefghijk?t=25s",
+                    "segments": segments,
+                }, "fixture"), (25, None))
+                self.assertEqual(editorial_segment({
+                    "url": "https://youtu.be/abcdefghijk",
+                    "segments": segments,
+                }, "fixture"), (None, None))
+
     def test_verified_watch_link_requires_exact_video_identity(self):
         video = {
             "resourceId": "fixture", "videoId": "abcdefghijk", "title": "Fixture",

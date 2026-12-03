@@ -1,0 +1,47 @@
+.academy-video-study {
+  margin-block: 12px;
+  padding: clamp(16px, 3vw, 24px);
+  min-inline-size: 0;
+  font-size: 1rem;
+  border: 1px solid var(--os-line);
+  border-radius: var(--os-radius-lg);
+  color: var(--os-text);
+  background: var(--os-section-surface);
+}
+.academy-video-study summary { cursor: pointer; font-weight: 750; }
+.academy-video-study :is(p, label) { font-size: 1rem; }
+.academy-video-study section { margin-block-start: 20px; padding-block-start: 12px; border-block-start: 1px solid var(--os-line); }
+.academy-video-study h4 { margin: 0; font-size: 1rem; }
+.academy-video-study [data-video-watch],
+.academy-page .lesson-section .academy-video-study [data-video-watch] {
+  display: inline-block;
+  color: var(--os-primary-ink);
+  white-space: normal;
+}
+.academy-video-study [data-video-editor] label { display: block; margin-block-end: 8px; }
+.academy-video-study :is(textarea, select, input[type=number]) {
+  display: block;
+  width: 100%;
+  max-width: 42rem;
+  margin-block-start: 4px;
+  padding: 8px;
+  border: 1px solid var(--os-line-strong);
+  border-radius: 8px;
+  color: var(--os-text);
+  background: var(--os-bg);
+  font: inherit;
+}
+.academy-video-study :is(button, summary, a, textarea, input, select):focus-visible {
+  outline: 2px solid var(--os-focus);
+  outline-offset: 2px;
+}
+.academy-video-study [data-video-status] { color: var(--os-muted); }
+.academy-video-study pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 860px) {
+  .academy-video-study[open] > [data-video-record] {
+    display: inline-block;
+    vertical-align: top;
+    width: calc(50% - 12px);
+    margin-inline-end: 8px;
+  }
+}
