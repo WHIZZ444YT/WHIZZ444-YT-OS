@@ -785,6 +785,53 @@ try {
     assert.ok(await fallback.getByRole('link', { name: /official source portal/ }).isVisible());
     await modelContext.close();
   }
+  {
+    const library = await fixturePage({ viewport: { width: 320, height: 900 } });
+    const alias = site + '/ict-lab/resources/?resource-kind=concept#resource-library';
+    await library.goto(alias);
+    await library.waitForURL('**/academy/videos/?resource-kind=concept#resource-library');
+    const panel = library.locator('[data-resource-library]');
+    const resourceType = panel.getByLabel('Resource type', { exact: true });
+    const creator = panel.getByLabel('Creator', { exact: true });
+    const query = panel.getByRole('searchbox', { name: 'Search resources' });
+    assert.equal(await resourceType.inputValue(), 'concept');
+    await creator.selectOption({ label: 'TTrades' });
+    await query.fill('0:21');
+    const exact = 'https://www.youtube.com/watch?v=PePk1V0Q4QQ&t=21s';
+    const target = panel.locator('[data-resource-card]:visible').filter({
+      has: library.locator('a[href="' + exact + '"]'),
+    }).first();
+    await target.waitFor();
+    assert.equal(await target.locator('[data-resource-open]').getAttribute('href'), exact);
+    assert.ok(await target.getByText('0:21', { exact: true }).isVisible());
+    await target.locator('[data-resource-bookmark]').press('Enter');
+    await target.locator('[data-resource-bookmark][aria-pressed="true"]').waitFor();
+    await panel.getByLabel('Collection').selectOption('saved');
+    await library.reload();
+    await target.locator('[data-resource-bookmark][aria-pressed="true"]').waitFor();
+    assert.equal(await creator.inputValue(), 'TTrades');
+    assert.equal(await target.locator('[data-resource-open]').getAttribute('href'), exact);
+    assert.ok(await library.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await library.setViewportSize({ width: 1440, height: 900 });
+    await target.locator('a[href="/ict-futures/academy/market-structure.html"]').press('Enter');
+    await library.waitForURL('**/ict-futures/academy/market-structure.html');
+    await library.goBack();
+    await target.waitFor();
+    await panel.getByRole('button', { name: 'Clear filters' }).press('Enter');
+    await resourceType.selectOption('discovery');
+    const discovery = panel.locator('[data-resource-discovery]');
+    await discovery.getByRole('link', { name: /Search YouTube/ }).first().waitFor();
+    assert.equal(await panel.locator('[data-resource-direct] article:visible').count(), 0);
+    await library.goto(site + '/academy/podcasts/');
+    await panel.getByLabel('Format', { exact: true }).selectOption({ label: 'Clip' });
+    assert.equal(await panel.locator('[data-resource-card]:visible').count(), 2);
+    await library.goto(site + '/academy/mentors/');
+    await creator.selectOption({ label: 'TTrades' });
+    const mentor = panel.locator('[data-resource-card]:visible');
+    assert.equal(await mentor.count(), 1);
+    assert.equal(await mentor.locator('[data-resource-open]').getAttribute('href'), 'https://www.youtube.com/@TTrades_edu');
+    await library.close();
+  }
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
   const child = '/academy/learn/c01/';

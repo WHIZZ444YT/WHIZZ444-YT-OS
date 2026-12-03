@@ -12,6 +12,7 @@ from ict_official_sources import CHARTER_INDEX, CREATOR_PLACEMENTS, MENTOR_FOLLO
 from ict_gap_register import gap_register, verification
 from ict_crosswalk import PUBLIC_MODELS
 from build_model_study import MODEL_ASSETS, playbook_study
+from build_resource_library import ASSETS as RESOURCE_ASSETS, compile_resources, resource_library
 from ict_lesson_figures import IFVG, concept_diagrams
 from ict_specs import KNOWABLE, MODULES, PLAYBOOK_CONTEXT
 
@@ -382,6 +383,8 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
         layout = (heading + f'<section class="content-section ict-public ict-academy" data-ict-view="{view}">'
                   + menu + watch_jump + academy_body + '</section>')
         academy_assets = MODEL_ASSETS if view == "playbooks" and path != url("playbooks") else ""
+        if path in (ACADEMY_VIDEOS, url("podcasts"), url("mentors")):
+            academy_assets += RESOURCE_ASSETS
         write(dist / academy_path.lstrip("/") / "index.html",
               shell(f"{title} | ICT Academy", subtitle or title, layout, academy_path, assets + extra + academy_assets,
                     canonical_path=canonical_path))
@@ -575,6 +578,7 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
         "M04": ("C37", "C52"), "M05": ("P01", "C45"), "M06": ("C29", "C37"),
         "M07": ("C01", "C38"), "M08": ("C06", "C16"), "M09": ("P08", "P09"), "M10": ("P08", "P09"),
     }
+    resource_rows = compile_resources(source, crosswalk, mentor_topics)
     for view, records in (("podcasts", podcasts), ("mentors", mentors)):
         groups = {}
         has_popular = False
@@ -634,7 +638,10 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
             + '<div class="ict-grid">' + "".join(cards) + "</div>" + ("</section>" if program else "")
             for program, cards in groups.items()
         )
-        emit(url(view), view, "ICT " + VIEWS[view].lower(), search_form(url(view)) + filters + cards, subtitle)
+        original = search_form(url(view)) + filters + cards
+        library_group = "podcast" if view == "podcasts" else "mentor"
+        emit(url(view), view, "ICT " + VIEWS[view].lower(), original, subtitle,
+             academy_content=resource_library(resource_rows, library_group) + original)
 
     placements = {}
     for video, targets in TERMINAL_PLACEMENTS.items():
@@ -722,7 +729,7 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
              search=("Academy video", " ".join(filter(None, (video_id, video["title"], video.get("uploader"), role)))))
 
     emit(ACADEMY_VIDEOS, "", "ICT Academy video library",
-         '<div class="ict-reading">' + resource_nav + original_sources
+         resource_library(resource_rows) + '<div class="ict-reading">' + resource_nav + original_sources
          + f'<h2 id="watch-library">Watch catalogue</h2><p>{len(source["videos"])} videos with {len(watch_links)} distinct watch links.</p>'
          + f'<p>{link("Podcast guide", url("podcasts"))} · {link("Mentor guide", url("mentors"))}</p>'
          + search_form(ACADEMY_VIDEOS)
