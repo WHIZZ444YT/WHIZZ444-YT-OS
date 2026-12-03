@@ -12,6 +12,7 @@ from ict_official_sources import CHARTER_INDEX, CREATOR_PLACEMENTS, MENTOR_FOLLO
 from ict_gap_register import gap_register, verification
 from ict_crosswalk import PUBLIC_MODELS
 from build_model_study import MODEL_ASSETS, playbook_study
+from build_practice_studio import STUDIO_CSS, studio_brief, studio_browser
 from build_resource_library import ASSETS as RESOURCE_ASSETS, compile_resources, resource_library
 from ict_lesson_figures import IFVG, concept_diagrams
 from ict_specs import KNOWABLE, MODULES, PLAYBOOK_CONTEXT
@@ -563,16 +564,17 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
         emit(url("practice", key), "practice", item["title"],
              f'<div class="ict-reading"><h2>Before you begin</h2><p>{escape(inputs[key])}</p>'
              '<p>Interactive entries begin unsaved. Read the result below the form to confirm a local save or export.</p>'
-             f'<section{practice_anchor} data-ict-practice="{key}" aria-label="Practice exercise">'
+             f'{studio_brief(key)}<section{practice_anchor} data-ict-practice="{key}" aria-label="Practice exercise">'
              '<p>Enable JavaScript for interactive practice. The tutorials below remain available.</p></section>'
              f'{playbook_choices}{checklist}{practice_data}<h2>Watch</h2>{resource_list(item["sources"], source, 3)}{creator_references(key, source)}'
              f'<h2>Next step</h2><p>{link("Open next lab", url("practice", key + 1)) if key < 16 else link("Review practice labs", url("practice"))}</p></div>', item["description"],
              ('<script defer src="/assets/publisher-schedules.js"></script>' if key == 12 else "")
-             + '<script type="module" src="/assets/ict-practice.mjs"></script>')
+             + '<script type="module" src="/assets/ict-practice.mjs"></script>' + STUDIO_CSS)
     emit(url("practice"), "practice", "ICT practice labs", '<p data-ict-practice-progress>Saved practice records stay in this browser. Review each lab to see its entries.</p>'
          + search_form(url("practice"))
          + '<div class="ict-grid">' + "".join(lab_cards) + "</div>",
-         f"{len(labs)} practical modules. Educational samples and local device storage are labeled in each lab.")
+         f"{len(labs)} practical modules. Educational samples and local device storage are labeled in each lab.",
+         STUDIO_CSS, academy_content=search_form(url("practice")) + studio_browser(academy))
 
     mentor_topics = {
         "M01": ("C37", "C22", "C45"), "M02": ("C08", "C16", "P01"), "M03": ("C01", "C04"),

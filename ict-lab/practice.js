@@ -3,6 +3,7 @@ import {formatMicros} from './futures-risk-engine.mjs';
 import {runExperiment, tradesToCsv} from './strategy-backtest-engine.mjs';
 import {PRACTICE_KEY, FIXTURE_DATE, FIXTURE_START, closedBarTime, readAttempt, appendDecision, labRisk, journalRestorePlan, upgradeJournalBackup} from './ict-practice-state.mjs';
 import {ownerFor, sessionToken} from './academy-dashboard.mjs';
+import {practiceStudio} from './academy-practice-studio.mjs';
 
 /* ICT Lab practice. All sample prices are deterministic teaching examples. */
 (() => {
@@ -10,6 +11,20 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
   const root=document.querySelector('[data-ict-practice]');
   const inversion=document.querySelector('[data-ifvg-practice]');
   if(!root&&!inversion) return;
+  const lab=root?.dataset.ictPractice;
+  const useStudio=lab&&lab!=='13'&&new URLSearchParams(globalThis.location?.search).get('studio')==='1';
+  let studio;
+  function studioInstrument(select){
+    if(!studio)return;
+    const url=new URL(location.href);
+    const selected=url.searchParams.get('instrument');
+    if([...select.options].some(option=>option.value===selected))select.value=selected;
+    select.addEventListener('input',()=>{
+      const next=new URL(location.href);
+      next.searchParams.set('instrument',select.value);
+      window.history.replaceState(window.history.state,'',next);
+    });
+  }
   const playbooks=[...document.querySelectorAll('[data-journal-playbooks] option')].map(option=>option.value);
   const reference=document.querySelector('#ict-practice-reference');
   const {contracts={},sessionIds=[]}=reference?JSON.parse(reference.textContent):{};
@@ -27,20 +42,30 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
     const wrap=add(form,'label'),caption=add(wrap,'span',label);caption.style.display='block';
     const el=add(wrap,Array.isArray(type)?'select':'input');
     if(Array.isArray(type)) type.forEach(v=>add(el,'option',v)); else el.type=type;
-    el.name=name;el.required=true;if(value!=='')el.value=value;
-    Object.assign(el,opts);return el;
+    el.name=name;el.required=true;if(value!==''){el.defaultValue=value;el.value=value;}
+    Object.assign(el,opts);
+    if(name==='symbol'&&Array.isArray(type))studioInstrument(el);
+    return el;
   }
-  function form(box,label,setup,submit){
+  function form(box,label,setup,submit,studioSymbol){
     const f=add(box,'form');f.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;max-width:46rem;margin:1rem 0';
     setup(f);add(f,'button',label).type='submit';const out=add(box,'p');out.setAttribute('role','status');
     f.onsubmit=async e=>{
       e.preventDefault();
       const button=f.querySelector('[type=submit]');
       button.disabled=true;
-      try{out.textContent=await submit(Object.fromEntries(new FormData(f)),f)||'';}
+      try{
+        const checkpoint=studio?.begin(f);
+        let evidence;
+        const capture=studio?(_, record)=>{evidence=record;}:save;
+        const message=await submit(Object.fromEntries(new FormData(f)),f,capture)||'';
+        if(studio) await studio.submit(checkpoint,{message,...(evidence?{evidence}:{})});
+        out.textContent=message;
+      }
       catch(err){out.textContent='Could not complete this action. '+err.message;}
       finally{button.disabled=false;}
     };
+    studio?.bind(f,studioSymbol);
     return f;
   }
   function chart(box,symbol,bars,purpose='REPLAY',marks=[],positions=[]){
@@ -57,7 +82,7 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
     }
     const d=add(fig,'details');add(d,'summary','Read candle values');const table=add(d,'table');const header=add(table,'tr');['Bar','Open','High','Low','Close','Close time (UTC)'].forEach(x=>add(header,'th',x));bars.forEach((b,i)=>{const row=add(table,'tr');[i+1,...b,closedBarTime(i+1).slice(11,16)].forEach(x=>add(row,'td',x));});return cap;
   }
-  function choose(box,label,options,render){const wrap=add(box,'label',label+' '),sel=add(wrap,'select');options.forEach(v=>add(sel,'option',v));const host=add(box,'section');const go=()=>{host.replaceChildren();render(host,sel.value);};sel.onchange=go;go();}
+  function choose(box,label,options,render){const wrap=add(box,'label',label+' '),sel=add(wrap,'select');options.forEach(v=>add(sel,'option',v));studioInstrument(sel);const host=add(box,'section');const go=()=>{host.replaceChildren();render(host,sel.value);};sel.onchange=go;go();}
   function annotation(box){
     choose(box,'Instrument',samples,(host,symbol)=>{
       const offset=symbol==='ES'?5000:20000;
@@ -98,10 +123,10 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
         };
         add(f,'button','Reset marks').type='reset';
         f.addEventListener('reset',()=>{snapshots.splice(1);redraw(snapshots[0]);reference.replaceChildren();});
-      },v=>{
+      },(v, form, persist)=>{
         const answers={level:bars[1][2],swing:2,sweep:4,displacement:5,floor:bars[3][1],ceiling:bars[5][2]};
         const score=Object.entries(answers).filter(([name,answer])=>Number(v[name])===answer).length;
-        save('annotation',{symbol,score,...v});
+        persist('annotation',{symbol,score,...v});
         reference.replaceChildren();
         add(reference,'h3','Reference chart and marking guide');
         chart(reference,symbol,bars,'ANNOTATION',[
@@ -113,7 +138,7 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
         const results=add(reference,'ul');
         for(const [name,answer] of Object.entries(answers))add(results,'li',name+': '+(Number(v[name])===answer?'correct':'expected '+answer));
         return score+'/6 marks match.';
-      });
+      },symbol);
     });
   }
   function inversionPractice(box){
@@ -172,9 +197,9 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
       field(f,'newsFilter','Check publisher calendar for',['Selected contract','All releases']);
       field(f,'invalid','What invalidates the bias?');
       field(f,'skip','What would make you skip?');
-    },v=>{
+    },(v, form, persist)=>{
       const clocks=localTimes(v.date,v.time,v.disambiguation);
-      save('plan',{...v,clocks});return 'Plan saved on this device. '+clocks;
+      persist('plan',{...v,clocks});return 'Plan saved on this device. '+clocks;
     });
     const calendar=add(planForm,'button','Check publisher schedules');
     calendar.type='button';
@@ -214,7 +239,7 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
     };
     saved(box,'plan',v=>[v.date,v.symbol,v.clocks,v.bias,v.levels,v.objective,'Invalidation: '+v.invalid,'Skip: '+v.skip].filter(Boolean).join(' · '));
   }
-  function saved(box,group,describe,showEvidence){const d=add(box,'details');add(d,'summary','Review saved records');d.ontoggle=()=>{if(!d.open)return;d.querySelector('ul')?.remove();const list=add(d,'ul');try{const rows=history(group);rows.reverse().forEach(r=>{
+  function saved(box,group,describe,showEvidence){if(studio)return;const d=add(box,'details');add(d,'summary','Review saved records');d.ontoggle=()=>{if(!d.open)return;d.querySelector('ul')?.remove();const list=add(d,'ul');try{const rows=history(group);rows.reverse().forEach(r=>{
     const row=add(list,'li',describe(r));if(showEvidence)showEvidence(row,r);
   });if(!rows.length)add(list,'li','No records yet.');}catch{add(list,'li','Device storage could not be read.');}};}
   function replay(box){
@@ -334,7 +359,7 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
       field(f,'stop','Stop distance, ticks','number','4',{min:1,step:'1'});
       field(f,'target','Target, R multiple','number','2',{min:.25,step:'.25'});
       field(f,'maxBars','Maximum bars per position','number','2',{min:1,step:'1'});
-    },async v=>{
+    },async (v, form, persist)=>{
       const market=v.symbol+'M26',name='EDU-'+v.symbol+'-BACKTEST-01';
       const bars=sample(v.symbol);
       const input=Array.from({length:36},(_,i)=>bars[i%bars.length].map(price=>price+16*Math.floor(i/bars.length)));
@@ -358,7 +383,7 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
         fingerprint:result.manifest.runFingerprint,datasetHash:result.manifest.dataset.sha256,
         execution:result.manifest.method,assumptions:result.manifest.config,
         splits:result.splits.map(s=>({key:s.key,startIndex:s.startIndex,endIndexExclusive:s.endIndexExclusive,metrics:s.metrics}))};
-      save('tests',record);
+      persist('tests',record);
       results.replaceChildren();
       add(results,'h2','Evaluation periods');
       result.splits.forEach(s=>add(results,'p',s.key+': '+label(s.metrics)));
@@ -436,14 +461,14 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
           control.disabled=skipped;control.required=!skipped;
         }
       };
-    },async v=>{
+    },async (v, form, persist)=>{
       if(v.action==='Trade'&&(!playbooks.includes(v.primary)||!['Win','Loss','Scratch'].includes(v.outcome))){
         throw Error('A trade requires one playbook and a trade outcome.');
       }
       const {before,after,...record}=v;
       const [beforeChart,afterChart]=await Promise.all([readChart(before),readChart(after)]);
       try{
-        save('journal',{...record,primary:v.action==='Trade'?v.primary:null,outcome:v.action==='Trade'?v.outcome:null,
+        persist('journal',{...record,primary:v.action==='Trade'?v.primary:null,outcome:v.action==='Trade'?v.outcome:null,
           tags:v.tags.split(',').map(x=>x.trim()).filter(Boolean),charts:{before:beforeChart,after:afterChart}});
       }catch(error){
         if(error.name==='QuotaExceededError')throw Error('Device storage is full. Export your journal before clearing old data.');
@@ -464,6 +489,10 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
           image.loading='lazy';
         }
       });
+    if(studio){
+      link(box,'Open the legacy device journal and backups',location.pathname);
+      return;
+    }
     legacyJournal(box);
     add(box,'button','Export this device’s journal').onclick=()=>{
       const status=add(box,'p');status.setAttribute('role','status');
@@ -540,6 +569,11 @@ import {ownerFor, sessionToken} from './academy-dashboard.mjs';
   if(inversion) inversionPractice(inversion);
   if(!root) return;
   root.replaceChildren();
+  if(useStudio){
+    root.dataset.studioActive='';
+    studio=practiceStudio(root,'lab-'+lab);
+  }
   try{[annotation,planner,replay,backtest,risk,journal][Number(root.dataset.ictPractice)-11](root);}
   catch(e){add(root,'p','This practice could not load. '+e.message);}
+  studio?.attach();
 })();
