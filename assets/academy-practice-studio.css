@@ -53,3 +53,16 @@
 .chart-practice-canvas > svg { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: hidden; }
 .chart-practice details { max-inline-size: 100%; overflow-x: auto; }
 .chart-practice :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 3px; }
+.scenario-lab fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.5rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-radius: 0.75rem;
+  background: var(--os-bg);
+  color: var(--os-text);
+}
+.scenario-lab form { display: block; }
+.scenario-lab textarea { inline-size: 100%; min-block-size: 5rem; font: inherit; box-sizing: border-box; }
+.scenario-lab select { inline-size: 100%; }
+.scenario-lab p:empty { display: none; }

@@ -574,7 +574,24 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
          + search_form(url("practice"))
          + '<div class="ict-grid">' + "".join(lab_cards) + "</div>",
          f"{len(labs)} practical modules. Educational samples and local device storage are labeled in each lab.",
-         STUDIO_CSS, academy_content=search_form(url("practice")) + studio_browser(academy))
+         STUDIO_CSS, academy_content='<p><a href="/academy/practice/scenarios/">Open futures market scenarios</a></p>'
+         + search_form(url("practice")) + studio_browser(academy))
+    scenarios_path = "/academy/practice/scenarios/"
+    scenarios_title = "Futures market scenarios"
+    scenarios_intro = "Work through synthetic NQ, ES, GC, and CL cases one decision at a time."
+    scenarios_body = (
+        '<section class="content-section"><p><a href="/academy/practice/">Back to Practice Studio</a></p>'
+        '<p>Each case uses invented market data for education. Decisions stay on this device.</p>'
+        '<div data-academy-scenarios></div>'
+        '<noscript><p>Enable JavaScript to work through the case stages. '
+        '<a href="/academy/practice/13/">Review the replay exercise instructions</a>.</p></noscript></section>'
+    )
+    write(dist / "academy/practice/scenarios/index.html",
+          shell(f"{scenarios_title} | ICT Academy", scenarios_intro,
+                page_intro("ICT Academy", scenarios_title, scenarios_intro) + scenarios_body,
+                scenarios_path, STUDIO_CSS +
+                '<script type="module" src="/assets/academy-scenarios.mjs"></script>'))
+    canonical_routes.append(scenarios_path)
 
     mentor_topics = {
         "M01": ("C37", "C22", "C45"), "M02": ("C08", "C16", "P01"), "M03": ("C01", "C04"),
