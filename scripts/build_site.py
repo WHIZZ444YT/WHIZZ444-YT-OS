@@ -968,12 +968,13 @@ def build():
         slug = model['id']
         _, role, _ = PUBLIC_MODELS[slug]
         video_status = 'Mapped Academy video' if slug in crosswalk.covered else 'Exact model video needed'
-        study_links.append(f'<li><a href="#model-{slug}">{escape(model["name"])}</a></li>')
+        study_links.append(f'<li><a href="#model-{slug}">{escape(model["name"])}</a>'
+                           f'<span class="card-tag">{escape(video_status)}</span></li>')
         model_cards.append(
             f'<details name="entry-models" data-model-detail id="model-{slug}" class="model-study-detail">'
             f'<summary>{escape(model["name"])}</summary>'
             '<p><a href="#model-catalogue">Back to the model catalogue</a></p>'
-            '<p>' + escape(role + " · " + video_status) + '</p>'
+            '<p>' + escape(role) + '</p>'
             + entry_model_study(model, crosswalk) + '</details>')
     body=page_intro('ICT playbook library','Entry Models','Eight preserved entry-model concepts from the ICT Academy source catalogue. These are educational playbooks, not a ranked signal service or evidence of a profitable edge.',f'<div class="stats-row"><b>{len(entry_models)}</b><span>Model concepts</span><b>0</b><span>Verified model performance rankings</span></div>')
     body += ('<section class="content-section model-study-layout"><nav aria-label="Model catalogue">'
