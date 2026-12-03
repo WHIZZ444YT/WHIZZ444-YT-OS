@@ -37,7 +37,7 @@ CATEGORIES = (
 
 def studio_url(lab, *, legacy=False):
     base = "/ict-lab/" if legacy else "/academy/"
-    return f"{base}practice/{lab}/" + ("?studio=1#practice-workspace" if lab != 13 else "")
+    return f"{base}practice/{lab}/" + ("?chart=1#practice-workspace" if lab == 13 else "?studio=1#practice-workspace")
 
 
 def studio_browser(lessons):
@@ -59,11 +59,14 @@ def studio_browser(lessons):
             action = "Open assignment"
         if lesson not in by_id:
             raise ValueError(f"Practice Studio lesson does not exist: {lesson}")
+        chart_link = ('<p><a href="/academy/practice/11/?chart=1#practice-workspace">Open chart annotation</a></p>'
+                      if target == 11 else "")
         cards.append(
             f'<article data-ict-item data-search="{escape(str(target) + " " + label, quote=True)}">'
             f'<h2>{escape(label)}</h2><p>{escape(objective)}</p>'
             f'<p>{escape(difficulty)} · {escape(instrument)}</p><p>{escape(dataset)}</p>'
             f'<a href="{escape(href, quote=True)}">{action}<span class="studio-sr"> for {escape(label)}</span></a>'
+            f'{chart_link}'
             f'<p><a href="/ict-futures/academy/{lesson}.html#study-section-17">Related lesson practice'
             f'<span class="studio-sr"> for {escape(label)}</span></a></p></article>'
         )
@@ -78,4 +81,6 @@ def studio_brief(lab):
             f'<dt>Review criteria</dt><dd>{escape(criteria)}</dd></dl>'
             f'<p><a href="/ict-futures/academy/{lesson}.html#study-section-17">Review the related lesson</a></p>'
             + (f'<p><a href="?studio=1#practice-workspace">Open the saved-attempt workspace</a></p>' if lab != 13 else "")
+            + ('<p><a href="?chart=1#practice-workspace">Open the chart workspace</a> · '
+               '<a href="?chart=0#practice-workspace">Use the original exercise</a></p>' if lab in (11, 13) else "")
             + "</section>")
