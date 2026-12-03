@@ -1,0 +1,47 @@
+.academy-assessments { color: var(--os-text); font-size: 1rem; overflow-wrap: anywhere; }
+.assessment-layout { display: grid; align-items: start; gap: 16px; }
+.academy-assessments .content-section { min-inline-size: 0; padding: clamp(16px, 2.5vw, 24px); }
+.os-main-column .academy-assessments p { font-size: 1rem; }
+.academy-assessments :is(select, input[type=number], textarea) {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin-block-start: 4px;
+  color: var(--os-text);
+  background: var(--os-bg);
+  border: 1px solid var(--os-line-strong);
+  border-radius: 8px;
+  font: inherit;
+}
+.academy-assessments input[type=number] { max-inline-size: 9rem; }
+.academy-assessments fieldset {
+  min-inline-size: 0;
+  padding: 8px 12px;
+  margin-block: 20px;
+  border: 1px solid var(--os-line);
+  border-radius: 8px;
+}
+.academy-assessments legend { max-inline-size: 100%; padding-inline: 4px; font-weight: 750; }
+.academy-assessments fieldset label { display: block; margin-block: 8px; }
+.academy-assessments fieldset small, .academy-assessments aside small { color: var(--os-muted); }
+.academy-assessments [data-question-error] { color: var(--os-negative); margin: 4px 0; }
+.academy-assessments button:not(.primary-button) {
+  min-block-size: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--os-line-strong);
+  border-radius: 8px;
+  color: var(--os-text);
+  background: var(--os-control-surface);
+}
+.academy-assessments :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 2px; }
+.academy-assessments aside { overflow-wrap: anywhere; }
+.academy-assessments aside ol { padding-inline-start: 22px; }
+.academy-assessments aside li { margin-block: 8px; }
+.academy-assessments aside small { display: block; }
+.academy-assessments [data-assessment-review] section { border-block-start: 1px solid var(--os-line); padding-block: 12px; }
+.assessment-chart { margin: 12px 0; }
+.assessment-chart ol { list-style: none; padding: 0; margin: 8px 0; }
+.assessment-chart li { padding: 6px; border: 1px solid var(--os-line); background: var(--os-card-interactive); }
+@media (min-width: 1050px) {
+  .assessment-layout { grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr); }
+}

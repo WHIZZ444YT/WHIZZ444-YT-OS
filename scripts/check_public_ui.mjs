@@ -620,6 +620,54 @@ try {
   await notebook.goBack();
   await notebook.waitForURL(lessonUrl + '#lesson-drafts');
   await notebook.close();
+  const assessment = await fixturePage({ viewport: { width: 320, height: 900 } });
+  await assessment.goto(lessonUrl + '#study-section-18');
+  await assessment.getByRole('link', { name: 'Open graded assessment', exact: true }).press('Enter');
+  await assessment.waitForURL('**/academy/assessments/?lesson=listed-futures-market-basics*');
+  const submitAssessment = assessment.getByRole('button', { name: 'Submit assessment', exact: true });
+  await submitAssessment.press('Enter');
+  assert.equal(await assessment.evaluate(() => document.activeElement.closest('[data-question]')?.dataset.question),
+    'listed-futures-market-basics-q1');
+  assert.ok(!await assessment.getByRole('heading', { name: 'Attempt review' }).isVisible());
+  const answerAssessment = async lower => assessment.evaluate(lower => {
+    const root = document.querySelector('[data-assessment]');
+    const data = JSON.parse(root.querySelector('[data-assessment-catalog]').textContent);
+    for (const [index, item] of [...root.querySelectorAll('[data-question]')].entries()) {
+      const question = data.questions[item.dataset.question];
+      const ids = lower && index === 0 ? [question.options.find(option => !question.correct.includes(option.id)).id] : question.correct;
+      for (const control of item.querySelectorAll('input[type=checkbox],input[type=radio]')) control.checked = ids.includes(control.value);
+    }
+  }, lower);
+  await answerAssessment(false);
+  await assessment.locator('[data-assessment-form]').evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
+  const storedResult = async () => assessment.waitForFunction(() =>
+    document.querySelector('[data-assessment-status]').textContent === 'Saved on this device.');
+  await storedResult();
+  assert.equal(await assessment.locator('[data-assessment-history] li').count(), 1);
+  const replayed = await assessment.evaluate(async () => {
+    const { openLearningRecords } = await import('/assets/learning-records.mjs');
+    const db = await openLearningRecords('guest');
+    try {
+      const [saved] = await db.list('assessment-attempt');
+      await db.save({ kind: saved.kind, id: saved.id, opId: saved.opId, revision: 0, value: saved.value });
+      return (await db.list('assessment-attempt')).length;
+    } finally { db.close(); }
+  });
+  assert.equal(replayed, 1);
+  await assessment.getByRole('button', { name: 'Start retake', exact: true }).press('Enter');
+  await answerAssessment(true);
+  await submitAssessment.press('Enter');
+  await storedResult();
+  assert.equal(await assessment.locator('[data-assessment-best]').textContent(), '100%');
+  assert.equal(await assessment.locator('[data-assessment-latest]').textContent(), '80%');
+  assert.equal(await assessment.locator('[data-assessment-average]').textContent(), '90%');
+  assert.ok(await assessment.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await assessment.setViewportSize({ width: 1440, height: 900 });
+  await assessment.reload();
+  await assessment.waitForFunction(() => document.querySelectorAll('[data-assessment-history] li').length === 2);
+  await assessment.goBack();
+  await assessment.waitForURL(lessonUrl + '#study-section-18');
+  await assessment.close();
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
   const child = '/academy/learn/c01/';
