@@ -1,4 +1,5 @@
 import { calculateFuturesPosition, formatMicros, parseMoneyMicros } from "./futures-risk-engine.mjs";
+import { mountToolStudy } from "./academy-tool-handoff.mjs";
 
 (async()=>{
  const sel=document.getElementById('contract'),out=document.getElementById('riskResult');
@@ -6,6 +7,8 @@ import { calculateFuturesPosition, formatMicros, parseMoneyMicros } from "./futu
  const $=id=>document.getElementById(id);
  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let contracts=[];
+ let study=null;
+ let reviewNeeded=false;
  try{
   const response=await fetch('/ict-futures/data/market-universe.json',{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('HTTP '+response.status);
@@ -32,8 +35,13 @@ import { calculateFuturesPosition, formatMicros, parseMoneyMicros } from "./futu
  function renderError(message){out.innerHTML='<p class="risk-error"><b>Check the inputs:</b> '+escapeHtml(message)+'</p>';}
  function calculate(){
   const market=selected();if(!market){out.textContent='Select a futures contract.';return;}
+  if(reviewNeeded){out.textContent='Review these example inputs and choose Calculate conditional size.';return;}
   const spec=mode.value==='micro'?market.microSpec:market;
   const exactContract=$('exactContract').value.trim(),expiry=$('expiryDate').value;
+  if(study&&(market.id!==study.reference.scenario.symbol.toLowerCase()||mode.value!=='standard'||
+    exactContract!==study.fields.exactContract||expiry!==study.fields.expiryDate)){
+   renderError('Use the example contract, expiry and standard profile, or open Risk directly to enter a different contract.');return;
+  }
   if(!exactContract||!/^\d{4}-\d{2}-\d{2}$/.test(expiry)){renderError('Enter the exact listed contract code and source-supplied expiry date.');return;}
   const costSource=$('costSource').value.trim(),costAsOf=$('costAsOf').value;
   if(!costSource||!/^\d{4}-\d{2}-\d{2}$/.test(costAsOf)){renderError('Enter the source and date for commission, spread and slippage assumptions.');return;}
@@ -80,10 +88,32 @@ import { calculateFuturesPosition, formatMicros, parseMoneyMicros } from "./futu
     '<div><span class="muted">Tick size / tick value</span><b>'+escapeHtml(tickSize)+' / '+formatMicros(parseMoneyMicros(tickValue))+'</b></div></div>'+
     '<p class="fine-print"><b>'+resultStatus+'</b> · '+escapeHtml(exactContract)+' · expiry '+escapeHtml(expiryText)+' · '+escapeHtml(mode.value==='micro'?'micro':'standard')+' profile · reference set '+escapeHtml(spec?.specVersionId||market.specVersionId||'version-not-recorded')+' · core facts checked '+escapeHtml(checkedAt)+' · effective '+escapeHtml(spec?.specEffectiveFrom||market.specEffectiveFrom||'not established')+sourceLink+'. Cost source: '+escapeHtml(costSource)+' · as of '+escapeHtml(costAsOf)+'. The expiry and contract code are user-entered and are not reconciled against an exchange calendar.</p>'+warning+
     '<p class="fine-print">USD arithmetic uses integer micro-dollar amounts and whole ticks. FX conversion, margin, liquidation, correlated exposure, session limits and event risk are not included.</p>';
+   if(study){
+    const note=document.createElement('p');
+    note.textContent='Synthetic education example · '+study.reference.id+' v'+study.reference.version+
+      ' · Example contract and expiry. Entered capital, distances, and costs are assumptions.';
+    out.prepend(note);
+   }
   }catch(error){renderError(error.message);}
  }
  sel.addEventListener('change',()=>{syncMode();calculate();});
  mode.addEventListener('change',calculate);
- document.getElementById('calculateRisk')?.addEventListener('click',calculate);
+ document.getElementById('calculateRisk')?.addEventListener('click',()=>{reviewNeeded=false;calculate();});
  syncMode();
+ mountToolStudy(id=>contracts.find(market=>market.id===id),(reference,profile)=>{
+  sel.value=reference.scenario.symbol.toLowerCase(); mode.value='standard';syncMode();
+  const fields={ exactContract:profile.exactContract, expiryDate:profile.expiry, balance:profile.balance,
+    riskPct:profile.riskPercent, maxContracts:profile.maxContracts, stopTicks:profile.stopTicks,
+    targetTicks:profile.targetTicks, commission:profile.commissionPerContract, spreadTicks:profile.spreadTicks,
+    slippageTicks:profile.slippageTicks, costSource:profile.costSource, costAsOf:profile.costAsOf,
+    dailyLossRemaining:'',drawdownRemaining:'' };
+  for(const [id,value] of Object.entries(fields))$(id).value=value;
+  study={reference,fields};reviewNeeded=true;
+  out.textContent='Example inputs loaded. Verify the assumptions, then choose Calculate conditional size.';
+ },()=>{
+  if(!study)return;
+  for(const id of Object.keys(study.fields))$(id).value=$(id).defaultValue;
+  study=null;reviewNeeded=false;
+  out.textContent='Reload the example or enter your own assumptions.';
+ });
 })();

@@ -1,6 +1,8 @@
 import {
   ENGINE_VERSION, parseSignalCsv, runExperiment, tradesToCsv, decimateEquity
 } from "./strategy-backtest-engine.mjs";
+import { mountStudyNotes, mountToolStudy } from "./academy-tool-handoff.mjs";
+import { studyCsv } from "./academy-tool-example.mjs";
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -14,6 +16,16 @@ import {
   let lastResult = null;
   let lastSummary = null;
   let cloudHistory = [];
+  let study = null;
+  const fixtureFields=["marketSymbol","timeframe","timezone","dataSource","datasetId","strategyCalendar",
+    "strategySignalTiming","downloadDate","volumeUnits","signalSourceNotes","strategyRightsReference","tickSize","tickValue"];
+  function lockFixture(locked){
+    for(const id of fixtureFields){
+      const field=$(id);
+      if(field.tagName==="SELECT")field.disabled=locked;
+      else field.readOnly=locked;
+    }
+  }
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -340,17 +352,42 @@ import {
   async function run(){
     if(!csvText)throw new Error("Choose a valid signal CSV before running the test.");
     const config=getConfig();
+    const source=study;
+    if(source){
+      // Keep the generated fixture and its immutable identifiers paired.
+      Object.assign(config,source.provenance);
+      config.rights.persist=false;
+    }
     if(!config.marketSymbol||!config.timeframe)throw new Error("Enter the market symbol and chart timeframe.");
     $("runStrategy").disabled=true;$("runStrategy").textContent="Running deterministic test…";
     setStatus("Validating dataset, hashing inputs and running chronological splits…");
     try{
       const result=await runExperiment(csvText,config,csvFile?.name||"uploaded.csv");
+      if(source && study!==source)return;
       renderResult(result);
+      if(source){
+        const notes=$("strategyStudyNotes");
+        notes.hidden=false;
+        mountStudyNotes(notes.querySelector("div"),source.reference,source.session,result.manifest.runFingerprint);
+      }
     }finally{
       $("runStrategy").disabled=false;$("runStrategy").textContent="Run reproducible backtest";
     }
   }
-  $("strategyCsv")?.addEventListener("change",e=>previewFile(e.target.files?.[0]||null));
+  function clearStudy(){
+    if(!study)return;
+    study=null;
+    $("strategyStudyNotes").hidden=true;
+    $("strategyStudyNotes").querySelector("div").replaceChildren();
+    $("strategyResultsContent").classList.add("strategy-hidden");
+    $("strategyResultsEmpty").hidden=false;
+    lastResult=null;lastSummary=null;
+    $("strategyResearchRights").checked=false;
+    $("strategyPersistRights").disabled=false;
+    lockFixture(false);
+    previewFile(null);
+  }
+  $("strategyCsv")?.addEventListener("change",e=>{clearStudy();previewFile(e.target.files?.[0]||null);});
   $("runStrategy")?.addEventListener("click",()=>{
     run().catch(error=>{
       $("strategyDataQuality").className="strategy-quality bad";
@@ -363,4 +400,36 @@ import {
   renderHistory();
   loadCloudHistory().catch(error=>setStatus("Cloud history unavailable; local runs remain available: "+error.message,true));
   window.addEventListener("resize",()=>{if(lastResult){drawLine($("strategyEquityChart"),decimateEquity(lastResult.fullSample.equityCurve,500),"equity",true);drawLine($("strategyDrawdownChart"),decimateEquity(lastResult.fullSample.equityCurve,500),"drawdownUsd",true);}});
+  mountToolStudy(async (id,signal)=>{
+    const response=await fetch("/ict-futures/data/market-universe.json",{signal});
+    if(!response.ok)throw new Error("Contract reference unavailable.");
+    const data=await response.json();
+    return data.markets?.find(market=>market.id===id);
+  },(reference,profile,session)=>{
+    clearStudy();
+    const key=reference.id+"-v"+reference.version;
+    const provenance={marketSymbol:profile.exactContract,timeframe:"5m",timezone:"UTC",
+      dataSource:"Synthetic Academy scenario "+key,datasetId:key+"-repeated-fixture",
+      sessionCalendar:"Synthetic UTC five-minute grid",
+      signalTiming:"declared-causal",downloadDate:profile.costAsOf,volumeUnits:"",
+      signalSourceNotes:"Four repetitions of the synthetic case. A close outside the prior candle range marks a signal for the next bar. No ICT detector."};
+    const fields={strategyName:"Synthetic study · "+reference.scenario.title,marketSymbol:provenance.marketSymbol,
+      timeframe:provenance.timeframe,timezone:provenance.timezone,dataSource:provenance.dataSource,
+      datasetId:provenance.datasetId,strategyCalendar:provenance.sessionCalendar,strategySignalTiming:provenance.signalTiming,
+      downloadDate:provenance.downloadDate,volumeUnits:provenance.volumeUnits,signalSourceNotes:provenance.signalSourceNotes,
+      strategyRightsReference:key,modelId:"custom",startingCapital:profile.balance,riskPercent:profile.riskPercent,
+      maxContracts:profile.maxContracts,tickSize:profile.tickSize,tickValue:profile.tickValue,stopTicks:profile.stopTicks,
+      targetRR:profile.targetRR,commissionPerSide:profile.commissionPerSide,slippageTicks:"1",
+      costSource:profile.costSource,costAsOf:profile.costAsOf,maxBarsInTrade:"4"};
+    const csv=studyCsv(reference,profile);
+    parseSignalCsv(csv);
+    for(const [id,value] of Object.entries(fields))$(id).value=value;
+    for(const id of ["strategyResearchRights","strategyPersistRights","strategyExportRights"])$(id).checked=false;
+    $("strategyPersistRights").disabled=true;
+    lockFixture(true);
+    $("strategyCsv").value="";
+    study={reference,session,provenance};
+    previewFile(new File([csv],key+".csv",{type:"text/csv"}));
+    setStatus("Review the synthetic inputs and confirm local research permission before running.");
+  },clearStudy);
 })();
