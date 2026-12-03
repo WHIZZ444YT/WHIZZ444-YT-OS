@@ -61,7 +61,7 @@ def progress_page(academy, playbooks, assignments, json_script):
       <ul class="analytics-bars" data-analytics-weeks></ul></section>
     <section><h2>Learning goals</h2><p>Current day and week, independent of the date filter.</p>
       <ul class="analytics-bars" data-analytics-goals></ul><a href="/academy/roadmap/">Open learning roadmap</a></section>
-    <section><h2>Practice history</h2><p>Owner-scoped replay decisions include a saved date. Older undated replays remain in the practice lab.</p>
+    <section><h2>Practice history</h2><p>Submitted studio attempts and dated replay decisions appear here. Older undated replays remain in the practice lab.</p>
       <ol data-analytics-practice></ol>
       <button type="button" data-analytics-more-practice hidden>Show older attempts</button></section>
   </div>

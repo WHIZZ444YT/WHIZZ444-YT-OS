@@ -1,0 +1,28 @@
+.practice-studio-grid, .practice-studio-brief, [data-studio-active] {
+  color: var(--os-text);
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.practice-studio-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.practice-studio-grid article, .practice-studio-brief, [data-studio-active] {
+  min-inline-size: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--os-border, var(--os-muted));
+  background: var(--os-bg);
+  border-radius: 0.75rem;
+}
+.practice-studio-brief, [data-studio-active] { margin-block: 1rem; }
+.practice-studio-brief dt { font-weight: 650; }
+.practice-studio-brief dd { margin-inline-start: 0; }
+.practice-studio-grid :focus-visible, .practice-studio-brief :focus-visible,
+[data-studio-active] :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 3px; }
+[data-studio-active] [hidden] { display: none; }
+[data-studio-active] :is(input, select, img, button) { max-inline-size: 100%; }
+[data-studio-active] :is(input, select, button) { min-block-size: 2.75rem; font: inherit; }
+[data-studio-active] button + button { margin-inline-start: 0.5rem; }
+.studio-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }

@@ -88,7 +88,9 @@ export function learningAnalytics(catalog, records, { from, to, dayFor, today, s
     return validDate(value?.studyDate) && timestamp(updatedAt)
       ? [dated(id, 'Journal', updatedAt, { day: value.studyDate })] : [];
   });
-  const practice = records.practice.map(row => dated(row.id, 'Replay', row.at)).filter(Boolean).sort(newest);
+  const practice = records.practice.map(row => dated(row.id, row.title ?? 'Bar replay', row.at, {
+    href: row.href ?? '/academy/practice/13/',
+  })).filter(Boolean).sort(newest);
   const practices = recent(practice);
   const selectedProgress = recent(progress);
   const selectedAssessments = recent(assessmentRows);

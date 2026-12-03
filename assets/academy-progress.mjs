@@ -3,13 +3,17 @@ import { dateInZone, validDate } from './academy-journal-model.mjs';
 import { learningAnalytics } from './academy-progress-model.mjs';
 import { PRACTICE_KEY } from './ict-practice-state.mjs';
 import { openLearningRecords } from './learning-records.mjs';
+import { PRACTICE_ATTEMPT, validAttempt } from './academy-practice-attempts.mjs';
 
 const fields = Object.entries({
   assessments: 'assessment-attempt', assignments: 'assignment-submission', playbooks: 'model-study',
   notes: 'learning-note', journal: 'learning-reflection', goals: 'roadmap-goals', intervals: 'study-interval',
+  studio: PRACTICE_ATTEMPT,
 });
 const PAGE_SIZE = 15;
 const replayKey = PRACTICE_KEY + 'replay';
+const practiceTitles = { '11': 'Chart annotation', '12': 'Session plan', '14': 'Sample backtest',
+  '15': 'Risk calculation', '16': 'Trade review' };
 const root = document.querySelector('[data-academy-analytics]');
 if (root) mount(root);
 
@@ -30,6 +34,16 @@ function replayRecords(owner) {
     }
   }
   return [...new Map(observations.map(row => [row.id + ':' + row.at, row])).values()];
+}
+
+function studioRecords(rows) {
+  return rows.flatMap(row => {
+    const exerciseId = row.value?.exerciseId;
+    const lab = /^lab-(11|12|14|15|16)$/.exec(exerciseId)?.[1];
+    if (!lab || !validAttempt(row.value, exerciseId) || row.value.status !== 'submitted') return [];
+    return [{ id: row.id, at: row.updatedAt, title: practiceTitles[lab],
+      href: '/academy/practice/' + lab + '/?studio=1#practice-workspace' }];
+  });
 }
 
 function node(tag, label) {
@@ -94,7 +108,7 @@ function mount(root) {
       ['Concepts completed', result.conceptsDone + ' / ' + catalog.lessons.length, 'Current lessons with required completion evidence.'],
       ['Modules completed', result.modulesDone + ' / ' + result.modules.length, 'Modules with all required concepts complete.'],
       ['Playbooks studied', result.playbooks, 'Distinct playbooks with a saved study revision.'],
-      ['Practice attempts', result.practiceCount, 'Distinct replay attempts with an owner-scoped dated decision.'],
+      ['Practice attempts', result.practiceCount, 'Distinct submitted studio attempts and dated replay attempts.'],
       ['Assignments submitted', result.assignments, 'Distinct assignment briefs with a submitted revision.'],
       ['Assessments attempted', result.assessments, 'Distinct submitted attempts, including manual review and older versions.'],
       ['Latest quiz score', percent(result.latest), 'Most recent graded current assessment, by submission time.'],
@@ -154,7 +168,7 @@ function mount(root) {
       const attempts = [...new Map([...result.practice].reverse().map(row => [row.id, row])).values()].sort((a, b) => b.at.localeCompare(a.at));
       page('practice', attempts, row => {
         const item = node('li', row.day + ' · ');
-        item.append(link('Bar replay', '/academy/practice/13/'));
+        item.append(link(row.kind, row.href));
         return item;
       }, 'No dated replay decisions in this range.');
       page('topics', result.topics, row => {
@@ -217,7 +231,8 @@ function mount(root) {
       records = Object.fromEntries(fields.map(([name], index) => [name, values[index]]));
       records.goals = records.goals[0]?.value;
       records.progress = progress;
-      records.practice = replayRecords(owner);
+      records.practice = [...replayRecords(owner), ...studioRecords(records.studio)];
+      delete records.studio;
       render();
       get('data').hidden = false;
     } catch {
