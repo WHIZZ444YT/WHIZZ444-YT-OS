@@ -26,3 +26,30 @@
 [data-studio-active] :is(input, select, button) { min-block-size: 2.75rem; font: inherit; }
 [data-studio-active] button + button { margin-inline-start: 0.5rem; }
 .studio-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.chart-practice { font-size: 1rem; color: var(--os-text); overflow-wrap: anywhere; }
+.chart-practice [hidden] { display: none; }
+.chart-practice label { display: grid; gap: 0.5rem; min-inline-size: 0; }
+.chart-practice select, .chart-practice input, .chart-practice button {
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font: inherit;
+}
+.chart-practice form, .chart-practice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+.chart-practice fieldset {
+  min-inline-size: 0;
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--os-muted);
+}
+.chart-practice-canvas { position: relative; block-size: clamp(220px, 48vw, 420px); }
+.chart-practice-canvas > div { inline-size: 100%; block-size: 100%; }
+.chart-practice-canvas > svg { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: hidden; }
+.chart-practice details { max-inline-size: 100%; overflow-x: auto; }
+.chart-practice :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 3px; }

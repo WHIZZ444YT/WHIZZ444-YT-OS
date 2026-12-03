@@ -4,11 +4,12 @@ import { learningAnalytics } from './academy-progress-model.mjs';
 import { PRACTICE_KEY } from './ict-practice-state.mjs';
 import { openLearningRecords } from './learning-records.mjs';
 import { PRACTICE_ATTEMPT, validAttempt } from './academy-practice-attempts.mjs';
+import { CHART_PRACTICE, chartFixture, validateChartAttempt } from './academy-chart-practice-state.mjs';
 
 const fields = Object.entries({
   assessments: 'assessment-attempt', assignments: 'assignment-submission', playbooks: 'model-study',
   notes: 'learning-note', journal: 'learning-reflection', goals: 'roadmap-goals', intervals: 'study-interval',
-  studio: PRACTICE_ATTEMPT,
+  studio: PRACTICE_ATTEMPT, chartPractice: CHART_PRACTICE,
 });
 const PAGE_SIZE = 15;
 const replayKey = PRACTICE_KEY + 'replay';
@@ -43,6 +44,17 @@ function studioRecords(rows) {
     if (!lab || !validAttempt(row.value, exerciseId) || row.value.status !== 'submitted') return [];
     return [{ id: row.id, at: row.updatedAt, title: practiceTitles[lab],
       href: '/academy/practice/' + lab + '/?studio=1#practice-workspace' }];
+  });
+}
+
+function chartReplayRecords(rows) {
+  return rows.flatMap(row => {
+    const symbol = /^EDU-(NQ|ES)-REPLAY-01$/.exec(row.value?.dataset)?.[1];
+    if (!symbol || !validateChartAttempt(row, chartFixture('13', symbol))) return [];
+    return row.value.decisions.map(({ at }) => ({
+      id: row.id, at, title: 'Blind replay',
+      href: '/academy/practice/13/?chart=1&instrument=' + symbol + '#practice-workspace',
+    }));
   });
 }
 
@@ -231,8 +243,9 @@ function mount(root) {
       records = Object.fromEntries(fields.map(([name], index) => [name, values[index]]));
       records.goals = records.goals[0]?.value;
       records.progress = progress;
-      records.practice = [...replayRecords(owner), ...studioRecords(records.studio)];
+      records.practice = [...replayRecords(owner), ...studioRecords(records.studio), ...chartReplayRecords(records.chartPractice)];
       delete records.studio;
+      delete records.chartPractice;
       render();
       get('data').hidden = false;
     } catch {

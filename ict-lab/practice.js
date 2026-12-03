@@ -4,6 +4,7 @@ import {runExperiment, tradesToCsv} from './strategy-backtest-engine.mjs';
 import {PRACTICE_KEY, FIXTURE_DATE, FIXTURE_START, closedBarTime, readAttempt, appendDecision, labRisk, journalRestorePlan, upgradeJournalBackup} from './ict-practice-state.mjs';
 import {ownerFor, sessionToken} from './academy-dashboard.mjs';
 import {practiceStudio} from './academy-practice-studio.mjs';
+import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
 
 /* ICT Lab practice. All sample prices are deterministic teaching examples. */
 (() => {
@@ -12,7 +13,19 @@ import {practiceStudio} from './academy-practice-studio.mjs';
   const inversion=document.querySelector('[data-ifvg-practice]');
   if(!root&&!inversion) return;
   const lab=root?.dataset.ictPractice;
-  const useStudio=lab&&lab!=='13'&&new URLSearchParams(globalThis.location?.search).get('studio')==='1';
+  const options=new URLSearchParams(globalThis.location?.search);
+  if(root&&['11','13'].includes(lab)&&options.get('chart')==='1'){
+    import('./academy-chart-practice.mjs').then(({mountChartPractice})=>{
+      root.replaceChildren();
+      mountChartPractice(root,lab);
+    }).catch(()=>{
+      const paragraph=document.createElement('p');
+      paragraph.textContent='The chart workspace could not load. Return to the exercise or reload to retry.';
+      root.append(paragraph);
+    });
+    return;
+  }
+  const useStudio=lab&&lab!=='13'&&options.get('studio')==='1';
   let studio;
   function studioInstrument(select){
     if(!studio)return;
@@ -28,8 +41,7 @@ import {practiceStudio} from './academy-practice-studio.mjs';
   const playbooks=[...document.querySelectorAll('[data-journal-playbooks] option')].map(option=>option.value);
   const reference=document.querySelector('#ict-practice-reference');
   const {contracts={},sessionIds=[]}=reference?JSON.parse(reference.textContent):{};
-  const raw=[[4,6,2,5],[5,7,3,6],[6,7,1,3],[3,4,0,2],[2,7,1,6],[6,10,5,9],[9,12,8,11],[11,12,7,8],[8,10,6,9],[9,14,8,13],[13,15,12,14],[14,15,9,10]];
-  const sample=symbol=>raw.map(row=>row.map(n=>(symbol==='ES'?5000:20000)+n));
+  const sample=symbol=>REPLAY_ROWS.map(row=>row.map(n=>(symbol==='ES'?5000:20000)+n));
   const samples=['NQ','ES'];
   const key=PRACTICE_KEY;
   const recordKeys=group=>Object.keys(localStorage).filter(k=>k.startsWith(key+group+'.')).sort();
@@ -86,7 +98,7 @@ import {practiceStudio} from './academy-practice-studio.mjs';
   function annotation(box){
     choose(box,'Instrument',samples,(host,symbol)=>{
       const offset=symbol==='ES'?5000:20000;
-      const bars=[[5,7,3,6],[6,7,1,3],[3,4,2,3],[3,4,0,2],[2,8,2,7],[7,10,5,9]]
+      const bars=ANNOTATION_ROWS
         .map(row=>row.map(price=>price+offset));
       const preview=add(host,'section');
       const coords=v=>[[2,+v.level,1],[+v.swing,bars[+v.swing-1]?.[2],2],[+v.sweep,bars[+v.sweep-1]?.[2],3],
