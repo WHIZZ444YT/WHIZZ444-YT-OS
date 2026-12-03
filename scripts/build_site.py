@@ -10,6 +10,7 @@ from import_authorized_contract_lifecycle import validate_snapshot
 from build_academy import build_academy, verified_lesson_videos
 from build_ict_lab import build_ict_lab
 from build_route_manifest import route_manifest
+from build_academy_notebook import NOTEBOOK_ASSETS, NOTEBOOK_ROUTE, notebook_page
 from build_reports import reports_markup
 from ict_crosswalk import IctCrosswalk, PUBLIC_MODELS
 from public_market_context import build_market_context, market_context_text
@@ -257,7 +258,7 @@ def futures_terminal_bundle():
 
 def shell(title, description, body, page_path='/', extra_head='', right_panel='', *, canonical_path=None):
     canonical_path = page_path if canonical_path is None else canonical_path
-    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path == '/account/' else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
+    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
     og_url = escape(SITE_URL + canonical_path) if SITE_URL else ''
     speed_insights = '<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script><script defer src="/_vercel/speed-insights/script.js"></script>'
     area = escape(current_area(page_path))
@@ -647,6 +648,10 @@ def build():
     playbook_data=load(ROOT/'ict-futures/data/ict-playbook.json',{})
     crosswalk = IctCrosswalk(academy_data, catalog, playbook_data)
     build_academy(DIST, academy_data, SITE_URL, crosswalk)
+    write(DIST / "academy/notes/index.html", shell(
+        "Academy notebook | Futures Intelligence OS", "Personal ICT learning notebook.",
+        page_intro("ICT Academy", "Knowledge notebook", "Capture and review your learning notes.")
+        + notebook_page(academy_data, catalog, json_script), NOTEBOOK_ROUTE, NOTEBOOK_ASSETS))
     academy_canonical_routes, media_search_rows = build_ict_lab(ROOT, DIST, shell, write, academy, json_script, catalog, crosswalk, mdata, page_intro,
                                                            academy_tracks=academy_data["tracks"],
                                                            academy_tutorials=academy_data["learningProgram"]["tutorials"])

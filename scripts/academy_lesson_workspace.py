@@ -1,4 +1,5 @@
 """Static controls for canonical Academy lessons."""
+from html import escape
 
 LESSON_OUTLINE = (
     (1, "Overview"), (2, "Instruments and sessions"), (3, "Prerequisites"),
@@ -20,10 +21,11 @@ def lesson_outline():
             f'<h2>Lesson sections</h2><ul>{links}</ul></nav>')
 
 
-def lesson_drafts():
+def lesson_drafts(lesson_id):
     return (
         '<section class="lesson-section lesson-drafts" id="lesson-drafts" tabindex="-1" data-lesson-drafts>'
         '<h2>Personal notes and assignment draft</h2>'
+        f'<p><a href="/academy/notes/?lesson={escape(lesson_id, quote=True)}">Open notebook for this lesson</a></p>'
         '<p>Drafts are saved on this device for the active learner. '
         '<a href="#study-section-17">Read the assignment</a> and its review criteria.</p>'
         '<div data-draft-editor hidden>'
