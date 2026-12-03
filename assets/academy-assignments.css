@@ -1,0 +1,37 @@
+.academy-assignments { color: var(--os-text); font-size: 1rem; overflow-wrap: anywhere; }
+.assignment-layout { display: grid; align-items: start; gap: 16px; }
+.academy-assignments .content-section { min-inline-size: 0; padding: clamp(16px, 2.5vw, 24px); }
+.os-main-column .academy-assignments p { font-size: 1rem; }
+.academy-assignments label { display: block; margin-block: 8px; }
+.academy-assignments :is(input:not([type=checkbox]), textarea, select) {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin-block-start: 4px;
+  color: var(--os-text);
+  background: var(--os-bg);
+  border: 1px solid var(--os-line-strong);
+  border-radius: 8px;
+  font: inherit;
+}
+.academy-assignments textarea { resize: vertical; }
+.academy-assignments fieldset { min-inline-size: 0; border: 1px solid var(--os-line); border-radius: 8px; }
+.academy-assignments button:not(.primary-button) {
+  min-block-size: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--os-line-strong);
+  border-radius: 8px;
+  color: var(--os-text);
+  background: var(--os-control-surface);
+}
+.assignment-mark { border-block-start: 1px solid var(--os-line); padding-block: 8px; }
+.assignment-mark label { min-inline-size: 0; }
+.assignment-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.academy-assignments pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.academy-assignments :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 2px; }
+.academy-assignments li { margin-block: 6px; }
+.academy-assignments [data-assignment-history] button { white-space: normal; text-align: start; }
+.academy-assignments [aria-current="true"] { border-color: var(--os-focus); font-weight: 750; }
+@media (min-width: 1000px) {
+  .assignment-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+}
