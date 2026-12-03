@@ -407,6 +407,7 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
                 '<h2>Continue learning</h2><p data-learning-title></p>'
                 '<a class="primary-button" data-learning-action href="/academy/learn/">Browse curriculum</a>'
                 f'<p>{link("Learning journal", JOURNAL_ROUTE)}</p>'
+                '<p><a href="/academy/progress/">View learning progress</a></p>'
                 '<p data-learning-status role="status"></p>'
                 '<div data-learning-evidence hidden><h3>Path and progress</h3><dl>'
                 '<dt>Current curriculum path</dt><dd data-learning-path></dd>'

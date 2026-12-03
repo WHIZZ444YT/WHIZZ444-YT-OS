@@ -1,4 +1,5 @@
 import { isLearningUser, openLearningRecords } from './learning-records.mjs';
+import { installStudyTimer } from './academy-study-timer.mjs';
 
 export const SESSION = 'finance-os-supabase-session-v1';
 export const RESUME = '6a19e001-e0fe-43b1-8604-978bbf36b1dd';
@@ -81,6 +82,8 @@ function trackLesson(lesson) {
   const token = sessionToken();
   let writes = Promise.resolve();
   if (!tutorial) {
+    const practice = lesson.querySelector('#study-section-17 .exercise-checks');
+    if (practice) installStudyTimer(practice, ownerFor, sessionToken, SESSION);
     const owner = ownerFor(token, AbortSignal.timeout(8000));
     owner.then(name => writeLocal(name, token, 'resume', RESUME, { id })).catch(() => {});
   }
