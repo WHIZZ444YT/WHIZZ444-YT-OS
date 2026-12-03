@@ -4,7 +4,7 @@ import { openLearningRecords } from './learning-records.mjs';
 const KIND = 'lesson-draft';
 const MAX_DRAFT_LENGTH = 12000;
 
-async function draftId(lesson) {
+export async function draftId(lesson) {
   const data = new TextEncoder().encode('fios:academy:lesson-draft:' + lesson);
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   return Array.from(hash.slice(0, 16), (byte, i) =>
