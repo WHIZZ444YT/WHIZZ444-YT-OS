@@ -1,0 +1,52 @@
+.academy-analytics {
+  color: var(--os-text);
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.academy-analytics [hidden] { display: none; }
+.academy-analytics h2 { margin: 0 0 0.5rem; }
+.academy-analytics li + li { margin-block-start: 0.5rem; }
+.academy-analytics p { margin-block: 0.5rem; }
+.academy-analytics form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
+.academy-analytics form label { display: grid; gap: 0.5rem; min-inline-size: 0; }
+.academy-analytics input, .academy-analytics button {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--os-text);
+  background: var(--os-bg);
+  border: 1px solid var(--os-muted);
+  border-radius: 0.5rem;
+}
+
+.academy-analytics :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 3px; }
+.academy-analytics a { text-decoration: underline; text-underline-offset: 0.16em; }
+.academy-analytics [data-analytics-data] > section,
+.analytics-grid > section { margin-block: 1rem; min-inline-size: 0; }
+.analytics-metrics, .analytics-grid, .analytics-calendar {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.analytics-metrics > div, .analytics-grid > section {
+  margin: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  min-inline-size: 0;
+  border: 1px solid var(--os-border, var(--os-muted));
+  border-radius: 0.75rem;
+}
+.analytics-metrics dd { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.analytics-metrics dd span {
+  display: block;
+  color: var(--os-muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.analytics-bars, .analytics-calendar { list-style: none; padding: 0; }
+.analytics-calendar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+.analytics-calendar li { padding: 0.5rem; border: 1px solid var(--os-border, var(--os-muted)); }
+.analytics-calendar li + li { margin: 0; }
+.analytics-bars progress { display: block; inline-size: 100%; }

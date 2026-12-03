@@ -2,6 +2,7 @@ import './session-time.js';
 import {formatMicros} from './futures-risk-engine.mjs';
 import {runExperiment, tradesToCsv} from './strategy-backtest-engine.mjs';
 import {PRACTICE_KEY, FIXTURE_DATE, FIXTURE_START, closedBarTime, readAttempt, appendDecision, labRisk, journalRestorePlan, upgradeJournalBackup} from './ict-practice-state.mjs';
+import {ownerFor, sessionToken} from './academy-dashboard.mjs';
 
 /* ICT Lab practice. All sample prices are deterministic teaching examples. */
 (() => {
@@ -258,7 +259,12 @@ import {PRACTICE_KEY, FIXTURE_DATE, FIXTURE_START, closedBarTime, readAttempt, a
             field(f,'action','Decision',['Wait','Skip','Enter long','Enter short']);
             field(f,'reason','Evidence at the current candle');
           },async v=>{
-            await withLock(()=>appendDecision(localStorage,k,prior,state,dataset,v.action,v.reason,pivots,bars.length));
+            const token=sessionToken();
+            const owner=await ownerFor(token,AbortSignal.timeout(4000)).catch(()=>null);
+            await withLock(()=>{
+              const observation=owner && sessionToken()===token ? {owner, at:new Date().toISOString()} : undefined;
+              return appendDecision(localStorage,k,prior,state,dataset,v.action,v.reason,pivots,bars.length,observation);
+            });
             draw(true);
           });
         }

@@ -14,6 +14,7 @@ from build_academy_notebook import NOTEBOOK_ASSETS, NOTEBOOK_ROUTE, notebook_pag
 from build_academy_journal import JOURNAL_ASSETS, JOURNAL_ROUTE, journal_page
 from build_academy_assessments import ASSESSMENTS_ASSETS, ASSESSMENTS_ROUTE, assessments_page
 from build_academy_assignments import ASSIGNMENTS_ASSETS, ASSIGNMENTS_ROUTE, assignment_catalog, assignments_page
+from build_academy_progress import PROGRESS_ASSETS, PROGRESS_ROUTE, progress_page
 from build_reports import reports_markup
 from ict_crosswalk import IctCrosswalk, PUBLIC_MODELS
 from build_model_study import MODEL_ASSETS, entry_model_study
@@ -262,7 +263,7 @@ def futures_terminal_bundle():
 
 def shell(title, description, body, page_path='/', extra_head='', right_panel='', *, canonical_path=None):
     canonical_path = page_path if canonical_path is None else canonical_path
-    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE, ASSIGNMENTS_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
+    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE, ASSIGNMENTS_ROUTE, PROGRESS_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
     og_url = escape(SITE_URL + canonical_path) if SITE_URL else ''
     speed_insights = '<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script><script defer src="/_vercel/speed-insights/script.js"></script>'
     area = escape(current_area(page_path))
@@ -670,6 +671,10 @@ def build():
         page_intro("ICT Academy", "Practical assignments", "Analyze a chart, record your evidence, and review your submission.")
         + assignments_page(assignments, json_script), ASSIGNMENTS_ROUTE, ASSIGNMENTS_ASSETS))
     write(DIST / "academy/assignments/worked-examples.json", json_script(worked_examples))
+    write(DIST / "academy/progress/index.html", shell(
+        "Academy progress | Futures Intelligence OS", "Private ICT Academy learning evidence.",
+        page_intro("ICT Academy", "Learning progress", "Review your completed lessons and saved study activity.")
+        + progress_page(academy_data, catalog["playbooks"], assignments, json_script), PROGRESS_ROUTE, PROGRESS_ASSETS))
     academy_canonical_routes, media_search_rows = build_ict_lab(ROOT, DIST, shell, write, academy, json_script, catalog, crosswalk, mdata, page_intro,
                                                            academy_tracks=academy_data["tracks"],
                                                            academy_tutorials=academy_data["learningProgram"]["tutorials"])

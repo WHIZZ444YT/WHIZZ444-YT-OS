@@ -26,7 +26,7 @@ export function readAttempt(raw, dataset, createId) {
   };
 }
 
-export function appendDecision(storage, key, prior, state, dataset, action, reason, knownLevels, totalBars) {
+export function appendDecision(storage, key, prior, state, dataset, action, reason, knownLevels, totalBars, observation) {
   if (storage.getItem(key) !== prior) throw new Error('This attempt changed in another tab. Reopen the replay to resume.');
   if (!['Wait', 'Skip', 'Enter long', 'Enter short'].includes(action) || !reason.trim()) throw new Error('Choose a decision and give a rationale.');
   if (!Number.isInteger(state.cursor) || state.cursor < 4 || state.cursor >= totalBars) throw new Error('Replay cursor is outside the active series.');
@@ -34,6 +34,7 @@ export function appendDecision(storage, key, prior, state, dataset, action, reas
     datasetId: dataset, datasetVersion: 1, attemptId: state.id,
     bar: state.cursor, nextCursor: state.cursor + 1, barClose: closedBarTime(state.cursor),
     action, reason: reason.trim(), knownLevels, revision: state.revision + 1,
+    ...(observation ? { learningObservation: observation } : {}),
   };
   // A single array write commits the decision and its next cursor. Older builds can still read the array.
   storage.setItem(key, JSON.stringify([...state.decisions, record]));
