@@ -18,4 +18,15 @@ Open `/academy/playbooks/` or `/entry-models/`, then open a model and expand **P
 
 The study uses the `model-study` collection in the existing device database. Opening a study form loads its record and newest five revisions. The tab keeps unsaved text while navigating or reloading, and **Save study record** adds a revision to durable storage. Signed-in reads require a verified session. Cloud sync is assigned to Phase 23.
 
+## Local verification
+
+Both cutover builds emitted 471 routes. Every existing anchor survived, and the Entry Models catalogue added nine deep links. Legacy Academy lesson and ICT Lab playbook HTML matched the base. The Chromium flow exercised 320px and 1440px layouts, keyboard activation, reload and Back. A two-tab edit exposed a competing revision and kept both values available for review. A forced storage failure preserved the operation ID on retry. A fixture confirmed device save with the page already loaded and offline, guest/account separation, and an expired session recovery state.
+
+| Route | 320px base → head | 1440px base → head |
+|---|---:|---:|
+| `/entry-models/` | 30.1 → 36.4 ms | 32.3 → 42.3 ms |
+| `/academy/playbooks/p01/` | 29.4 → 40.0 ms | 34.7 → 41.4 ms |
+
+Figures are median `DOMContentLoaded` from five local Chromium reloads per viewport. Hosted sign-in, cold offline navigation and field performance were untested.
+
 Rollback by reverting the application commit or restoring the previous static artifact while retaining the device database and pending writes.

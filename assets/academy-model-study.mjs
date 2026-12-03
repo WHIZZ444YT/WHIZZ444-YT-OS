@@ -218,7 +218,8 @@ function recordPanel(root) {
     session.dirty = !useSaved;
     if (useSaved) forget(session);
     else flush();
-    conflict.hidden = submit.disabled = false;
+    conflict.hidden = true;
+    submit.disabled = false;
     tell(useSaved ? 'Saved on this device.' : 'Draft kept. Save it as a new revision when ready.');
     submit.focus();
   }
