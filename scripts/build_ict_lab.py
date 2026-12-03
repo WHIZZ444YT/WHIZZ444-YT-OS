@@ -11,6 +11,7 @@ from ict_editorial import TERMINAL_PLACEMENTS, featured_for, learning_paths
 from ict_official_sources import CHARTER_INDEX, CREATOR_PLACEMENTS, MENTOR_FOLLOWUPS, OFFICIAL_SERIES, comparable_popular, creator_sources
 from ict_gap_register import gap_register, verification
 from ict_crosswalk import PUBLIC_MODELS
+from build_model_study import MODEL_ASSETS, playbook_study
 from ict_lesson_figures import IFVG, concept_diagrams
 from ict_specs import KNOWABLE, MODULES, PLAYBOOK_CONTEXT
 
@@ -269,6 +270,8 @@ def playbook_page(item, catalog, crosswalk, *, legacy=True):
     key = item["id"]
     session, eligible, long, short = PLAYBOOK_CONTEXT[key]
     academy = crosswalk.playbook_academy(key) if legacy else ""
+    study = "" if legacy else playbook_study(item, crosswalk, session, eligible, long, short)
+    back = "" if legacy else '<p><a href="/academy/playbooks/">Back to Academy playbooks</a></p>'
     media_note = {
         "P04": "The short is a worked example. Follow the Lab’s stated entry and expiration rules in the exercise.",
         "P07": "The Dhesi walkthrough is applied context. Chapter fit and playback need separate review.",
@@ -282,7 +285,7 @@ def playbook_page(item, catalog, crosswalk, *, legacy=True):
                                     [("Valid", "2026-06-02 10:05 ET", "The selected five-minute trigger closes above 20,115 while the declared 20,180 objective remains available."),
                                      ("Invalid", "2026-06-03 09:45 ET", "A five-minute bar closes below the plan's 20,065 invalidation before the entry."),
                                      ("No trade", "2026-06-05 16:00 ET", "The chosen trigger never closes before the declared review cutoff.")])
-    return (f'<div class="ict-reading"><p>{escape(item["summary"])}</p>'
+    return (f'<div class="ict-reading">{back}<p>{escape(item["summary"])}</p>'
             f'<p class="ict-muted">{escape(item["market"])} · {escape(item["timeframe"])}</p>'
             f'<p>Source context: {escape(item["attribution"])}. Lab Rule · {escape(key)} v1.</p>'
             f'<p><b>Session</b> {escape(session)}</p><p><b>Eligible state</b> {escape(eligible)}</p>'
@@ -290,7 +293,7 @@ def playbook_page(item, catalog, crosswalk, *, legacy=True):
             '<p>Record the first available objective before entry. A secondary objective requires a separate planned target.</p>'
             f'<h2>Direction-specific examples</h2><dl class="ict-scenarios"><dt>Long</dt><dd>{escape(long)}</dd>'
             f'<dt>Short</dt><dd>{escape(short)}</dd></dl>'
-            f'<h2>Practice scenarios</h2><dl class="ict-scenarios">{scenarios}</dl>'
+            f'{study}<h2>Practice scenarios</h2><dl class="ict-scenarios">{scenarios}</dl>'
             f'{weekly_plan}{crosswalk.teaching(key) if legacy else ""}<h2>Watch</h2>{resource_list(featured_for(key, catalog, item["sources"]), catalog, 3, media_note)}'
             f'{crosswalk.media(key, item["sources"]) if legacy else ""}{featured_index_link(key)}{creator_references(key, catalog)}'
             f'<h2>Related concepts</h2>{items([lesson_link(k) for k in item["concepts"]])}'
@@ -378,8 +381,9 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
         heading = page_intro("ICT Academy", title, subtitle)
         layout = (heading + f'<section class="content-section ict-public ict-academy" data-ict-view="{view}">'
                   + menu + watch_jump + academy_body + '</section>')
+        academy_assets = MODEL_ASSETS if view == "playbooks" and path != url("playbooks") else ""
         write(dist / academy_path.lstrip("/") / "index.html",
-              shell(f"{title} | ICT Academy", subtitle or title, layout, academy_path, assets + extra,
+              shell(f"{title} | ICT Academy", subtitle or title, layout, academy_path, assets + extra + academy_assets,
                     canonical_path=canonical_path))
         if path == url("learn"):
             home_menu = menu.replace('href="/academy/learn/" aria-current="page"',
@@ -521,7 +525,8 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
          + f'<p>{link("Compare Academy model variants", "/entry-models/")}</p>',
          f"{len(plays)} Lab playbooks and {len(source['charter'])} separately attributed Charter lectures.",
          academy_content=search_form(url("playbooks")) + filter_control("Playbook sources", (
-             ("playbook", "Lab playbooks"), ("charter", "Original ICT Charter"))) + play_shelf + charter_shelf)
+             ("playbook", "Lab playbooks"), ("charter", "Original ICT Charter"))) + play_shelf + charter_shelf
+         + f'<p>{link("Compare Entry Models", "/entry-models/#model-catalogue")}</p>')
 
     lab_cards = []
     contracts = {}
