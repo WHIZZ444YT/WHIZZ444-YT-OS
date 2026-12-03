@@ -716,7 +716,9 @@ try {
   await assignment.waitForURL(assignmentLesson);
   await assignment.close();
   {
-    const models = await fixturePage({ viewport: { width: 320, height: 900 } });
+    const modelContext = await browser.newContext({ viewport: { width: 320, height: 900 }, serviceWorkers: 'block' });
+    await modelContext.route('**/*', blockExternal);
+    const models = await modelContext.newPage();
     await models.goto(site + '/academy/playbooks/');
     await models.getByRole('link', { name: /P01.*ICT 2022 Mentorship setup/ }).press('Enter');
     await models.waitForURL('**/academy/playbooks/p01/');
@@ -754,7 +756,7 @@ try {
     await notes.waitFor({ state: 'visible' });
     assert.equal(await notes.inputValue(), 'Second version');
     assert.equal(await model.getByRole('checkbox', { name: 'Bookmark this model' }).isChecked(), true);
-    const other = await models.context().newPage();
+    const other = await modelContext.newPage();
     await other.goto(site + '/entry-models/#model-ict-2022-model');
     const otherModel = other.locator('#model-ict-2022-model');
     await otherModel.locator('[data-model-record] > summary').press('Enter');
@@ -781,7 +783,7 @@ try {
     await fallback.locator('[data-model-chart-unavailable]').waitFor({ state: 'visible' });
     assert.ok(await fallback.getByRole('link', { name: 'Open the full Academy tutorial and references' }).isVisible());
     assert.ok(await fallback.getByRole('link', { name: /official source portal/ }).isVisible());
-    await models.close();
+    await modelContext.close();
   }
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
