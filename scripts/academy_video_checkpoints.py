@@ -10,7 +10,7 @@ VIDEO_ASSET = ('<link rel="stylesheet" href="/assets/academy-video-checkpoints.c
 
 
 def editorial_segment(video, lesson):
-    segment = video.get("segments", {}).get(lesson, {})
+    segment = (video.get("segments") or {}).get(lesson) or {}
     start, end = segment.get("startSeconds"), segment.get("endSeconds")
     if type(start) is not int or start < 0:
         query = parse_qs(urlsplit(video["url"]).query, keep_blank_values=True)

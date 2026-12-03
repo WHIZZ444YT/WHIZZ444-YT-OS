@@ -16,6 +16,18 @@ class AcademyVideoVerificationTests(unittest.TestCase):
             "segments": {"fixture": {"startSeconds": 25, "endSeconds": 75}},
         }, "fixture"), (25, 75))
 
+    def test_checkpoint_handles_null_optional_segment_metadata(self):
+        for segments in (None, {"fixture": None}):
+            with self.subTest(segments=segments):
+                self.assertEqual(editorial_segment({
+                    "url": "https://youtu.be/abcdefghijk?t=25s",
+                    "segments": segments,
+                }, "fixture"), (25, None))
+                self.assertEqual(editorial_segment({
+                    "url": "https://youtu.be/abcdefghijk",
+                    "segments": segments,
+                }, "fixture"), (None, None))
+
     def test_verified_watch_link_requires_exact_video_identity(self):
         video = {
             "resourceId": "fixture", "videoId": "abcdefghijk", "title": "Fixture",
