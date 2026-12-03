@@ -27,7 +27,9 @@ def source_url(value, *, discovery=False):
         if parts.scheme != "https" or not parts.hostname or parts.username or parts.password or parts.port:
             return ""
         search = parts.hostname in {"youtube.com", "www.youtube.com", "m.youtube.com"} and parts.path == "/results"
-        return value if bool(search and parse_qs(parts.query).get("search_query")) == discovery and (discovery or not search) else ""
+        if discovery:
+            return value if search and parse_qs(parts.query).get("search_query") else ""
+        return "" if search else value
     except ValueError:
         return ""
 
@@ -167,20 +169,20 @@ def resource_library(rows, group=""):
     creator_options = "".join(f'<option>{escape(name)}</option>'
                               for name in sorted({row["creator"] for row in selected}, key=str.casefold))
     formats = sorted({row["format"] for row in selected if row["format"]})
-    format_control = ('<label>Format <select name="format"><option value="">All formats</option>'
-                      + "".join(f'<option>{escape(name)}</option>' for name in formats) + '</select></label>') if formats else ""
+    format_control = ('<div><label for="resource-format">Format</label><select id="resource-format" name="format"><option value="">All formats</option>'
+                      + "".join(f'<option>{escape(name)}</option>' for name in formats) + '</select></div>') if formats else ""
     direct = "".join(card(row) for row in selected if row["kind"] != "discovery")
     discovery = "".join(card(row) for row in selected if row["kind"] == "discovery")
     return ('<section id="resource-library" class="resource-library" data-resource-library>'
             '<h2>Resource library</h2><p>Filter catalogued sources by type or creator.</p>'
             + (f'<p><a href="{LIBRARY}">Browse the complete resource library</a></p>' if group else
                '<p><a href="/academy/podcasts/">Podcasts</a> · <a href="/academy/mentors/">Mentors</a></p>')
-            + '<form hidden><label>Search resources <input name="term" type="search"></label>'
-            f'<label>Creator <select name="creator"><option value="">All creators</option>{creator_options}</select></label>'
-            f'<label>Resource type <select name="kind"><option value="">All types</option>{kind_options}</select></label>'
-            f'{format_control}<label>Collection <select name="collection"><option value="">All resources</option>'
+            + '<form hidden><div><label for="resource-term">Search resources</label><input id="resource-term" name="term" type="search"></div>'
+            f'<div><label for="resource-creator">Creator</label><select id="resource-creator" name="creator"><option value="">All creators</option>{creator_options}</select></div>'
+            f'<div><label for="resource-kind">Resource type</label><select id="resource-kind" name="kind"><option value="">All types</option>{kind_options}</select></div>'
+            f'{format_control}<div><label for="resource-collection">Collection</label><select id="resource-collection" name="collection"><option value="">All resources</option>'
             '<option value="saved">Saved resources</option><option value="recent">Recently opened</option>'
-            '</select></label><button type="reset">Clear filters</button></form>'
+            '</select></div><button type="reset">Clear filters</button></form>'
             '<p data-resource-results role="status"></p><p data-resource-status role="status"></p>'
             '<button type="button" data-resource-retry hidden>Retry device storage</button>'
             '<div data-resource-conflict hidden><p data-resource-comparison></p>'

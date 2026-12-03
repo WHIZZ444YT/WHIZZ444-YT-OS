@@ -75,7 +75,7 @@ if (root) {
   function render() {
     const tokens = textKey(value('term')).split(/\s+/).filter(Boolean);
     const collection = value('collection');
-    const ready = session?.db && current(session);
+    const ready = session?.loaded && current(session);
     const filtered = cards.filter(card => {
       const record = rows.get(card.key)?.value;
       return (!value('kind') || card.kind === value('kind')) &&
@@ -110,7 +110,7 @@ if (root) {
     }
     if (discovery) discovery.hidden = ![...visible].some(card => card.kind === 'discovery');
     more.hidden = filtered.length <= limit;
-    results.textContent = collection && !ready ? 'Device collection loading or unavailable.'
+    results.textContent = collection && !ready ? (session?.failed ? 'Device collection unavailable.' : 'Loading device collection.')
       : filtered.length ? 'Showing ' + visible.size + ' of ' + filtered.length + ' resources.'
         : collection === 'saved' ? 'No matching bookmarks.' : collection === 'recent'
           ? 'No matching recently opened resources.' : 'No resources match the selected filters.';
@@ -140,12 +140,14 @@ if (root) {
       const stored = await db.list(KIND);
       if (!current(state)) return;
       for (const row of stored) if (validRow(row)) rows.set(row.value.key, row);
+      state.loaded = true;
       status.textContent = '';
       restore(state);
     } catch {
       if (!current(state)) return;
       state.db?.close();
       state.db = undefined;
+      state.failed = true;
       retry.hidden = false;
       status.textContent = 'Device collections unavailable. Check your session or storage and retry.';
     }
