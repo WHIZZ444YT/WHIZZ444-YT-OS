@@ -1,0 +1,54 @@
+.model-study-layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr);
+  gap: 1rem;
+}
+.model-study-layout > *, .model-study { min-width: 0; }
+.model-study-layout nav ul { display: grid; list-style: none; gap: .5rem; padding: 0; }
+.model-study-layout nav .module-card { min-height: 0; }
+.model-study-layout nav .card-tag { margin-block-start: .25rem; }
+.model-study-detail, .model-study-record {
+  background: var(--os-bg);
+  border: 1px solid var(--os-line, var(--os-muted));
+  border-radius: .75rem;
+  color: var(--os-text);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  margin-block-end: .5rem;
+}
+.model-study-detail { scroll-margin-top: 7rem; }
+.model-study { font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
+.model-study p { font-size: 1rem; }
+.model-study h3, .model-study h4 { margin-block: 1rem .5rem; }
+.model-study dt { font-weight: 700; }
+.model-study dd { margin-inline-start: 0; margin-block-end: .5rem; }
+.model-study ul, .model-study ol { padding-inline-start: 1.5rem; }
+.model-study-id { color: var(--os-muted); }
+.model-study figure { margin-inline: 0; }
+.model-study svg { max-width: 100%; height: auto; }
+.model-study :is(a, button, input, select, textarea, summary):focus-visible,
+.model-study-layout :is(a, summary):focus-visible {
+  outline: 2px solid var(--os-focus);
+  outline-offset: 3px;
+}
+.model-study-record label, .model-study-record fieldset { display: block; margin-block: .5rem; }
+.model-study-record fieldset { min-inline-size: 0; border: 0; padding: 0; }
+.model-study-record input { accent-color: var(--os-focus); }
+.model-study-record :is(select, textarea, button) {
+  font: inherit;
+  border: 1px solid var(--os-line, var(--os-muted));
+  background: var(--os-bg);
+  color: var(--os-text);
+  border-radius: .4rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .5rem .75rem;
+}
+.model-study-record textarea { display: block; width: 100%; box-sizing: border-box; }
+.model-study-record button[type="submit"] { border-color: var(--os-focus); font-weight: 700; }
+.model-study-record button:disabled { opacity: .7; }
+.model-study-record [hidden] { display: none; }
+.model-study-record [data-model-conflict] { border-inline-start: .25rem solid var(--os-focus); padding-inline-start: .75rem; }
+.model-study-layout summary, .model-study-record summary { cursor: pointer; padding-block: .5rem; }
+@media (max-width: 760px) {
+  .model-study-layout { grid-template-columns: minmax(0, 1fr); }
+}
