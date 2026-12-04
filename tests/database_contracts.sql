@@ -116,4 +116,8 @@ values ('fred','fred:series_observations','DFF','Fixture','daily','2026-11-01',1
 set local role anon;
 select public.fixture_assert((select count(provider)=0 from public.economic_observations where provider='fred'),'direct FRED reads bypass approval');
 select public.fixture_assert((select value=12 from public.economic_observations where provider='fixture'),'public normalized reads lost');
+reset role;
+\ir ../supabase/migrations/20261204120000_add_private_learning_sync.sql
+\ir learning_cloud_contracts.sql
+
 rollback;

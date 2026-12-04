@@ -164,7 +164,8 @@ function recordPanel(section, identity, watch) {
 
 const studies = [...document.querySelectorAll('[data-video-study]')].map(container => {
   const watch = container.querySelector('[data-video-watch]');
-  const identity = { lesson: container.dataset.videoLesson, video: container.dataset.videoId };
+  const identity = { lesson: container.dataset.videoLesson, video: container.dataset.videoId,
+    version: Number(container.dataset.lessonVersion || 1) };
   const records = [...container.querySelectorAll('[data-video-record]')].map(section => recordPanel(section, identity, watch));
   return { container, records, loaded: false };
 });

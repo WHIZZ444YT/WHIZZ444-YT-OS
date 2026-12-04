@@ -46,7 +46,7 @@ def lesson_video_checkpoint(concept, video):
     )
     return (
         f'<details class="academy-video-study" data-video-study data-video-id="{escape(video["videoId"], quote=True)}" '
-        f'data-video-lesson="{escape(lesson, quote=True)}"><summary>Study with this video · {escape(concept["name"])}</summary>'
+        f'data-video-lesson="{escape(lesson, quote=True)}" data-lesson-version="{int(curriculum.get("contentVersion") or learning.get("contentVersion") or 1)}"><summary>Study with this video · {escape(concept["name"])}</summary>'
         f'<p><strong>{escape(video["title"])}</strong> · {escape(video["channelName"])}</p>'
         f'<p><strong>Lesson objective</strong> {escape(objectives[0])}</p><p>{stamp}</p>{practice}'
         f'<a class="primary-button" data-video-watch href="{escape(video["url"], quote=True)}" '
