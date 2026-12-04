@@ -1011,6 +1011,13 @@ try {
     });
     assert.deepEqual(atomic,{failure:true,count:0,held:0,committed:'committed',verified:'verified',
       pending:['76000000-0000-4000-8000-000000000011','76000000-0000-4000-8000-000000000012']});
+    await backup.evaluate(() => {
+      const key = 'finance-os-supabase-session-v1';
+      localStorage.setItem(key, JSON.stringify({access_token:'disposable-unverified-session'}));
+      window.dispatchEvent(new StorageEvent('storage',{key}));
+    });
+    await status.getByText(/Connect to verify this account/).waitFor();
+    assert.equal(await section.locator('[data-backup-queue]').textContent(),'');
     await backupContext.close();
   }
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });

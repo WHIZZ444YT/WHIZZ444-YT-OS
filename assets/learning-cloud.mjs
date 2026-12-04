@@ -60,6 +60,7 @@ function mount(panel) {
     state?.controller.abort();
     state?.db?.close();
     conflicts.replaceChildren();
+    status.textContent = '';
     details.hidden = true;
     signIn.hidden = true;
     more.hidden = true;

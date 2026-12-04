@@ -19,6 +19,8 @@ if (panel) {
     busy = false;
     actions.disabled = true;
     preview.hidden = recovery.hidden = true;
+    status.textContent = '';
+    find('queue').textContent = '';
     find('counts').textContent = '';
     find('recovery-counts').textContent = '';
     find('conflicts').hidden = true;
