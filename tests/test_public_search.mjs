@@ -14,6 +14,8 @@ test('public search ranks titles, honors aliases and constrains result types', (
   assert.deepEqual(search(index,'IFVG','concept').map(row=>row.id),[concept.id]);
   assert.deepEqual(search(index,'','lesson').map(row=>row.id),[lesson.id]);
   assert.deepEqual(search(index,'unavailable'),[]);
+  const library = {...record('page','/academy/videos/','ICT Academy video library'),label:'Academy videos'};
+  assert.equal(search(prepareIndex([library]),'videos')[0].href,library.href);
 });
 
 test('unknown types, off-site destinations and private records never enter the index', () => {

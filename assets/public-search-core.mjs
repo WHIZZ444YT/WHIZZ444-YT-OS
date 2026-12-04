@@ -28,7 +28,8 @@ export function prepareIndex(records) {
     const path = new URL(row.href, 'https://search.invalid');
     if (path.origin !== 'https://search.invalid' || path.pathname.startsWith('/account/') && path.hash) continue;
     if (!unique.has(row.href)) unique.set(row.href, {
-      ...row, titleWords: words(row.title), terms: words(row.title + ' ' + (row.keywords || '') + ' ' + categories[row.type]),
+      ...row, titleWords: words(row.title),
+      terms: words([row.title, row.keywords, row.label, categories[row.type]].join(' ')),
     });
   }
   return [...unique.values()];
