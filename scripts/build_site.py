@@ -612,6 +612,8 @@ def build():
             if 'property="og:image"' not in s: s=s.replace('</head>','<meta property="og:image" content="'+escape(SITE_URL+'/assets/social-card.png')+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+escape(SITE_URL+'/assets/social-card.png')+'"></head>',1)
         else:
             s=re.sub(r'<meta name="robots" content="index,follow">','<meta name="robots" content="noindex,follow">',s,count=1,flags=re.I)
+            if html == DIST/'futures-intelligence/index.html' and '<meta name="robots"' not in s:
+                s = s.replace('</head>', '<meta name="robots" content="noindex,follow"></head>', 1)
         # Repair only the generated contract-page comparison sentence; never run this through scripts.
         if html.parent.name == 'markets' and 'Comparison discipline:' in s:
             s=re.sub(r'(<p><strong>Comparison discipline:</strong>\s*)\[&#x27;(.*?)&#x27;\](\s*</p>)',r'\1\2\3',s,flags=re.I|re.S)
@@ -1164,7 +1166,7 @@ def build():
     setup = page_intro('Data Health', 'API keys and integration setup',
                        'Review owner setup steps and safe configuration status.')
     setup += ('<section class="content-section"><h2>Provider credentials</h2>'
-              '<p>Status describes the selected Worker environment. A configured key may still fail upstream validation.</p>'
+              '<p>Status describes the selected Worker environment. A configured key may still fail upstream validation. If the gateway is disabled or a key is missing, use the official links below. <a href="/data-health/#provider-registry">Check retrieval and stale snapshots in Data Health</a>.</p><p><a href="/status/">Review platform status and verification</a>.</p>'
               f'<ul id="providerCredentials" aria-live="polite">{integration_rows}</ul></section>')
     setup += ('<section class="content-section"><h2>Set up a provider</h2><ol>'
               '<li>Get owner approval for the provider and exact datasets, including permitted public display and reuse.</li>'
@@ -1218,8 +1220,9 @@ def build():
     # Status / docs pages
     status_rows=[('GitHub','Source repository and CI','WHIZZ444YT/WHIZZ444-YT-OS. This page is a dated implementation-branch snapshot; check the live PR and required checks for review status. The static frontend requires merge and a successful main deployment.'),('Vercel','Frontend hosting','The public frontend snapshot reviewed on 19 November 2026 was deployed from main. Check the latest production deployment and linked commit before release; a Worker update can deploy independently of static-site changes.'),('Supabase','Postgres and Auth','Active healthy Mumbai project. COT and private-workspace migrations 20261119125044 and 20261119125110 are applied; security and health advisors were clean. Real signup, two-user RLS and attachment flows still need dedicated test accounts.'),('Builder.io','Editorial CMS','Allow-listed proxy code exists; the public Content API key and read-only Admin PAT are not configured. The static Academy remains available.'),('Cloudflare','Edge API and cache','Worker 2.0.0 was deployed on 19 November 2026 with KV, 30-minute Cron and query-string redaction. The bounded no-search COT route returned a fresh TFF snapshot in the live site. Database writes, CMS and ingestion token remain not configured; other provider endpoints still require a full smoke test.')]
     rows=''.join(f'<tr><td><b>{escape(a)}</b><small>{escape(b)}</small></td><td>{escape(c)}</td></tr>' for a,b,c in status_rows)
-    body=page_intro('Platform operations','System status & integrations','This page deliberately reports verified account and runtime state. Configuration files in the repository are not evidence that a remote service has been provisioned or deployed.')
+    body=page_intro('Platform operations','System status & integrations','Review the last recorded platform checks and follow the links for current provider and release evidence.')
     body+='<p class="small-text">Platform and COT configuration were manually checked on 19 November 2026. This status page is a dated snapshot; provider availability changes independently. See <a href="/data-health/">Data Health &amp; Sources</a> for live endpoint checks and each response’s data-as-of time.</p>'
+    body+='<p><a href="/data-health/integrations/">Check integration setup and gateway credentials</a>. If a binding is missing or access is restricted, use the linked official sources. A stale snapshot is retained data with its original date.</p>'
     body+=f'<section class="content-section"><div class="table-wrap" role="region" aria-label="Platform service status" tabindex="0"><table class="status-table"><thead><tr><th>Service</th><th>Verified state</th></tr></thead><tbody>{rows}</tbody></table></div></section>'
     body+='<section class="content-section"><h2>Data state definitions</h2><p><span class="data-pill">LIVE API</span> received from a provider at request time · <span class="data-pill">SNAPSHOT</span> stored response · <span class="data-pill">DELAYED</span> provider-labelled delay · <span class="data-pill">OFFICIAL LINK</span> publisher page · <span class="data-pill">SEARCH LINK</span> provider search query · <span class="data-pill">STALE</span> retained last-known data · <span class="data-pill">UNAVAILABLE</span> no usable response.</p></section>'
     write(DIST/'status/index.html',shell('System Status | Futures Intelligence OS','Verified setup status for GitHub, Vercel, Supabase, Builder.io and Cloudflare.',body,'/status/'))
