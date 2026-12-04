@@ -364,8 +364,15 @@ function mountNotebook(root) {
     }
     if (!current(owner)) return;
     ui.hidden = false;
-    const id = new URL(location.href).searchParams.get('note');
-    renderSelection(id || owner.drafts.keys().next().value, !!lesson);
+    const url = new URL(location.href);
+    const fresh = url.searchParams.get('new') === '1';
+    const id = url.searchParams.get('note');
+    if (fresh) {
+      url.searchParams.delete('new');
+      history.replaceState(history.state, '', url);
+    }
+    renderSelection(fresh ? null : id || owner.drafts.keys().next().value, fresh || !!lesson);
+    if (fresh) fields.title.focus();
   }
 
   function clear() {

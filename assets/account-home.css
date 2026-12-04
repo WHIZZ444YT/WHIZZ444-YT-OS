@@ -1,0 +1,22 @@
+.account-home { margin-block: 12px 20px; min-inline-size: 0; }
+.account-home-card {
+  min-inline-size: 0;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--os-line);
+  border-radius: 12px;
+  background: var(--os-bg);
+  color: var(--os-text);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.account-home-card h3 { font-size: 1.125rem; }
+.account-home-card p { color: var(--os-muted); }
+.account-home nav, .account-home-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 8px; }
+.account-home-controls label { display: inline-flex; align-items: center; gap: 8px; max-inline-size: 100%; }
+.account-home-controls select { inline-size: min(100%, 15rem); min-inline-size: 0; color: var(--os-text); background: var(--os-bg); }
+.account-home-field { display: flex; flex-direction: column; align-items: start; gap: 4px; min-inline-size: 0; max-inline-size: 100%; }
+.account-home :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 2px; }
+.account-home nav a, .account-home-controls button { min-block-size: 36px; }
+.account-home nav a { display: inline-flex; align-items: center; padding: 5px 8px; gap: 8px; }
+.account-home-card ol, .account-home-card ul { margin-block: 8px; padding-inline-start: 22px; }
+.account-home-widgets { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 8px; margin-block: 8px; }

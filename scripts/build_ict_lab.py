@@ -789,4 +789,4 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
     canonical_routes.append(ROADMAP_URL)
     media_search_rows.append(dict(title=roadmap_title, path=ROADMAP_URL, category="Academy",
                                   keywords="curriculum prerequisites learning paths study plan"))
-    return canonical_routes, media_search_rows
+    return canonical_routes, media_search_rows, resource_rows

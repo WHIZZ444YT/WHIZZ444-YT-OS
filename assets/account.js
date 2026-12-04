@@ -1,6 +1,7 @@
 import { legacyClass, readTradeReview, tradeClasses, tradeClass, tradeInstrument, tradeOutcome, utcReviewWindow } from './trade-journal-model.mjs';
 import { journalOptions, journalReview, tradeMoney } from './trade-journal-view.mjs';
 import { attachTradeDraft } from './trade-journal-drafts.mjs';
+import { personalWorkspace } from './account-home.mjs';
 
 (() => {
 "use strict";
@@ -9,7 +10,7 @@ if(!root)return;
 const BASE=String(cfg.supabaseUrl||"").replace(/\/$/,""),KEY=cfg.supabaseAnonKey||"",SESSION_KEY="finance-os-supabase-session-v1";
 const S={session:null,user:null,profile:{},profileExists:false,prefs:{},prefsExists:false,trades:[],lists:[],items:[],notes:[],alerts:[],events:[],tab:"overview",editTrade:null,editItem:null,editNote:null};
 const journal = { filters: {}, period: "", page: 1, calendarOpen: false, calendarMonth: "" };
-let currentTradeDraft;
+let currentTradeDraft, accountHome;
 const $=id=>document.getElementById(id);
 const ICON_SPRITE='/assets/vendor/lucide-0.468.0.svg';
 const icon=(name,size=18)=>`<svg class='os-icon' width='${size}' height='${size}' aria-hidden='true' focusable='false'><use href='${ICON_SPRITE}#${name}'></use></svg>`;
@@ -34,6 +35,8 @@ function query(table,params){const p=new URLSearchParams(params||{});return "/re
 async function authenticatedFetch(url,opt){opt=opt||{};let s=S.session||readSession();if(s?.refresh_token&&s.expires_at&&Number(s.expires_at)<Date.now()/1000+90)s=await refresh(false);const send=session=>fetch(url,{...opt,cache:opt.cache||"no-store",headers:headers(session,opt.headers||{})});let r=await send(s);if(r.status===401&&s?.refresh_token)r=await send(await refresh(true));if(!r.ok){const d=await r.clone().json().catch(async()=>({message:await r.clone().text().catch(()=>"")}));throw new Error(String(d.message||d.msg||d.error_description||d.error||"Storage request failed (HTTP "+r.status+").").slice(0,500));}return r;}
 async function userCheck(){const u=await api("/auth/v1/user");if(!u||!u.id)throw new Error("Could not verify Supabase user.");S.user=u;}
 function loginView(){
+accountHome?.dispose();
+accountHome=null;
 currentTradeDraft=null;
 Object.assign(journal,{filters:{},period:"",page:1,calendarOpen:false,calendarMonth:""});
 Object.assign(S,{trades:[],lists:[],items:[],notes:[],alerts:[],events:[],profile:{},prefs:{},editTrade:null,editItem:null,editNote:null,tab:"overview"});
@@ -42,6 +45,9 @@ let mode="signin";const apply=m=>{mode=m;root.querySelectorAll("[data-mode]").fo
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("authEmail").value.trim(),password=$("authPassword").value,b=$("authSubmit");b.disabled=true;try{if(mode==="reset"){await api("/auth/v1/recover",{method:"POST",auth:false,body:{email,redirect_to:location.origin+"/account/"}});status("Password reset email requested. Check your inbox.");return;}if(mode==="signup"){const d=await api("/auth/v1/signup",{method:"POST",auth:false,body:{email,password}});if(!d.access_token){status("Account created. Verify your email, then sign in.");return;}saveSession(d);}else saveSession(await api("/auth/v1/token?grant_type=password",{method:"POST",auth:false,body:{email,password}}));await openWorkspace();}catch(err){status(err.message,true);}finally{b.disabled=false;}});apply("signin");
 }
 function shell(){
+const principal=S.user;
+accountHome?.dispose();
+accountHome=personalWorkspace({owner:principal.id,token:()=>S.session?.access_token,active:()=>S.user===principal,icon});
 root.innerHTML="<section class='account-workspace'><div class='workspace-topbar'><div><span class='account-kicker'>PRIVATE CLOUD WORKSPACE</span><h2>Trading workspace</h2><p id='identity'>Connecting…</p></div><div class='workspace-top-actions'><button id='syncNow' class='account-secondary-button'>"+icon("cloud-upload")+" Sync now</button><button id='exportBackup' class='account-secondary-button'>Export backup</button><button id='logout' class='account-secondary-button danger'>Sign out</button></div></div><div id='syncStatus' role='status' aria-live='polite' class='workspace-sync-banner'>Loading private workspace…</div><nav class='workspace-tabs'><button data-tab='overview' class='active'>"+icon("layout-dashboard")+" Overview</button><button data-tab='journal'>"+icon("book-open-check")+" Trade journal</button><button data-tab='watchlists'>"+icon("list-checks")+" Watchlists</button><button data-tab='research'>"+icon("notebook")+" Research notes</button><button data-tab='alerts'>"+icon("bell")+" Alerts</button><button data-tab='account'>"+icon("settings")+" Account &amp; sync</button></nav><section id='tab-overview' class='workspace-tab-panel'></section><section id='tab-journal' class='workspace-tab-panel' hidden></section><section id='tab-watchlists' class='workspace-tab-panel' hidden></section><section id='tab-research' class='workspace-tab-panel' hidden></section><section id='tab-alerts' class='workspace-tab-panel' hidden></section><section id='tab-account' class='workspace-tab-panel' hidden></section><p id='accountMessage' role='status' aria-live='polite' class='account-message' aria-live='polite'></p></section>";
 root.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));$("syncNow").addEventListener("click",async()=>{
 const button=$("syncNow");
@@ -71,6 +77,39 @@ function restoreJournalLocation() {
   S.editTrade = S.trades.some(row => row.id === match[1]) ? match[1] : null;
   renderTradeDetail();
   tab("journal");
+}
+function restoreAccountLocation() {
+  if(!S.user)return;
+  const fragment=location.hash;
+  if(fragment==="#journal/new"){
+    void currentTradeDraft?.flush();
+    S.editTrade=null;
+    renderTradeDetail();
+    tab("journal");
+    $("tradeDetailHeading")?.focus();
+    return;
+  }
+  if(fragment.startsWith("#journal")){
+    restoreJournalLocation();
+    return;
+  }
+  if(fragment==="#watchlists"||fragment==="#watchlists/bookmarks"){
+    tab("watchlists");
+    if(fragment.endsWith("/bookmarks")){
+      const heading=accountHome?.watchlists.querySelector("h3");
+      if(heading){heading.tabIndex=-1;heading.focus();}
+    }
+    return;
+  }
+  if(fragment==="#account"){tab("account");return;}
+  const note=/^#research(?:\/note\/([a-f0-9-]{36}))?$/i.exec(fragment);
+  if(note){
+    S.editNote=S.notes.some(row=>row.id===note[1])?note[1]:null;
+    renderNotes();
+    tab("research");
+    return;
+  }
+  if(!fragment)tab("overview");
 }
 async function loadAll(){
 const owner=S.user?.id;
@@ -108,6 +147,7 @@ const m=analytics(),open=m.open,pf=m.pf===null?(m.closed.length&&m.net>0?"No los
 $("tab-overview").innerHTML="<div class='workspace-section-heading'><div><h3>Performance overview</h3><p>Shows "+H(m.cohort)+" USD records among the latest 1,000 trades. Open the Trade Journal for other classifications and currencies. Outcomes are manually recorded.</p></div><button class='text-link-button' data-jump='journal'>Open journal →</button></div><div class='workspace-metrics'>"+
 metric("Closed trades",m.closed.length,"Loaded rows · open records: "+open)+metric("Net realised P&L",MONEY(m.net),"USD · fees included when entered")+metric("Win rate",m.closed.length?m.win.toFixed(1)+"%":"—","Positive net-P&L trades / closed trades")+metric("Net profit factor",pf,"Winning P&L / absolute losing P&L")+metric("Average R",m.avgR===null?"—":m.avgR.toFixed(2)+"R",m.rCount+" trades with recorded R")+metric("Watchlists",S.lists.length,"Loaded · "+S.items.length+" saved instruments")+metric("Research notes",S.notes.length,"Loaded private cloud notes")+metric("Enabled alerts",S.alerts.filter(a=>a.enabled).length,"Loaded manual-check rules")+
 "</div><div class='workspace-two-column'><article class='workspace-card'><div class='section-headline'><h3>Daily realised P&amp;L (UTC)</h3><span>USD</span></div><p class='small-muted'>Chart days start at midnight UTC. Recent trade timestamps use your device timezone.</p><canvas id='accountPnlChart' class='account-chart' height='190' role='img' aria-label='Daily realised P and L grouped by UTC date'></canvas></article><article class='workspace-card'><div class='section-headline'><h3>Recent closed trades</h3><button class='text-link-button' data-jump='journal'>View journal →</button></div>"+(m.closed.length?"<div class='compact-rows'>"+m.closed.slice(0,6).map(t=>"<div class='compact-row'><div><b>"+H(t.market_id)+"</b><small>"+H(t.side)+" · "+H(t.setup_name||"Unspecified")+" · "+H(DATE(t.closed_at))+"</small></div><strong class='"+(Number(t.net_pnl)>=0?"positive":"negative")+"'>"+H(MONEY(t.net_pnl))+"</strong></div>").join("")+"</div>":"<div class='empty-cloud'>No closed trades yet. Add your first trade in the Trade Journal.</div>")+"</article></div>";
+if(accountHome)$("tab-overview").prepend(accountHome.overview);
 root.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.jump)));chart(m.days);
 }
 function renderTrades(){
@@ -450,6 +490,7 @@ function renderLists(){
   let html="<div class='workspace-section-heading'><div><h3>Cloud watchlists</h3><p>Private futures contract lists. Saved data-source values are labels only; this workspace does not fetch quotes.</p></div><span class='cloud-count'>"+S.lists.length+" lists</span></div><div class='workspace-two-column'><article class='workspace-card'><h3>Create watchlist</h3><form id='createListForm' class='inline-workspace-form'><label>List name<input id='newListName' required maxlength='80'></label><button class='account-primary-button'>Create list</button></form>"+(S.lists.length?S.lists.map(l=>"<div class='watchlist-cloud-card'><div><b>"+H(l.name)+"</b><small>"+S.items.filter(x=>x.watchlist_id===l.id).length+" items</small></div><div><button class='mini-action' data-rename-list='"+H(l.id)+"'>Rename</button><button class='mini-action danger' data-delete-list='"+H(l.id)+"'>Delete</button></div></div>").join(""):"<div class='empty-cloud'>Create a watchlist to get started.</div>")+"</article><article class='workspace-card'><div class='section-headline'><h3>"+(editing?"Edit futures contract":"Add futures contract")+"</h3>"+(editing?"<button type='button' id='cancelItem' class='text-link-button'>Cancel</button>":"")+"</div><form id='addItemForm' class='account-form-grid'><label>Watchlist<select id='itemList'>"+S.lists.map(l=>"<option value='"+H(l.id)+"' "+((editing?editing.watchlist_id:S.lists[0]?.id)===l.id?"selected":"")+">"+H(l.name)+"</option>").join("")+"</select></label>"+field("Exact exchange contract","itemMarket","text",editing?.market_id||"","e.g. MNQZ6",120)+field("Contract expiry date","itemExpiry","date",editing?.expiry_date||"","",null)+field("Continuous alias (optional)","itemAlias","text",editing?.continuous_alias||"","e.g. MNQ1!",80)+selectField("Preferred session","itemSession",sessions,editing?.preferred_session||"Not set")+field("Selected data source label","itemSource","text",editing?.selected_data_source||"","Label only · no quote connection",100)+field("Display label / preference","itemDisplay","text",editing?.display_preferences?.label||"","Optional",100)+selectField("Contract status","itemActive",["unknown","active","inactive"],active)+"<label class='form-wide'>Research note<input id='itemNote' maxlength='500' value='"+H(editing?.note||"")+"'></label><div class='form-wide'><p class='small-muted'>Expiry and roll dates are user-entered. Check the exchange calendar; aliases and source labels do not map quotes or guarantee an entitlement.</p><button class='account-primary-button' "+(S.lists.length?"":"disabled")+">"+(editing?"Save contract changes":"Add contract")+"</button></div></form></article></div>";
   S.lists.forEach(l=>{const items=S.items.filter(x=>x.watchlist_id===l.id);html+="<article class='workspace-card'><div class='section-headline'><h3>"+H(l.name)+"</h3><span>"+items.length+" items</span></div>"+(items.length?"<div class='compact-rows'>"+items.map(x=>"<div class='compact-row'><div><b>"+H(x.market_id)+(x.continuous_alias?" · alias "+H(x.continuous_alias):"")+"</b><small>"+H(x.note||"No note")+" · "+H(x.preferred_session||"Session not set")+" · "+H(x.selected_data_source||"Source not selected")+(x.display_preferences?.label?" · "+H(x.display_preferences.label):"")+"</small></div><div><button class='mini-action' data-edit-item='"+H(x.id)+"'>Edit</button><button class='mini-action danger' data-remove-item='"+H(x.id)+"'>Remove</button></div></div>").join("")+"</div>":"<div class='empty-cloud'>No contracts in this list.</div>")+"</article>";});
   $("tab-watchlists").innerHTML=html;
+  if(accountHome)$("tab-watchlists").prepend(accountHome.watchlists);
   $("createListForm").addEventListener("submit",createList);$("addItemForm").addEventListener("submit",saveItem);$("cancelItem")?.addEventListener("click",()=>{S.editItem=null;renderLists();});
   root.querySelectorAll("[data-edit-item]").forEach(b=>b.addEventListener("click",()=>{S.editItem=b.dataset.editItem;renderLists();}));root.querySelectorAll("[data-rename-list]").forEach(b=>b.addEventListener("click",()=>renameList(b.dataset.renameList)));root.querySelectorAll("[data-delete-list]").forEach(b=>b.addEventListener("click",()=>deleteList(b.dataset.deleteList)));root.querySelectorAll("[data-remove-item]").forEach(b=>b.addEventListener("click",()=>removeItem(b.dataset.removeItem)));
   const zone=S.profile.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone,today=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -557,7 +598,7 @@ async function saveProfile(e){
   }catch(e){status(e.message,true);}
 }
 async function changePassword(e){e.preventDefault();const password=$("passwordNew").value;if(password.length<8)return status("Password must be at least 8 characters.",true);try{await api("/auth/v1/user",{method:"PUT",body:{password}});$("passwordNew").value="";status("Password updated.");}catch(e){status(e.message,true);}}
-async function deleteAccount(e){e.preventDefault();if(cfg.accountDeletionEnabled!==true)return status("Account deletion is not enabled until the server workflow is deployed and verified.",true);if(!S.user?.email)return status("Account deletion requires an email/password account.",true);if($("deleteConfirm").value.trim()!=="DELETE")return status("Type DELETE to confirm account removal.",true);const password=$("deletePassword").value,button=$("deleteAccountForm").querySelector("button");if(!password)return status("Enter your current password to confirm.",true);if(!confirm("Delete this account and all cloud records and private chart files? This cannot be undone."))return;button.disabled=true;try{const verified=await api("/auth/v1/token?grant_type=password",{auth:false,method:"POST",body:{email:S.user.email,password}});if(!verified?.access_token||verified.user?.id!==S.user.id)throw new Error("The current password could not be verified for this account.");await api("/functions/v1/delete-account",{auth:false,method:"POST",headers:{Authorization:"Bearer "+verified.access_token},body:{confirm:"DELETE_MY_ACCOUNT"}});saveSession(null);S.user=null;root.innerHTML="<section class='content-section'><h2>Account deleted</h2><p>Your account deletion request completed. Browser-only legacy source data remains on this device unless you remove it separately.</p></section>";}catch(err){status(err.message,true);}finally{$("deletePassword")&&($("deletePassword").value="");if(button.isConnected)button.disabled=false;}}
+async function deleteAccount(e){e.preventDefault();if(cfg.accountDeletionEnabled!==true)return status("Account deletion is not enabled until the server workflow is deployed and verified.",true);if(!S.user?.email)return status("Account deletion requires an email/password account.",true);if($("deleteConfirm").value.trim()!=="DELETE")return status("Type DELETE to confirm account removal.",true);const password=$("deletePassword").value,button=$("deleteAccountForm").querySelector("button");if(!password)return status("Enter your current password to confirm.",true);if(!confirm("Delete this account and all cloud records and private chart files? This cannot be undone."))return;button.disabled=true;try{const verified=await api("/auth/v1/token?grant_type=password",{auth:false,method:"POST",body:{email:S.user.email,password}});if(!verified?.access_token||verified.user?.id!==S.user.id)throw new Error("The current password could not be verified for this account.");await api("/functions/v1/delete-account",{auth:false,method:"POST",headers:{Authorization:"Bearer "+verified.access_token},body:{confirm:"DELETE_MY_ACCOUNT"}});saveSession(null);S.user=null;loginView();root.innerHTML="<section class='content-section'><h2>Account deleted</h2><p>Your account deletion request completed. Browser-only legacy source data remains on this device unless you remove it separately.</p></section>";}catch(err){status(err.message,true);}finally{$("deletePassword")&&($("deletePassword").value="");if(button.isConnected)button.disabled=false;}}
 let importingLegacyOwner;
 async function importLocal(){
 const owner=S.user?.id;
@@ -603,8 +644,11 @@ function encodeBase64(bytes){let binary="";for(let i=0;i<bytes.length;i+=32768)b
 function localValue(key,fallback){try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}catch{return fallback;}}
 async function backup(){const button=$("exportBackup");if(button)button.disabled=true;try{const exportedAt=new Date().toISOString(),tables={};for(const table of ["profiles","user_preferences","journal_trades","watchlists","watchlist_items","research_notes","alert_rules","alert_events","lesson_progress","user_events","strategy_backtests","strategy_backtest_trades"])tables[table]=await exportRows(table);const attachments=await listPrivateAttachmentPaths(),nameByPath=new Map(tables.journal_trades.flatMap(t=>(t.evidence?.attachments||[]).map(f=>[f.path,f.name]))),attachmentFiles=[];let bytesTotal=0;for(const file of attachments){const url=BASE+"/storage/v1/object/authenticated/journal-attachments/"+file.path.split("/").map(encodeURIComponent).join("/"),blob=await(await authenticatedFetch(url)).blob();bytesTotal+=blob.size;if(bytesTotal>50*1024*1024)throw new Error("Private chart files exceed the 50 MB JSON export limit. Remove or export fewer attachments before trying again.");attachmentFiles.push({path:file.path,name:nameByPath.get(file.path)||file.path.split("/").pop(),mimeType:blob.type||file.metadata.mimetype||"application/octet-stream",size:blob.size,encoding:"base64",data:encodeBase64(new Uint8Array(await blob.arrayBuffer()))});}const data={schemaVersion:2,exportedAt,account:{email:S.user?.email||null},consistentSnapshot:false,tables:{profiles:tables.profiles,userPreferences:tables.user_preferences,journalTrades:tables.journal_trades,watchlists:tables.watchlists,watchlistItems:tables.watchlist_items,researchNotes:tables.research_notes,alertRules:tables.alert_rules,alertEvents:tables.alert_events,lessonProgress:tables.lesson_progress,userEvents:tables.user_events,strategyBacktests:tables.strategy_backtests,strategyBacktestTrades:tables.strategy_backtest_trades},privateAttachments:attachmentFiles,localBrowserData:{academyProgress:localValue("ictfos.academy.progress.v2",{}),legacyAcademyCompletion:localValue("ictfos.academy.done.v1",[]),legacyWatchlist:localValue("fios.v2.watchlist",[]),legacyResearchNotes:localValue("fios.v2.journal",[]),legacyIctTradeJournal:localValue("ictfos.journal.v1",[]),legacyImportCompletedAt:localStorage.getItem("fios.p5.imported."+S.user.id)||null},exportNotes:["Cloud rows are paginated through the signed-in account's RLS scope.","Each table is read separately; changes made during export may produce a mixed-time snapshot.","Private chart files are embedded as base64. Browser-only legacy source records are included for this device."]};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="finance-intelligence-os-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status("Full cloud and this-browser backup exported, including lesson progress and private chart files.");}catch(e){status(e.message,true);}finally{if(button)button.disabled=false;}}
 async function logout(){if(!confirm("Sign out of this account on this browser?"))return;try{await api("/auth/v1/logout",{method:"POST"});}catch{}saveSession(null);S.user=null;loginView();}
-function render(){renderOverview();renderTrades();renderLists();renderNotes();renderAlerts();renderAccount();tab(S.tab);}
-async function openWorkspace(){await userCheck();shell();await loadAll();restoreJournalLocation();}
+function render(){
+  accountHome?.update({trades:S.trades,lists:S.lists,notes:S.notes,timezone:S.profile.timezone,theme:S.prefs.theme});
+  renderOverview();renderTrades();renderLists();renderNotes();renderAlerts();renderAccount();tab(S.tab);
+}
+async function openWorkspace(){await userCheck();shell();await loadAll();restoreAccountLocation();}
 async function boot(){if(!BASE||!KEY){root.innerHTML="<section class='content-section'><h2>Cloud setup pending</h2><p>Configure the Supabase project URL and publishable key.</p></section>";return;}S.session=readSession();if(!S.session?.access_token){loginView();return;}try{await refresh(false);await openWorkspace();}catch(e){saveSession(null);loginView();status("Session could not be restored: "+e.message,true);}}
 root.addEventListener("input",event=>{
   const form=event.target.closest("form");
@@ -630,7 +674,15 @@ window.addEventListener("storage",event=>{
   loginView();
   status("Signed out in another tab.");
 });
-window.addEventListener("popstate",restoreJournalLocation);
+root.addEventListener("click",event=>{
+  const target=event.target.closest(".account-home a");
+  if(!target||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
+      target.origin!==location.origin||target.pathname!=="/account/"||!target.hash)return;
+  event.preventDefault();
+  if(target.hash!==location.hash)history.pushState(null,"",target.hash);
+  restoreAccountLocation();
+});
+window.addEventListener("hashchange",restoreAccountLocation);
 window.addEventListener("pagehide",()=>{void currentTradeDraft?.flush();});
 boot();
 })();

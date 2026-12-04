@@ -98,8 +98,9 @@ def assessment_catalog(academy):
     return {"sets": sets, "questions": questions}
 
 
-def assessments_page(academy, json_script):
-    catalog = assessment_catalog(academy)
+def assessments_page(academy, json_script, *, catalog=None):
+    if catalog is None:
+        catalog = assessment_catalog(academy)
     groups = defaultdict(list)
     for row in catalog["sets"]:
         groups[row["group"]].append(f'<option value="{escape(row["id"], quote=True)}">{escape(row["title"])}</option>')

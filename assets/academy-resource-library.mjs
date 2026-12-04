@@ -25,7 +25,7 @@ if (root) {
   const conflict = root.querySelector('[data-resource-conflict]');
   const rows = new Map();
   const pending = new Map();
-  let session, selectedConflict, limit = LIMIT, orderedByRecent = false;
+  let session, selectedConflict, selectedResource, limit = LIMIT, orderedByRecent = false;
 
   const current = state => session === state && state.token === sessionToken();
   const value = name => form.elements.namedItem(name)?.value || '';
@@ -57,6 +57,7 @@ if (root) {
 
   function readUrl() {
     const params = new URLSearchParams(location.search);
+    selectedResource = catalog.has(params.get('resource')) ? params.get('resource') : null;
     for (const control of controls) {
       const requested = params.get('resource-' + control.name) || '';
       control.value = control.tagName !== 'SELECT' || [...control.options].some(option => option.value === requested)
@@ -65,6 +66,8 @@ if (root) {
   }
   function writeUrl() {
     const next = new URL(location.href);
+    selectedResource = null;
+    next.searchParams.delete('resource');
     for (const control of controls) {
       const key = 'resource-' + control.name;
       if (control.value) next.searchParams.set(key, control.value);
@@ -78,7 +81,8 @@ if (root) {
     const ready = session?.loaded && current(session);
     const filtered = cards.filter(card => {
       const record = rows.get(card.key)?.value;
-      return (!value('kind') || card.kind === value('kind')) &&
+      return (!selectedResource || card.key === selectedResource) &&
+        (!value('kind') || card.kind === value('kind')) &&
         (!value('creator') || card.creator === value('creator')) &&
         (!value('format') || card.format === value('format')) &&
         tokens.every(token => card.text.includes(token)) &&

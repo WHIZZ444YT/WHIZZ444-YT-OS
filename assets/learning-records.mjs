@@ -71,6 +71,18 @@ export async function openLearningRecords(owner) {
         get.onsuccess = () => finish(get.result.filter(row => valid(row) && !row.tombstone && row.kind === kind));
       });
     },
+    listKinds(kinds) {
+      return run(['records'], 'readonly', (tx, finish) => {
+        const get = tx.objectStore('records').index('owner').getAll(owner);
+        get.onsuccess = () => {
+          const groups = new Map(kinds.map(kind=>[kind,[]]));
+          for (const row of get.result) {
+            if (valid(row) && !row.tombstone) groups.get(row.kind)?.push(row);
+          }
+          finish(groups);
+        };
+      });
+    },
     save({ id, revision, opId, kind, value }) { return mutate(id, revision, opId, kind, value, false); },
     remove({ id, revision, opId, kind }) { return mutate(id, revision, opId, kind, null, true); },
     close() { db.close(); },
