@@ -612,6 +612,8 @@ def build():
             if 'property="og:image"' not in s: s=s.replace('</head>','<meta property="og:image" content="'+escape(SITE_URL+'/assets/social-card.png')+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+escape(SITE_URL+'/assets/social-card.png')+'"></head>',1)
         else:
             s=re.sub(r'<meta name="robots" content="index,follow">','<meta name="robots" content="noindex,follow">',s,count=1,flags=re.I)
+            if html == DIST/'futures-intelligence/index.html' and '<meta name="robots"' not in s:
+                s = s.replace('</head>', '<meta name="robots" content="noindex,follow"></head>', 1)
         # Repair only the generated contract-page comparison sentence; never run this through scripts.
         if html.parent.name == 'markets' and 'Comparison discipline:' in s:
             s=re.sub(r'(<p><strong>Comparison discipline:</strong>\s*)\[&#x27;(.*?)&#x27;\](\s*</p>)',r'\1\2\3',s,flags=re.I|re.S)

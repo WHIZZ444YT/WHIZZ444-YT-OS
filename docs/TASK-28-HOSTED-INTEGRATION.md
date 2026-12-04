@@ -40,8 +40,12 @@ the candidate bundle separately with `npm run worker:dry-run`.
 The fixture suite covers disabled gateway, missing credentials and KV,
 malformed responses, stale snapshots, and reference-only sources. Use the
 same Linux CI browser and manifest tests for both cutover modes. Scene
-navigation uses shared static anchors and adds no fetches. Field timing
-and hosted sign-in measurements were unavailable in this verification.
+navigation uses shared static anchors and adds no fetches. In Chromium at
+390 x 844, with 4x CPU throttling, 150 ms delay and 1.6 Mbps downstream,
+cold LCP was 1,192 to 1,164 ms for Integrations and 1,092 to 1,156 ms for
+Status. Requests remained seven and five respectively. Worst CLS over
+one cold and two repeats was 0.0041 and 0.0039, respectively, before and
+after. Field timing and hosted sign-in measurements were unavailable.
 
 ## Free-tier limits reviewed 4 December 2026
 
@@ -56,4 +60,3 @@ No paid dependency is required. Account-level usage and billing headroom
 were not verified. Roll back by reverting the PR or restoring the prior
 static artifact. No hosted settings, migrations, user records or Worker
 deployments are part of this change.
-
