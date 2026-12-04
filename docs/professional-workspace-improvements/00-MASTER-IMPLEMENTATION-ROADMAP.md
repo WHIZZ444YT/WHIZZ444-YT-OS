@@ -125,16 +125,16 @@ Capture immutable content IDs, exact URLs, fragments, timestamps, catalog counts
 | 18 | Reviewed | Merged | CI passed | [#239](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/239) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
 | 19 | Reviewed | Merged | CI passed | [#240](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/240) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
 | 20 | Reviewed | Merged | CI passed | [#241](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/241) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
-| 21 | Authored | Not started | Not run | Pending | Pending |
-| 22 | Authored | Not started | Not run | Pending | Pending |
-| 23 | Authored | Not started | Not run | Pending | Pending |
-| 24 | Authored | Not started | Not run | Pending | Pending |
-| 25 | Authored | Not started | Not run | Pending | Pending |
-| 26 | Authored | Not started | Not run | Pending | Pending |
-| 27 | Authored | Not started | Not run | Pending | Pending |
-| 28 | Authored | Not started | Not run | Pending | Pending |
-| 29 | Authored | Not started | Not run | Pending | Pending |
-| 30 | Authored | Not started | Not run | Pending | Pending |
+| 21 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47273617402) | [#243](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/243) | [Verification](workspace/21-TRADING-JOURNAL-EVIDENCE.md) |
+| 22 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47278410754) | [#244](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/244) | [Verification](workspace/22-PERSONAL-WORKSPACE-EVIDENCE.md) |
+| 23 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47282459261) | [#245](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/245) | [Verification](../ACADEMY-CLOUD-SYNC.md) |
+| 24 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47287924134) | [#246](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/246) | [Verification](../ACADEMY-DEVICE-BACKUP.md) |
+| 25 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47296396077) | [#247](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/247) | [Verification](../TASK-25-UI-COVERAGE.md) |
+| 26 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47303824776) | [#248](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/248) | [Verification](../TASK-26-PUBLIC-SEARCH.md) |
+| 27 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47331000413) | [#249](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/249) | [Verification](../TASK-27-RELEASE-VERIFICATION.md) |
+| 28 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47338765406) | [#250](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/250) | [Verification](../TASK-28-HOSTED-INTEGRATION.md) |
+| 29 | Reviewed | Merged | [CI passed](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/47358103263) | [#251](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/251) | [Verification](../TASK-29-REGRESSION-VERIFICATION.md) |
+| 30 | Reviewed | Acceptance tooling and report | See pull request checks | Task 30 acceptance PR | [Hosted gates open](../TASK-30-FINAL-ACCEPTANCE.md) |
 
 ## Acceptance before production
 
