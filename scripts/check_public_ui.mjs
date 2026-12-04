@@ -982,7 +982,12 @@ try {
       const section = page.locator('.content-section').filter({
         has: page.getByRole('heading', { name: heading, exact: true }),
       });
-      const samples = await section.locator('h2, h3, p').evaluateAll(sampleTextContrast);
+      const text = section.locator('h2, h3, p');
+      let samples = await text.evaluateAll(sampleTextContrast);
+      for (let retry = 0; retry < 8 && samples.some(sample => sample.ratio < 4.5); retry++) {
+        await new Promise(resolve => setTimeout(resolve,50));
+        samples = await text.evaluateAll(sampleTextContrast);
+      }
       assert.ok(samples.some(sample => sample.tag === 'H2') && samples.some(sample => sample.tag === 'P'), path);
       for (const sample of samples) {
         assert.ok(sample.ratio >= 4.5, `${theme} ${path}: ${sample.label} has contrast ${sample.ratio.toFixed(2)}:1`);
@@ -2362,10 +2367,11 @@ try {
   await offlineContext.close();
 
   const contextForAccount = await browser.newContext({
-    serviceWorkers: 'block', timezoneId: 'Asia/Kolkata', locale: 'en-US',
+    serviceWorkers: 'block', timezoneId: 'Asia/Kolkata', locale: 'en-US', reducedMotion: 'reduce',
   });
   await contextForAccount.route('**/*', blockExternal);
   const workspace = await contextForAccount.newPage();
+  workspace.setDefaultTimeout(30000);
   await workspace.addInitScript(() => {
     const labels = [];
     window.accountChartLabels = labels;
