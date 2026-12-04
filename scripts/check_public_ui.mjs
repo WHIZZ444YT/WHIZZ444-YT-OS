@@ -842,14 +842,21 @@ try {
       contentType: 'application/javascript',
       body: 'window.FINANCE_OS_CONFIG={learningCloudSync:true,supabaseUrl:location.origin+"/learning-fixture",supabaseAnonKey:"fixture"};',
     }));
-    let reads = 0, expired = false;
+    let reads = 0, refreshes = 0, expired = false, canRefresh = true;
     const cloudNote = { id: note, user_id: identity, schema_version: 1, revision: 1, last_op_id: operation,
       payload: { type: 'learning-note', value: { title: 'Cloud note', body: 'Disposed fixture', tags: [] } },
       updated_at: '2026-12-04T12:00:00.000001+00:00', deleted_at: null };
     await learningCloud.route('**/learning-fixture/**', route => {
       const target = new URL(route.request().url());
-      if (target.pathname.endsWith('/auth/v1/token')) return route.fulfill({status:401,json:{}});
-      if (target.pathname.endsWith('/auth/v1/user')) return route.fulfill(expired ? {status:401,json:{}} : {json:{id:identity}});
+      if (target.pathname.endsWith('/auth/v1/token')) {
+        refreshes++;
+        return route.fulfill(canRefresh ? {json:{access_token:'renewed',refresh_token:'fixture-refresh',
+          expires_in:3600,user:{id:identity}}} : {status:401,json:{}});
+      }
+      if (target.pathname.endsWith('/auth/v1/user')) {
+        const renewed = route.request().headers().authorization === 'Bearer renewed';
+        return route.fulfill(expired && !(renewed && canRefresh) ? {status:401,json:{}} : {json:{id:identity}});
+      }
       if (target.pathname.endsWith('/rest/v1/learning_records')) {
         reads++;
         return route.fulfill({json: target.searchParams.has('or') ? [] : [cloudNote]});
@@ -892,7 +899,12 @@ try {
     await panel.getByText(/Synced/).waitFor();
     expired = true;
     await learningCloud.reload();
+    await panel.getByText(/Synced/).waitFor();
+    assert.equal(refreshes, 1);
+    canRefresh = false;
+    await learningCloud.reload();
     await panel.getByText(/Sign in again to sync/).waitFor();
+    assert.equal(refreshes, 2);
     assert.equal(await panel.locator('[data-learning-cloud-conflicts] li').count(),0);
     await learningCloud.close();
   }

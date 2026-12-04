@@ -42,6 +42,21 @@ original acknowledgement. A different request with that operation ID fails.
 Deleting the Auth owner cascades to records and receipts. Tombstones propagate
 individual deletions to other devices.
 
+## Acceptance evidence
+
+| Expected | Exercise and observed behavior |
+|---|---|
+| Owner may create, update, read and delete private learning data | PostgreSQL fixture records revisions 1 and 2, returns the owner row, and creates a revision 3 tombstone. |
+| Another owner and anonymous visitors cannot read or mutate existing rows | The authenticated fixture changes principal and sees zero records and receipts. Anonymous grants are absent. An empty principal fails at the mutation RPC. |
+| Stale writes and repeats preserve the acknowledged version | The fixture reads back the newer version on conflict. An identical replay returns the original receipt, including after a newer write; modified replay is rejected. The two-connection fixture exercises a concurrent replay and competing writers. |
+| Graded attempts, secrets and direct DML are protected | Fixtures reject an in-place attempt edit, a nested credential field, and direct table DML. Auth deletion cascades to records and receipts. |
+| Cloud sync, local recovery and private sessions | The browser fixture starts as a guest with no reads, restores a signed-in note, stages a device edit and reviews both revisions. It exercises keyboard controls, reload, Back, 320px and desktop. It then refreshes once after expiry and falls back to sign-in when refresh fails. |
+| Preserve static content and existing providers | Both baseline comparisons match all 473 routes, anchors, indexability metadata and source hashes. The release manifest comparison retains the existing cutover-only terminal dispatcher difference. |
+
+The Chromium fixture stubs the hosted transport. The staging and production
+migrations, real hosted sign-in, field performance and production rollout are
+untested here. The staged catalog check was read-only.
+
 ## Frontend and rollout
 
 After the migration and staging sign-off, set `PUBLIC_LEARNING_CLOUD_SYNC=1`
