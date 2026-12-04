@@ -47,7 +47,7 @@ def reports_markup(reports):
         topics.add(topic)
         publishers.add(publisher)
         cards.append(
-            f'<article class="directory-card" data-report-topic="{escape(topic)}" '
+            f'<article id="report-{escape(identifier)}" class="directory-card" data-report-topic="{escape(topic)}" '
             f'data-report-publisher="{escape(publisher)}">'
             f'<p class="card-eyebrow">{escape(topic)}</p><h3>{escape(title)}</h3>'
             f'<p>{escape(publisher)}</p><p>Release dates on publisher site</p>'

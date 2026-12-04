@@ -168,7 +168,7 @@ def social_discovery(markets, social, json_script):
 <script type="application/json">{json_script(social)}</script></section>"""
 
 
-def search_page(markets, academy, catalog, nav_groups, json_script, media_search_rows):
+def search_catalog(markets, academy, catalog, nav_groups, media_search_rows, resources, reports, models):
     media_sections = {
         "/academy/videos/": ("ICT Academy video library", "Academy videos"),
         "/academy/podcasts/": ("ICT Academy podcasts", "Academy podcasts"),
@@ -181,17 +181,7 @@ def search_page(markets, academy, catalog, nav_groups, json_script, media_search
         ("Academy and Lab crosswalk", "/academy/crosswalk/"),
     ])]
     public = [row for _, links in groups for row in links]
-    def area(path):
-        if path in media_sections:
-            return media_sections[path][1]
-        if path.startswith(("/academy", "/ict-lab", "/entry-models")):
-            return "Lessons"
-        if path.startswith(("/markets", "/futures-intelligence", "/charts", "/contract-specs")):
-            return "Markets"
-        if path.startswith(("/sessions", "/risk", "/strategy-lab")):
-            return "Tools"
-        return "Sources"
-    rows = [{"title": label, "path": path, "category": area(path),
+    rows = [{"title": label, "path": path, "category": media_sections[path][1] if path in media_sections else "Public page",
              "keywords": "COT Commitments of Traders" if path == "/research/positioning/" else ""}
             for label, path in public]
     rows += [{"title": m["label"], "path": f'/ict-futures/markets/{m["id"]}.html',
@@ -217,6 +207,27 @@ def search_page(markets, academy, catalog, nav_groups, json_script, media_search
               "category": "Historical Academy lesson", "keywords": row["id"]}
              for row in academy if row["id"] not in shared_slugs]
     rows.extend(media_search_rows)
+    rows.extend({"title": row["name"], "path": "/entry-models/#model-" + row["id"],
+                 "category": "Entry model", "keywords": row["id"]} for row in academy if row["id"] in models)
+    rows.extend({"title": row["title"], "path": "/research/reports/#report-" + row["id"],
+                 "category": "Report", "keywords": row["publisher"] + " " + row["topic"]} for row in reports)
+    rows.extend({"title": row["title"], "path": "/academy/videos/?resource=" + row["key"],
+                 "category": "Resource", "keywords": row.get("creator", "")}
+                for row in resources if row["url"] and row["kind"] not in {"discovery", "mentor", "podcast"})
+    types = {"Contract profile": "instrument", "Concept": "concept", "Historical Academy lesson": "lesson",
+             "Entry model": "model", "Playbook": "playbook", "Practice": "practice", "Resource": "resource",
+             "Academy video": "video", "Academy podcast": "podcast", "Academy mentor": "mentor", "Report": "report"}
+    results = {}
+    for row in rows:
+        kind, href = types.get(row["category"], "page"), row["path"]
+        if href.startswith("/ict-lab/"):
+            continue
+        results.setdefault(href, dict(id=kind + ":" + href, scope="public", type=kind, title=row["title"], label=row["category"],
+                                     href=href, keywords=row.get("keywords", "")))
+    return groups, list(results.values())
+
+
+def search_page(groups, records, json_script):
     directory = []
     for group, links in groups:
         items = "".join(f'<li><a href="{escape(path)}">{escape(label)}</a></li>' for label, path in links)
@@ -224,6 +235,6 @@ def search_page(markets, academy, catalog, nav_groups, json_script, media_search
     return f"""<section class="ict-public" id="public-search"><header class="ict-hero"><h1>Search Futures Intelligence OS</h1>
 <p>Find a contract profile, lesson, Academy video, podcast, mentor or public tool.</p></header>
 <form class="ict-search" action="/search/" role="search" aria-label="Site search" hidden><label for="public-query">Search the site</label>
-<div><input type="search" name="q" id="public-query" maxlength="100" placeholder="Try NQ, FVG or COT"><button type="submit">Search</button><button type="button" class="ict-clear-search" data-clear-search>Clear</button></div></form>
+<div><input type="search" name="q" id="public-query" maxlength="100" placeholder="Try NQ, FVG or COT"><button type="submit">Search</button><button type="button" class="ict-clear-search" data-clear-search>Clear</button></div><label>Category <select name="category"><option value="">All categories</option></select></label></form>
 <p role="status"></p><div data-results></div><nav aria-labelledby="search-directory-title"><h2 id="search-directory-title">Browse public pages</h2><div class="ict-grid">{"".join(directory)}</div></nav>
-<script type="application/json">{json_script(rows)}</script></section>"""
+<script type="application/json">{json_script(records)}</script></section>"""

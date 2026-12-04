@@ -2279,6 +2279,61 @@ try {
   await page.goto(site + '/search/?q=BSL');
   assert.equal(await page.locator('[data-results] a[href="/academy/learn/c01/"]').count(), 1);
   assert.equal(await page.locator('[data-results] a[href="/ict-futures/academy/bsl.html"]').count(), 0);
+  const palettePage = await fixturePage({viewport:{width:320,height:844}});
+  let paletteRequests = 0;
+  let releasePalette;
+  let paletteIntercepted;
+  const firstPaletteRequest = new Promise(resolve => { paletteIntercepted = resolve; });
+  const delayedPalette = new Promise(resolve => { releasePalette = resolve; });
+  await palettePage.route('**/data/public-search.json', async route => {
+    paletteRequests++;
+    if (paletteRequests === 1) { paletteIntercepted(); await delayedPalette; await route.abort().catch(()=>{}); return; }
+    if (paletteRequests === 2) { await route.fulfill({status:503}); return; }
+    await route.continue();
+  });
+  await palettePage.goto(site+'/');
+  assert.equal(paletteRequests,0);
+  const shellSearch = palettePage.locator('.os-global-search');
+  await shellSearch.focus();
+  await palettePage.keyboard.press('Control+k');
+  const palette = palettePage.getByRole('dialog',{name:'Search the site'});
+  await palette.getByText('Loading public search…').waitFor();
+  await firstPaletteRequest;
+  await palettePage.waitForFunction(() => document.activeElement.name === 'q');
+  await palettePage.keyboard.press('Escape');
+  await palette.waitFor({state:'detached'});
+  assert.ok(await shellSearch.evaluate(node=>node===document.activeElement));
+  releasePalette();
+  await palettePage.keyboard.press('Meta+k');
+  await palette.getByText(/Search is unavailable/).waitFor();
+  await palette.getByRole('button',{name:'Retry search'}).press('Enter');
+  await palette.getByRole('heading',{name:'Quick navigation'}).waitFor();
+  const paletteInput = palette.getByRole('searchbox',{name:'Search public content'});
+  const paletteCategory = palette.getByLabel('Category');
+  await paletteCategory.selectOption('concept');
+  await paletteInput.fill('Inversion');
+  await palette.locator('mark').first().waitFor();
+  await paletteInput.press('ArrowDown');
+  const paletteDestination = await palettePage.evaluate(() => document.activeElement.getAttribute('href'));
+  assert.match(paletteDestination,/^\/academy\/learn\//);
+  assert.ok(await palettePage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+    document.querySelector('.os-command-palette').scrollWidth<=document.querySelector('.os-command-palette').clientWidth+1));
+  await palettePage.keyboard.press('Enter');
+  await palettePage.waitForURL(site+paletteDestination);
+  await palettePage.goBack();
+  await palettePage.setViewportSize({width:1440,height:900});
+  await palettePage.evaluate(() => {
+    localStorage.setItem('ictfos.journal.v1',JSON.stringify([{title:'Private fixture title'}]));
+    localStorage.removeItem('finance-os-supabase-session-v1');
+  });
+  await palettePage.keyboard.press('Control+k');
+  await paletteInput.fill('Private fixture title');
+  await palette.getByText(/No results/).waitFor();
+  assert.equal(await palette.getByRole('link',{name:'Private fixture title'}).count(),0);
+  await palettePage.keyboard.press('Escape');
+  await palettePage.keyboard.press('Control+k');
+  assert.equal(await palette.getByRole('searchbox',{name:'Search public content'}).inputValue(),'');
+  await palettePage.close();
 
   await page.goto(site + '/search/');
   const directory = page.getByRole('navigation', { name: 'Browse public pages' });
