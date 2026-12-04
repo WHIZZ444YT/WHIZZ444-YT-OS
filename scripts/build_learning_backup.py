@@ -26,5 +26,5 @@ PAGE = (
     '<h3>Other records</h3><p>Finish saving an open draft before including it in a backup. '
     'The <a href="/academy/notes/">Academy notebook</a> can recover tab drafts. '
     'Use the <a href="/ict-lab/practice/16/#local-journal">legacy practice journal</a> for its versioned journal backups '
-    'and <a href="/account/#account">Account</a> for cloud workspace exports.</p></section>'
+    'and <a href="/account/">Account</a> for cloud workspace exports.</p></section>'
 )

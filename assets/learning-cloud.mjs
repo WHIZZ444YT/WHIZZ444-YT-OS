@@ -267,7 +267,7 @@ function mount(panel) {
         stop();
         tell('Sign in again to sync. Your pending device changes are retained.');
         signIn.hidden = false;
-      } else if (!error.status || error.status === 408 || error.status === 429 || error.status >= 500) {
+      } else if (error instanceof TypeError || error.status === 408 || error.status === 429 || error.status >= 500) {
         state.retryAt = Date.now() + syncBackoff(state.failures || 0);
         state.failures = (state.failures || 0) + 1;
         state.again = true;

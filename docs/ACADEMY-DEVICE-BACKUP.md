@@ -17,7 +17,7 @@ during disconnection.
 | Browser drafts and unsaved notes | Existing editor draft recovery remains intact. Settings links to Notebook and explains that an unsaved tab draft must be saved before device export. |
 | Offline progress and sync queue | Local lesson progress retains its existing writer. Settings reports pending operations separately from acknowledged cloud sync. The public settings and notebook shells can load after an online service worker install. |
 | Retry and cloud state | The existing cloud panel displays offline, pending, acknowledged and failed states. Transient failures use capped exponential backoff with jitter. Authentication failures pause and conflicts remain for review. |
-| Corrupt input and quota | A malformed backup makes zero writes. Storage failures surface errors, including quota exhaustion. The confirmation transaction either adds all staged rows and recovery data or aborts. |
+| Corrupt input and quota | A malformed backup makes zero writes. Storage failures surface errors, including quota exhaustion. An injected failure during the second insert proved that the confirmation transaction wrote no partial records. A retry kept the original pending operation IDs. |
 | Legacy data | Existing local keys, practice journal migration and versioned restore remain available through the legacy journal. Device backup does not reinterpret or overwrite legacy storage. |
 | JSON, CSV and Markdown exports | JSON preserves record identity and content. CSV formula controls are neutralized. Markdown presents user-provided text in an indented code block. |
 | Validation and duplicate detection | Format, version, size, scope, known record types, IDs, revision and related assignment identity are checked. Future versions and different owners fail before writes. |
@@ -44,6 +44,14 @@ The required build, Python and Node suites, structural checks, link audit,
 disposable PostgreSQL migration contracts and Chromium all use the repository
 CI workflows. Hosted sign-in, physical storage exhaustion and field
 performance are separate verification environments.
+
+Five local Chromium reloads with external requests stubbed gave these median
+DOM-ready times. Settings is a new route.
+
+| Existing route | 320px base → candidate | 1440px base → candidate |
+|---|---:|---:|
+| `/account/` | 76.4 → 65.2 ms | 85.2 → 74.8 ms |
+| `/academy/notes/` | 53.4 → 61.0 ms | 58.5 → 66.1 ms |
 
 Rollback by reverting the scoped application commit or restoring the previous
 static artifact and service worker. Keep the existing IndexedDB data, pending

@@ -980,6 +980,37 @@ try {
     await backup.reload();
     await section.getByText(/Offline. Device storage/).waitFor();
     await status.getByText(/2 saved records/).waitFor();
+    const atomic = await backup.evaluate(async () => {
+      const {openLearningRecords} = await import('/assets/learning-records.mjs');
+      const {exportBackup} = await import('/assets/learning-backup-format.mjs');
+      const owner = '76000000-0000-4000-8000-000000000000';
+      const db = await openLearningRecords(owner);
+      const row = digit => ({owner,id:'76000000-0000-4000-8000-00000000000'+digit,
+        opId:'76000000-0000-4000-8000-00000000001'+digit,schemaVersion:1,revision:1,kind:'learning-note',
+        updatedAt:'2026-12-04T12:00:00Z',value:{title:'Atomic fixture',body:'fixture',tags:[]}});
+      const first=row(1), second=row(2);
+      const input=exportBackup(owner,[first,second],[first,second]);
+      const preview=await db.previewRestore(input);
+      const add=IDBObjectStore.prototype.add;
+      IDBObjectStore.prototype.add=function(value,...args){
+        if(this.name==='records' && value.id===second.id){
+          IDBObjectStore.prototype.add=add;this.transaction.abort();return;
+        }
+        return add.call(this,value,...args);
+      };
+      let failure=false;
+      try {await db.commitRestore(input,preview.baseline);} catch {failure=true;}
+      const afterFailure=await db.backupSnapshot();
+      const committed=await db.commitRestore(input,preview.baseline);
+      const earlierPending=await db.cloudPending();
+      const verified=await db.verifyRestore(false);
+      const restoredPending=await db.cloudPending();
+      db.close();
+      return {failure,count:afterFailure.backup.records.length,held:earlierPending.length,
+        committed,verified,pending:restoredPending.map(record=>record.opId).sort()};
+    });
+    assert.deepEqual(atomic,{failure:true,count:0,held:0,committed:'committed',verified:'verified',
+      pending:['76000000-0000-4000-8000-000000000011','76000000-0000-4000-8000-000000000012']});
     await backupContext.close();
   }
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
