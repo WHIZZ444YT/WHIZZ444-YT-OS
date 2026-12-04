@@ -93,7 +93,9 @@
   const enable = privatePanel?.querySelector('[data-enable-private-chart]');
   if (enable) {
     enable.hidden = false;
+    let loadFailed = false;
     enable.addEventListener('click', async () => {
+      if (loadFailed) { location.reload(); return; }
       enable.disabled = true;
       try {
         await import('./private-candles.mjs');
@@ -102,7 +104,12 @@
         privateForm.elements.csv.focus();
         enable.hidden = true;
       } catch {
-        privatePanel.querySelector('[role=status]').textContent = 'Private chart unavailable. Reload to retry.';
+        loadFailed = true;
+        enable.textContent = 'Reload chart workspace';
+        enable.disabled = false;
+        privatePanel.querySelector('[role=status]').textContent =
+          'Private chart unavailable. Reload the chart workspace to try again.';
+        if (document.activeElement === document.body) enable.focus();
       }
     });
   }
