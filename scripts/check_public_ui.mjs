@@ -2049,6 +2049,9 @@ try {
   await publicFallback.getByRole('link', {name:'Integration Setup', exact:true}).click();
   assert.equal(new URL(staticNavigation.url()).pathname, '/data-health/integrations/');
   await staticNavigation.goBack();
+  assert.equal(new URL(staticNavigation.url()).pathname, '/search/');
+  await publicFallback.getByRole('link', {name:'Global Macro & Liquidity', exact:true}).waitFor();
+  await staticNavigation.goBack();
   assert.equal(new URL(staticNavigation.url()).pathname, '/macro/');
   await staticNavigation.getByRole('link', {name:'Browse public pages', exact:true}).waitFor();
   await staticNavigation.close();
