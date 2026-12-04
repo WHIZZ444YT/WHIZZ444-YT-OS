@@ -4,8 +4,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { browserEvidence } from './qa_browser_evidence.mjs';
 
 const [dependencies, output] = process.argv.slice(2);
+const evidence = browserEvidence(process.env.QA_BROWSER_EVIDENCE);
 const { chromium } = createRequire(join(dependencies, 'package.json'))('playwright');
 const site = 'http://127.0.0.1:8798';
 const cases = [
@@ -36,6 +38,7 @@ async function checkManifestRoutes() {
     }));
     results.forEach((result, index) => {
       if (result.status === 'rejected') {
+        evidence.failure(result.reason, paths[offset + index]);
         failures.push(`${paths[offset + index]}: ${result.reason.message}`);
       }
     });
@@ -52,6 +55,7 @@ const blockExternal = route => route.request().url().startsWith(site + '/')
   ? route.continue() : route.abort();
 async function fixturePage(options = {}) {
   const page = await browser.newPage({ ...options, serviceWorkers: 'block' });
+  evidence.track(page);
   await page.route('**/*', blockExternal);
   return page;
 }
@@ -2729,6 +2733,7 @@ try {
   });
   await contextForAccount.route('**/*', blockExternal);
   const workspace = await contextForAccount.newPage();
+  evidence.track(workspace, 'disposable-account');
   workspace.setDefaultTimeout(30000);
   await workspace.addInitScript(() => {
     const labels = [];

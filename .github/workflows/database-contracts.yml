@@ -31,12 +31,12 @@ jobs:
         id: database
         env:
           PGPASSWORD: fixture-only
-        run: |
-          for verification in first second; do
-            echo "Verifying equivalent disposable baseline: $verification"
-            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f tests/database_contracts.sql
-          done
-          python3 tests/check_learning_cloud_concurrency.py
+        run: python3 scripts/run_database_qa.py "$RUNNER_TEMP/qa-sql-contracts.json"
+      - name: Verify concurrent writes against the disposable database
+        id: concurrency
+        env:
+          PGPASSWORD: fixture-only
+        run: python3 tests/check_learning_cloud_concurrency.py
 
       - name: Record machine-readable database QA evidence
         if: always()
@@ -48,5 +48,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa-database
-          path: ${{ runner.temp }}/qa-database.json
+          path: |
+            ${{ runner.temp }}/qa-database.json
+            ${{ runner.temp }}/qa-sql-contracts.json
           if-no-files-found: error

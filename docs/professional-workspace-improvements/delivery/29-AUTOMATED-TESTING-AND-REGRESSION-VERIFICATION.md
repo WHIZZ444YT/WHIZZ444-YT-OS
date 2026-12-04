@@ -166,6 +166,8 @@ Against disposable PostgreSQL 17 with the repository CI fixture, run `psql -v ON
 
 ## 19. Acceptance criteria
 
+See the [regression verification matrix](../../TASK-29-REGRESSION-VERIFICATION.md) for commands, evidence and the hosted checks that require a reviewed environment.
+
 - Inject a changed ID, stale write or visible future bar into a test fixture and see the corresponding assertion fail; restore fixture and rerun.
 - From all build outputs and account test sessions, exercise every requirement in section 6. Record one expected and observed result per requirement, including missing input or unavailable data.
 - Verify a 320px phone viewport and a desktop viewport, keyboard-only interaction, reload and back navigation. Capture the applicable evidence with route and commit.
