@@ -1,5 +1,7 @@
 # Release and production sign-off checklist
 
+For the professional workspace rollout, use the [Task 30 acceptance report](TASK-30-FINAL-ACCEPTANCE.md) and the revision-bound record. A release owner uses `python3 scripts/check_release_acceptance.py docs/release-acceptance.json --require-ready` after recording the mandatory environment evidence for the proposed commit.
+
 ## Code and release
 - [ ] Confirm the feature PR has been merged into main.
 - [ ] Confirm GitHub Actions quality gates are green on the merge commit.
