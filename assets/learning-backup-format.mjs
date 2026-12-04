@@ -9,8 +9,21 @@ const array = Array.isArray;
 const object = value => value !== null && typeof value === 'object' && !array(value);
 const number = value => Number.isFinite(value);
 const stringId = value => text(value) && /^[\w:-]{1,160}$/.test(value);
+const NOTE_IMAGE_LIMIT = 384 * 1024 * 4 / 3 + 100;
+const noteLink = value => value === '' || text(value) && /^(?:Concepts|Entry models|Assessments|Playbooks|Practice|Videos):[-\w]{1,160}$/.test(value);
+function validNote(v) {
+  return text(v.title) && v.title.length <= 120 && text(v.body) && v.body.length <= 24000 &&
+    array(v.tags) && v.tags.length <= 12 && v.tags.every(tag => text(tag) && tag.length <= 32) &&
+    noteLink(v.context) && noteLink(v.related) && noteLink(v.video) &&
+    (v.lessonId === null || stringId(v.lessonId)) && v.deletedAt === null &&
+    (v.seconds === null || v.video !== '' && Number.isSafeInteger(v.seconds) && v.seconds >= 0) &&
+    ['pinned','favorite','archived'].every(key => typeof v[key] === 'boolean') &&
+    (v.screenshot === null || text(v.screenshot?.name) && v.screenshot.name.length <= 180 &&
+      text(v.screenshot.data) && v.screenshot.data.length <= NOTE_IMAGE_LIMIT &&
+      /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v.screenshot.data));
+}
 const validators = {
-  'learning-note': v => text(v.title) && text(v.body) && array(v.tags),
+  'learning-note': validNote,
   'lesson-draft': v => stringId(v.lesson) && number(v.version) && text(v.note) && text(v.assignment),
   'learning-reflection': v => /^\d{4}-\d\d-\d\d$/.test(v.studyDate) && text(v.timeZone),
   'video-checkpoint': v => stringId(v.lesson) && stringId(v.video) && stringId(v.prompt),
@@ -52,7 +65,8 @@ function valid(row, owner) {
     Object.hasOwn(validators, kind) && Object.keys(row).every(key =>
       ['owner','id','opId','kind','schemaVersion','revision','updatedAt','value','tombstone'].includes(key)) &&
     (row.tombstone === true ? value === null : row.tombstone === undefined && object(value) &&
-      safeTree(value) && canonical(value).length <= 262144 && validators[kind](value) &&
+      safeTree(value) && canonical(value).length <= (kind === 'learning-note' ? NOTE_IMAGE_LIMIT + 30000 : 262144) &&
+      validators[kind](value) &&
       (!['practice-attempt','chart-practice','scenario-attempt'].includes(kind) || value.attemptId === row.id) &&
       (kind !== 'library-resource' || row.id.replaceAll('-','') === value.key));
 }

@@ -13,13 +13,13 @@ during disconnection.
 
 | Requirement | Expected and observed check |
 |---|---|
-| Versioned local storage and guest learning | The shared IndexedDB v1 records and owner keys remain. Chromium opened the guest profile offline and verified two saved records. |
+| Versioned local storage and guest learning | The shared IndexedDB v1 records and owner keys remain. Chromium opened the guest profile offline and found the restored record in the offline Notebook. |
 | Browser drafts and unsaved notes | Existing editor draft recovery remains intact. Settings links to Notebook and explains that an unsaved tab draft must be saved before device export. |
 | Offline progress and sync queue | Local lesson progress retains its existing writer. Settings reports pending operations separately from acknowledged cloud sync. The public settings and notebook shells can load after an online service worker install. |
 | Retry and cloud state | The existing cloud panel displays offline, pending, acknowledged and failed states. Transient failures use capped exponential backoff with jitter. Authentication failures pause and conflicts remain for review. |
 | Corrupt input and quota | A malformed backup makes zero writes. Storage failures surface errors, including quota exhaustion. An injected failure during the second insert proved that the confirmation transaction wrote no partial records. A retry kept the original pending operation IDs. |
 | Legacy data | Existing local keys, practice journal migration and versioned restore remain available through the legacy journal. Device backup does not reinterpret or overwrite legacy storage. |
-| JSON, CSV and Markdown exports | JSON preserves record identity and content. CSV formula controls are neutralized. Markdown presents user-provided text in an indented code block. |
+| JSON, CSV and Markdown exports | JSON preserves record identity, note content and supported local screenshots. CSV formula controls are neutralized. Markdown presents user-provided text in an indented code block. |
 | Validation and duplicate detection | Format, version, size, scope, known record types, IDs, revision and related assignment identity are checked. Future versions and different owners fail before writes. |
 | Preview and confirmation | Chromium showed counts before touching storage, required keyboard confirmation, preserved both conflict variants, and recovered an undo across reload. |
 | Restore verification | Only new records are inserted. Verification reads back those records, then releases the prior snapshot and makes eligible imported operation IDs available to sync. Identical records are skipped and same-ID conflicts preserve the local copy. |

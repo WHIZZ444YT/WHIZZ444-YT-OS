@@ -4,7 +4,8 @@ const CACHE_NAME = CACHE_PREFIX + 'v1.1.0-public-shell-3';
 const BASE_PATH = new URL('./', self.registration.scope).pathname;
 const HOME = BASE_PATH;
 // These are publicly generated HTML shells. Account and all API paths are excluded.
-const NAVIGATION_PATHS = [HOME, BASE_PATH + 'index.html', BASE_PATH + 'academy/settings/', BASE_PATH + 'academy/notes/'];
+const OFFLINE_PAGES = [HOME, BASE_PATH + 'academy/settings/', BASE_PATH + 'academy/notes/'];
+const NAVIGATION_PATHS = [...OFFLINE_PAGES, BASE_PATH + 'index.html'];
 const ASSET_PATHS = ['manifest.webmanifest', 'icon.svg', 'resources.json',
   'assets/site-shell.css', 'assets/site-shell.js', 'assets/learning-backup.css', 'assets/learning-backup.mjs',
   'assets/learning-backup-format.mjs', 'assets/learning-records.mjs', 'assets/academy-dashboard.mjs',
@@ -14,7 +15,7 @@ const ASSET_PATHS = ['manifest.webmanifest', 'icon.svg', 'resources.json',
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all([...NAVIGATION_PATHS, ...ASSET_PATHS].map(async path => {
+    await Promise.all([...OFFLINE_PAGES, ...ASSET_PATHS].map(async path => {
       try {
         const response = await fetch(path, { cache: 'reload', credentials: 'omit', redirect: 'error' });
         if (response.ok) await cache.put(path, response);

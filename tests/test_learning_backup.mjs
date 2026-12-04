@@ -8,12 +8,14 @@ const note = {
   owner, id:'c7000000-0000-4000-8000-000000000001',
   opId:'c7000000-0000-4000-8000-000000000002', schemaVersion:1, revision:1,
   kind:'learning-note', updatedAt:'2026-12-04T12:00:00Z',
-  value:{ title:'=test', body:'[open](https://example.invalid)', tags:[] },
+  value:{ title:'=test', body:'[open](https://example.invalid)', tags:[], context:'',related:'',video:'',lessonId:null,seconds:null,screenshot:null,pinned:false,favorite:false,archived:false,deletedAt:null },
 };
 
 test('device backup preserves IDs and content, identifies conflicts, and rejects unsafe inputs', () => {
   const backup = exportBackup(owner,[note]);
   assert.deepEqual(planRestore(JSON.parse(JSON.stringify(backup)),owner,[]).additions,[note]);
+  const screenshot = {...note,value:{...note.value,screenshot:{name:'fixture.png',data:'data:image/png;base64,'+'A'.repeat(400000)}}};
+  assert.deepEqual(planRestore(exportBackup(owner,[screenshot]),owner,[]).additions,[screenshot]);
   const identical = planRestore(backup,owner,[note]);
   assert.equal(identical.counts.identical,1);
   const changed = {...note,value:{...note.value,title:'New on device'}};
