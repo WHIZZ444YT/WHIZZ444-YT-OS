@@ -9,6 +9,7 @@ from datetime import date, datetime, timezone
 from import_authorized_contract_lifecycle import validate_snapshot
 from build_academy import build_academy, verified_lesson_videos
 from build_learning_cloud import CLOUD_ASSETS, CLOUD_PANEL
+from build_learning_backup import ASSETS as BACKUP_ASSETS, LINK as BACKUP_LINK, PAGE as BACKUP_PAGE, ROUTE as BACKUP_ROUTE
 from build_ict_lab import build_ict_lab
 from build_route_manifest import route_manifest
 from build_academy_notebook import NOTEBOOK_ASSETS, NOTEBOOK_ROUTE, notebook_page
@@ -265,7 +266,7 @@ def futures_terminal_bundle():
 
 def shell(title, description, body, page_path='/', extra_head='', right_panel='', *, canonical_path=None):
     canonical_path = page_path if canonical_path is None else canonical_path
-    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE, ASSIGNMENTS_ROUTE, PROGRESS_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
+    canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE, ASSIGNMENTS_ROUTE, PROGRESS_ROUTE, BACKUP_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
     og_url = escape(SITE_URL + canonical_path) if SITE_URL else ''
     speed_insights = '<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script><script defer src="/_vercel/speed-insights/script.js"></script>'
     area = escape(current_area(page_path))
@@ -276,6 +277,8 @@ def shell(title, description, body, page_path='/', extra_head='', right_panel=''
         detail = '' if page_path == '/academy/' else f'<li><span aria-current="page">{escape(title.split(" | ", 1)[0])}</span></li>'
         breadcrumbs = f'<nav class="os-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Overview</a></li><li>{academy}</li>{detail}</ol></nav>'
     account_class = ' os-account' if page_path == '/account/' else ''
+    if page_path in {'/account/', '/academy/'}:
+        body += BACKUP_LINK
     if page_path in {'/account/', '/academy/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE,
                      ASSIGNMENTS_ROUTE, PROGRESS_ROUTE, '/academy/roadmap/', '/entry-models/'} or page_path.startswith(
                          ('/academy/practice/', '/academy/scenarios/', '/academy/playbooks/', '/academy/videos/',
@@ -1202,6 +1205,11 @@ def build():
     body=page_intro('Account & sync','Your private cloud workspace','Manage your cloud trade journal, multi-list watchlists, research notes, price-alert rules, performance analytics and account preferences. Every private record is scoped to your authenticated account.')+'<div id="accountApp"><section class="content-section" role="status"><p>Loading your secure cloud workspace…</p></section></div>'
     write(DIST/'account/workspace-catalog.json', json_script(account_catalog(academy, catalog, resource_rows, assignments, assessments["sets"])))
     write(DIST/'account/index.html',shell('Account & Private Workspace | Futures Intelligence OS','Cloud trade journal, watchlists, research notes, alerts, analytics and cross-device account synchronization.',body,'/account/', '<link rel="stylesheet" href="/assets/trade-journal.css"><link rel="stylesheet" href="/assets/account-home.css"><script defer src="/assets/session-time.js"></script><script type="module" src="/assets/account.js"></script>'))
+
+    write(DIST / 'academy/settings/index.html', shell('Academy device settings | Futures Intelligence OS',
+          'Back up and restore Academy records on this device.',
+          page_intro('ICT Academy', 'Device and offline settings', 'Review, export or restore records on this browser.')
+          + BACKUP_PAGE, BACKUP_ROUTE, BACKUP_ASSETS))
 
     # Status / docs pages
     status_rows=[('GitHub','Source repository and CI','WHIZZ444YT/WHIZZ444-YT-OS. This page is a dated implementation-branch snapshot; check the live PR and required checks for review status. The static frontend requires merge and a successful main deployment.'),('Vercel','Frontend hosting','The public frontend snapshot reviewed on 19 November 2026 was deployed from main. Check the latest production deployment and linked commit before release; a Worker update can deploy independently of static-site changes.'),('Supabase','Postgres and Auth','Active healthy Mumbai project. COT and private-workspace migrations 20261119125044 and 20261119125110 are applied; security and health advisors were clean. Real signup, two-user RLS and attachment flows still need dedicated test accounts.'),('Builder.io','Editorial CMS','Allow-listed proxy code exists; the public Content API key and read-only Admin PAT are not configured. The static Academy remains available.'),('Cloudflare','Edge API and cache','Worker 2.0.0 was deployed on 19 November 2026 with KV, 30-minute Cron and query-string redaction. The bounded no-search COT route returned a fresh TFF snapshot in the live site. Database writes, CMS and ingestion token remain not configured; other provider endpoints still require a full smoke test.')]

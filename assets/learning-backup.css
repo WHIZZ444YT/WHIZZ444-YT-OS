@@ -1,0 +1,14 @@
+.device-backup { padding: clamp(1rem, 2vw, 1.5rem); font-size: 1rem; }
+.device-backup p { font-size: 1rem; overflow-wrap: anywhere; }
+.device-backup [hidden] { display: none; }
+.device-backup fieldset { min-inline-size: 0; border: 0; padding: 0; }
+.device-backup label, .device-backup input { display: block; }
+.device-backup input, .device-backup button { max-width: 100%; font: inherit; margin: .5rem .5rem .5rem 0; }
+.device-backup button {
+  min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--os-line);
+  border-radius: .5rem; background: var(--os-bg); color: var(--os-text, var(--os-ink));
+}
+.device-backup button[data-backup-confirm] { border-color: var(--os-focus); font-weight: 700; }
+.device-backup :is(a, button, input):focus-visible {
+  outline: 2px solid var(--os-focus, currentColor); outline-offset: 3px;
+}

@@ -1,0 +1,30 @@
+"""Static Academy backup and offline settings shell."""
+ROUTE = "/academy/settings/"
+ASSETS = ('<link rel="stylesheet" href="/assets/learning-backup.css">'
+          '<script type="module" src="/assets/learning-backup.mjs"></script>')
+LINK = '<p><a href="/academy/settings/">Device backup and offline settings</a></p>'
+PAGE = (
+    '<section class="content-section device-backup" aria-label="Device backup" data-device-backup>'
+    '<p><a href="/academy/">Back to Academy</a> · <a href="/account/">Account and cloud sync</a></p>'
+    '<h2>Device backup</h2><p data-backup-offline role="status">Connect or revisit this page to check offline availability.</p>'
+    '<p data-backup-status role="status" tabindex="-1">Enable JavaScript to manage device records.</p>'
+    '<button type="button" data-backup-retry>Check device storage</button>'
+    '<p data-backup-queue></p>'
+    '<fieldset data-backup-actions disabled><legend>Files and recovery</legend>'
+    '<div data-backup-exports><h3>Export saved Academy records</h3>'
+    '<button type="button" value="json">Download JSON backup</button>'
+    '<button type="button" value="csv">Download CSV</button>'
+    '<button type="button" value="markdown">Download Markdown</button></div>'
+    '<h3>Preview a restore</h3><label for="device-backup-file">Choose an Academy JSON backup</label>'
+    '<input type="file" id="device-backup-file" accept=".json,application/json" data-backup-file>'
+    '<div data-backup-preview hidden><p data-backup-counts></p>'
+    '<button type="button" data-backup-confirm>Confirm device restore</button></div>'
+    '<section data-backup-recovery tabindex="-1" hidden><h3>Restore verification</h3>'
+    '<p data-backup-recovery-counts></p><button type="button" data-backup-verify>Verify and keep restored records</button> '
+    '<button type="button" data-backup-undo>Undo this restore</button></section>'
+    '<button type="button" data-backup-conflicts hidden>Download both versions for review</button></fieldset>'
+    '<h3>Other records</h3><p>Finish saving an open draft before including it in a backup. '
+    'The <a href="/academy/notes/">Academy notebook</a> can recover tab drafts. '
+    'Use the <a href="/ict-lab/practice/16/#local-journal">legacy practice journal</a> for its versioned journal backups '
+    'and <a href="/account/#account">Account</a> for cloud workspace exports.</p></section>'
+)

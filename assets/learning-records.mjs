@@ -1,3 +1,7 @@
+import { canonical, deviceFingerprint, exportBackup, planRestore } from './learning-backup-format.mjs';
+
+const RESTORE = 'device-restore-v1';
+const CONFLICTS = 'device-restore-conflicts-v1';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isLearningUser = value => typeof value === 'string' && uuid.test(value);
 
@@ -38,23 +42,29 @@ export async function openLearningRecords(owner) {
     }
     const saved = run(['records', 'pending'], 'readwrite', (tx, finish) => {
       const records = tx.objectStore('records'), pending = tx.objectStore('pending');
-      const receipt = pending.get([owner, opId]);
-      receipt.onsuccess = () => {
-        if (receipt.result) { finish(receipt.result.result); return; }
-        const lookup = records.get([owner, id]);
-        lookup.onsuccess = () => {
-          const current = lookup.result;
-          const proposed = { id, owner, kind, value, revision: revision + 1, schemaVersion: 1,
-            opId, updatedAt: new Date().toISOString(), ...(tombstone ? { tombstone: true } : {}) };
-          const result = (current && (!valid(current) || current.kind !== kind)) ||
-              (current?.revision ?? 0) !== revision
-            ? { status: 'conflict', current, proposed }
-            : { status: 'saved', record: proposed };
-          if (result.status === 'saved') records.put(proposed);
-          pending.add({ owner, opId, result });
-          finish(result);
+      restoreCheck(tx, staged => {
+        const receipt = pending.get([owner, opId]);
+        receipt.onsuccess = () => {
+          if (receipt.result) { finish(receipt.result.result); return; }
+          const lookup = records.get([owner, id]);
+          lookup.onsuccess = () => {
+            const current = lookup.result;
+            if (staged?.additions.some(row => row.id === id)) {
+              finish({status:'conflict', current});
+              return;
+            }
+            const proposed = { id, owner, kind, value, revision: revision + 1, schemaVersion: 1,
+              opId, updatedAt: new Date().toISOString(), ...(tombstone ? { tombstone: true } : {}) };
+            const result = (current && (!valid(current) || current.kind !== kind)) ||
+                (current?.revision ?? 0) !== revision
+              ? { status: 'conflict', current, proposed }
+              : { status: 'saved', record: proposed };
+            if (result.status === 'saved') records.put(proposed);
+            pending.add({ owner, opId, result });
+            finish(result);
+          };
         };
-      };
+      });
     });
     return saved.then(result => {
       if (owner !== 'guest' && result.status === 'saved') {
@@ -90,7 +100,89 @@ export async function openLearningRecords(owner) {
     });
   }
 
+  function backupState(tx, next) {
+    const records = tx.objectStore('records').index('owner').getAll(owner);
+    const pending = tx.objectStore('pending').getAll(IDBKeyRange.bound([owner, ''], [owner, '\uffff']));
+    pending.onsuccess = () => next(records.result, pending.result);
+  }
+
+  function restoreCheck(tx, next) {
+    const lookup = tx.objectStore('pending').get([owner, RESTORE]);
+    lookup.onsuccess = () => next(lookup.result);
+  }
+
+  function verifyRestore(undo) {
+    return run(['records','pending'], 'readwrite', (tx, finish) => {
+      backupState(tx, (rows, receipts) => {
+        const recovery = receipts.find(entry => entry.opId === RESTORE);
+        if (!recovery) { finish('missing'); return; }
+        const lookup = new Map(rows.map(row => [row.id, row]));
+        const touched = recovery.additions.some(row => canonical(lookup.get(row.id)) !== canonical(row));
+        if (touched) { finish('changed'); return; }
+        const records = tx.objectStore('records'), pending = tx.objectStore('pending');
+        if (undo) {
+          for (const row of recovery.additions) records.delete([owner, row.id]);
+        } else {
+          for (const row of recovery.pending) pending.add({ owner, opId: row.opId, result: { status: 'saved', record: row } });
+          if (recovery.conflicts.length) {
+            const previous = receipts.find(entry => entry.opId === CONFLICTS)?.conflicts || [];
+            const conflicts = [...new Map([...previous, ...recovery.conflicts].map(pair => [canonical(pair), pair])).values()];
+            pending.put({owner, opId: CONFLICTS, conflicts});
+          }
+        }
+        pending.delete([owner, RESTORE]);
+        finish(undo ? 'undone' : 'verified');
+      });
+    }).then(result => {
+      if (result === 'verified' && owner !== 'guest') globalThis.dispatchEvent?.(new Event('learning-device-restore'));
+      return result;
+    });
+  }
+
   return {
+    backupSnapshot() {
+      return run(['records','pending'], 'readonly', (tx, finish) => backupState(tx, (rows, receipts) => {
+        const backup = exportBackup(owner, rows, owner === 'guest' ? [] : receipts.filter(entry =>
+          !entry.cloudAcknowledged && entry.result?.status === 'saved').map(entry => entry.result.record));
+        const recovery = receipts.find(entry => entry.opId === RESTORE);
+        const conflicts = receipts.find(entry => entry.opId === CONFLICTS)?.conflicts || [];
+        finish({backup, excluded: rows.length - backup.records.length,
+          recovery: recovery && { count: recovery.additions.length, conflicts: recovery.conflicts.length },
+          conflicts: [...conflicts, ...(recovery?.conflicts || [])]});
+      }));
+    },
+    previewRestore(input) {
+      return run(['records'], 'readonly', (tx, finish) => {
+        const request = tx.objectStore('records').index('owner').getAll(owner);
+        request.onsuccess = () => {
+          try {
+            const plan = planRestore(input, owner, request.result);
+            finish({counts: plan.counts, baseline: deviceFingerprint(request.result, owner)});
+          } catch (error) { finish({error: error.message}); }
+        };
+      });
+    },
+    commitRestore(input, baseline) {
+      return run(['records','pending'], 'readwrite', (tx, finish) => {
+        backupState(tx, (rows, receipts) => {
+          if (receipts.some(entry => entry.opId === RESTORE)) { finish('recovery'); return; }
+          if (deviceFingerprint(rows, owner) !== baseline) { finish('changed'); return; }
+          let plan;
+          try { plan = planRestore(input, owner, rows); } catch { finish('invalid'); return; }
+          const operationIds = new Set(receipts.map(entry => entry.opId));
+          if (plan.counts.rejected || plan.pending.some(row => operationIds.has(row.opId))) {
+            finish('invalid'); return;
+          }
+          if (!plan.additions.length && !plan.conflicts.length) { finish('unchanged'); return; }
+          const records = tx.objectStore('records');
+          for (const row of plan.additions) records.add(row);
+          tx.objectStore('pending').add({owner, opId: RESTORE, before: rows,
+            additions: plan.additions, pending: plan.pending, conflicts: plan.conflicts});
+          finish('committed');
+        });
+      });
+    },
+    verifyRestore,
     cloudPending() {
       return run(['pending'], 'readonly', (tx, finish) => cloudReceipts(tx, entries =>
         finish(entries.map(entry => entry.result.record))));
@@ -108,8 +200,8 @@ export async function openLearningRecords(owner) {
     mergeCloud(remote) {
       return run(['records', 'pending'], 'readwrite', (tx, finish) => {
         const records = tx.objectStore('records');
-        cloudReceipts(tx, entries => {
-          const dirty = new Set(entries.map(entry => entry.result.record.id));
+        restoreCheck(tx, staged => cloudReceipts(tx, entries => {
+          const dirty = new Set([...entries.map(entry => entry.result.record.id), ...(staged?.additions || []).map(row => row.id)]);
           let changed = 0;
           for (const row of remote) {
             if (!valid(row) || dirty.has(row.id)) continue;
@@ -124,7 +216,7 @@ export async function openLearningRecords(owner) {
             };
           }
           finish(changed);
-        });
+        }));
       });
     },
     reconcileCloud,

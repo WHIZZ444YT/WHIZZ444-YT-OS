@@ -1,15 +1,20 @@
 /* Finance Intelligence OS - public offline application shell. */
 const CACHE_PREFIX = 'fios-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v1.1.0-public-shell-2';
+const CACHE_NAME = CACHE_PREFIX + 'v1.1.0-public-shell-3';
 const BASE_PATH = new URL('./', self.registration.scope).pathname;
 const HOME = BASE_PATH;
-const NAVIGATION_PATHS = [HOME, BASE_PATH + 'index.html'];
-const ASSET_PATHS = ['manifest.webmanifest', 'icon.svg', 'resources.json'].map(name => BASE_PATH + name);
+// These are publicly generated HTML shells. Account and all API paths are excluded.
+const NAVIGATION_PATHS = [HOME, BASE_PATH + 'index.html', BASE_PATH + 'academy/settings/', BASE_PATH + 'academy/notes/'];
+const ASSET_PATHS = ['manifest.webmanifest', 'icon.svg', 'resources.json',
+  'assets/site-shell.css', 'assets/site-shell.js', 'assets/learning-backup.css', 'assets/learning-backup.mjs',
+  'assets/learning-backup-format.mjs', 'assets/learning-records.mjs', 'assets/academy-dashboard.mjs',
+  'assets/academy-study-timer.mjs', 'assets/academy-notebook.css', 'assets/academy-notebook.mjs',
+  'assets/academy-notebook-markdown.mjs', 'assets/learning-cloud.css', 'assets/learning-cloud.mjs'].map(name => BASE_PATH + name);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all([HOME, ...ASSET_PATHS].map(async path => {
+    await Promise.all([...NAVIGATION_PATHS, ...ASSET_PATHS].map(async path => {
       try {
         const response = await fetch(path, { cache: 'reload', credentials: 'omit', redirect: 'error' });
         if (response.ok) await cache.put(path, response);
@@ -34,7 +39,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate' && NAVIGATION_PATHS.includes(url.pathname)) {
     event.respondWith(fetch(request).catch(async () => {
       const cache = await caches.open(CACHE_NAME);
-      return await cache.match(HOME) || Response.error();
+      return await cache.match(url.pathname === BASE_PATH + 'index.html' ? HOME : url.pathname) || Response.error();
     }));
   } else if (ASSET_PATHS.includes(url.pathname)) {
     event.respondWith((async () => {

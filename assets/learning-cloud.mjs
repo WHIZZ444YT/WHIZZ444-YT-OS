@@ -36,6 +36,10 @@ export function learningRequest(row) {
   };
 }
 
+export function syncBackoff(attempt, random = Math.random()) {
+  return Math.round(Math.min(60000, 1000 * 2 ** Math.min(attempt, 8)) * (0.5 + random * 0.5));
+}
+
 function mount(panel) {
   const config = window.FINANCE_OS_CONFIG || {};
   const status = panel.querySelector('[data-learning-cloud-status]');
@@ -244,6 +248,7 @@ function mount(panel) {
     }
     const state = active;
     if (state.running) { state.again = true; return; }
+    if (state.retryAt > Date.now()) { schedule(); return; }
     retry.hidden = false;
     signIn.hidden = true;
     if (navigator.onLine === false) { tell('Offline. Device changes will retry when online.'); return; }
@@ -254,13 +259,20 @@ function mount(panel) {
       if (navigator.locks) {
         await navigator.locks.request('fios-academy-cloud', { signal: state.controller.signal }, () => pass(state));
       } else await pass(state);
+      state.failures = 0;
+      state.retryAt = 0;
     } catch (error) {
       if (!visible(state)) return;
       if (error.status === 401 || error.status === 403) {
         stop();
         tell('Sign in again to sync. Your pending device changes are retained.');
         signIn.hidden = false;
-      } else tell('Cloud sync unavailable. Pending changes stay on this device. Retry when ready.');
+      } else if (!error.status || error.status === 408 || error.status === 429 || error.status >= 500) {
+        state.retryAt = Date.now() + syncBackoff(state.failures || 0);
+        state.failures = (state.failures || 0) + 1;
+        state.again = true;
+        tell('Synchronization failed. Pending changes remain on this device. Automatic retry is scheduled.');
+      } else tell('Synchronization failed. Pending changes stay on this device. Use Sync now to retry.');
     } finally {
       if (visible(state)) {
         state.running = false;
@@ -270,9 +282,9 @@ function mount(panel) {
   }
   function schedule() {
     clearTimeout(timer);
-    timer = setTimeout(run, 400);
+    timer = setTimeout(run, Math.max(400, (active?.retryAt || 0) - Date.now()));
   }
-  retry.addEventListener('click', () => { clearTimeout(timer); run(); });
+  retry.addEventListener('click', () => { if (active) active.retryAt = 0; clearTimeout(timer); run(); });
   more.addEventListener('click', () => { limit += 5; if (active && visible(active)) renderConflicts(active); });
   for (const name of ['online', 'focus', 'pageshow', 'learning-device-write']) {
     window.addEventListener(name, schedule);
@@ -280,6 +292,10 @@ function mount(panel) {
   window.addEventListener('learning-session-change', () => { if (active?.token !== sessionRecord()?.access_token) stop(); schedule(); });
   window.addEventListener('storage', event => {
     if (!event.key || event.key === SESSION) { stop(); schedule(); }
+  });
+  window.addEventListener('learning-device-restore', () => {
+    if (active) active.cursor = null;
+    schedule();
   });
   window.addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', () => {
