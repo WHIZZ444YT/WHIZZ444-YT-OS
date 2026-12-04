@@ -908,6 +908,122 @@ try {
     assert.equal(await panel.locator('[data-learning-cloud-conflicts] li').count(),0);
     await learningCloud.close();
   }
+  {
+    const backupContext = await browser.newContext({viewport:{width:320,height:900},serviceWorkers:'allow'});
+    const backup = await backupContext.newPage();
+    await backup.goto(site + '/account/');
+    await backup.getByRole('link', {name:'Device backup and offline settings',exact:true}).press('Enter');
+    await backup.waitForURL('**/academy/settings/');
+    const section = backup.locator('[data-device-backup]');
+    const status = section.locator('[data-backup-status]');
+    await status.getByText(/Guest device profile/).waitFor();
+    const note = (id, opId, title) => ({owner:'guest', id, opId, kind:'learning-note', schemaVersion:1, revision:1,
+      updatedAt:'2026-12-04T12:00:00Z', value:{title,body:'Disposable note <b>text</b>',tags:[], context:'',related:'',video:'',lessonId:null,seconds:null,screenshot:null,pinned:false,favorite:false,archived:false,deletedAt:null}});
+    const existing = note('74000000-0000-4000-8000-000000000031','74000000-0000-4000-8000-000000000041','Keep device note');
+    const restored = note('74000000-0000-4000-8000-000000000032','74000000-0000-4000-8000-000000000042','Restore this note');
+    await backup.evaluate(async value => {
+      const {openLearningRecords} = await import('/assets/learning-records.mjs');
+      const db = await openLearningRecords('guest');
+      await db.save({...value,revision:0});
+      db.close();
+    },existing);
+    const rows = () => backup.evaluate(async () => {
+      const {openLearningRecords} = await import('/assets/learning-records.mjs');
+      const db = await openLearningRecords('guest');
+      try { return (await db.backupSnapshot()).backup.records; } finally { db.close(); }
+    });
+    const input = section.getByLabel('Choose an Academy JSON backup');
+    const choose = contents => input.setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(contents)});
+    await choose('{"format":');
+    await status.getByText(/not readable JSON/).waitFor();
+    assert.equal((await rows()).length,1);
+    const envelope = {owner:'guest',format:'finance-os-academy-device',version:1,exportedAt:'2026-12-04T12:00:00Z',
+      counts:{'learning-note':2},records:[restored,existing],pending:[]};
+    envelope.records[1] = {...existing,value:{...existing.value,title:'Imported conflicting note'}};
+    await choose(JSON.stringify({...envelope,owner:'74000000-0000-4000-8000-000000000055'}));
+    await status.getByText(/different device profile or account/).waitFor();
+    assert.equal((await rows()).length,1);
+    const confirm = section.getByRole('button',{name:'Confirm device restore'});
+    await choose(JSON.stringify(envelope));
+    await section.getByText('1 new · 0 identical · 1 conflicts · 0 rejected.').waitFor();
+    assert.equal((await rows()).length,1);
+    await confirm.press('Enter');
+    await status.getByText(/previous snapshot is retained/).waitFor();
+    assert.equal((await rows()).length,2);
+    await backup.reload();
+    await section.getByRole('button',{name:'Undo this restore'}).press('Enter');
+    await status.getByText(/Restore undone/).waitFor();
+    assert.equal((await rows()).length,1);
+    await choose(JSON.stringify(envelope));
+    await confirm.press('Enter');
+    await section.getByRole('button',{name:'Verify and keep restored records'}).press('Enter');
+    await status.getByText(/Restore verified/).waitFor();
+    const exported = backup.waitForEvent('download');
+    await section.getByRole('button',{name:'Download JSON backup'}).press('Enter');
+    const report = JSON.parse(await readFile(await (await exported).path(),'utf8'));
+    assert.deepEqual(report.records.find(row=>row.id===restored.id),restored);
+    assert.equal(report.records.find(row=>row.id===existing.id).value.title,existing.value.title);
+    await section.getByRole('button',{name:'Download both versions for review'}).waitFor();
+    assert.ok(await backup.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await backup.setViewportSize({width:1440,height:900});
+    await backup.goBack();
+    await backup.waitForURL('**/account/');
+    await backup.goForward();
+    await backup.waitForURL('**/academy/settings/');
+    await backup.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await backup.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    const cached = await backup.evaluate(async () => (await Promise.all((await caches.keys()).map(async key =>
+      (await (await caches.open(key)).keys()).map(request=>new URL(request.url).pathname)))).flat());
+    assert.ok(cached.includes('/academy/settings/'));
+    assert.ok(!cached.some(path=>path.startsWith('/account/') || path.startsWith('/rest/') || path.startsWith('/api/')));
+    await backupContext.setOffline(true);
+    await backup.reload();
+    await section.getByText(/Offline. Device storage/).waitFor();
+    await status.getByText(/2 saved records/).waitFor();
+    const atomic = await backup.evaluate(async () => {
+      const {openLearningRecords} = await import('/assets/learning-records.mjs');
+      const {exportBackup} = await import('/assets/learning-backup-format.mjs');
+      const owner = '76000000-0000-4000-8000-000000000000';
+      const db = await openLearningRecords(owner);
+      const row = digit => ({owner,id:'76000000-0000-4000-8000-00000000000'+digit,
+        opId:'76000000-0000-4000-8000-00000000001'+digit,schemaVersion:1,revision:1,kind:'learning-note',
+        updatedAt:'2026-12-04T12:00:00Z',value:{title:'Atomic fixture',body:'fixture',tags:[], context:'',related:'',video:'',lessonId:null,seconds:null,screenshot:null,pinned:false,favorite:false,archived:false,deletedAt:null}});
+      const first=row(1), second=row(2);
+      const input=exportBackup(owner,[first,second],[first,second]);
+      const preview=await db.previewRestore(input);
+      const add=IDBObjectStore.prototype.add;
+      IDBObjectStore.prototype.add=function(value,...args){
+        if(this.name==='records' && value.id===second.id){
+          IDBObjectStore.prototype.add=add;this.transaction.abort();return;
+        }
+        return add.call(this,value,...args);
+      };
+      let failure=false;
+      try {await db.commitRestore(input,preview.baseline);} catch {failure=true;}
+      const afterFailure=await db.backupSnapshot();
+      const committed=await db.commitRestore(input,preview.baseline);
+      const earlierPending=await db.cloudPending();
+      const verified=await db.verifyRestore(false);
+      const restoredPending=await db.cloudPending();
+      db.close();
+      return {failure,count:afterFailure.backup.records.length,held:earlierPending.length,
+        committed,verified,pending:restoredPending.map(record=>record.opId).sort()};
+    });
+    assert.deepEqual(atomic,{failure:true,count:0,held:0,committed:'committed',verified:'verified',
+      pending:['76000000-0000-4000-8000-000000000011','76000000-0000-4000-8000-000000000012']});
+    const offlineNotebook = await backupContext.newPage();
+    await offlineNotebook.goto(site + '/academy/notes/');
+    await offlineNotebook.getByRole('button',{name:'Restore this note',exact:true}).waitFor();
+    await offlineNotebook.close();
+    await backup.evaluate(() => {
+      const key = 'finance-os-supabase-session-v1';
+      localStorage.setItem(key, JSON.stringify({access_token:'disposable-unverified-session'}));
+      window.dispatchEvent(new StorageEvent('storage',{key}));
+    });
+    await status.getByText(/Connect to verify this account/).waitFor();
+    assert.equal(await section.locator('[data-backup-queue]').textContent(),'');
+    await backupContext.close();
+  }
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
   const child = '/academy/learn/c01/';
@@ -2433,7 +2549,14 @@ try {
     const cache = await caches.open(keys.find(key => key.startsWith('fios-shell-')));
     return (await cache.keys()).map(request => new URL(request.url).pathname).sort();
   });
-  assert.deepEqual(cachedPaths, ['/', '/icon.svg', '/manifest.webmanifest', '/resources.json']);
+  assert.deepEqual(cachedPaths, [
+    '/', '/academy/notes/', '/academy/settings/', '/assets/academy-dashboard.mjs',
+    '/assets/academy-notebook-markdown.mjs', '/assets/academy-notebook.css', '/assets/academy-notebook.mjs',
+    '/assets/academy-study-timer.mjs', '/assets/learning-backup-format.mjs', '/assets/learning-backup.css',
+    '/assets/learning-backup.mjs', '/assets/learning-cloud.css', '/assets/learning-cloud.mjs',
+    '/assets/learning-records.mjs', '/assets/site-shell.css', '/assets/site-shell.js',
+    '/icon.svg', '/manifest.webmanifest', '/resources.json',
+  ]);
   await offlineContext.setOffline(true);
   const offlineHome = await offline.reload();
   assert.equal(offlineHome.status(), 200);
