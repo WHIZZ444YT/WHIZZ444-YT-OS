@@ -12,7 +12,9 @@
   const preview = window.FinanceResearchPreview;
   let schedules = [], news = null, cot = null, report = null;
   let funding = "Funding snapshot has not been loaded.";
-  let checked = false;
+  let checked = false, loading = false;
+  const unavailable = new Set(['unavailable', 'disabled', 'restricted', 'error', 'failed']);
+  const usable = (payload, key) => Array.isArray(payload?.[key]) && !unavailable.has(payload.status);
   let selectionVersion = 0;
 
   function item(text, url) {
@@ -40,10 +42,17 @@
     root.querySelector("[data-brief-profile]").href = "/ict-futures/markets/" + encodeURIComponent(id) + ".html";
     root.querySelector("[data-brief-funding]").textContent = funding;
     root.querySelector("[data-brief-cot]").textContent = cot || "Positioning snapshot has not been loaded.";
-    const headlines = (news?.articles || []).filter(row =>
+    const headlines = (usable(news, 'articles') ? news.articles : []).filter(row =>
       (row.instrument_tags || row.markets || []).some(tag => String(tag).toLowerCase() === id)
     ).slice(0, 8);
-    const available = schedules.filter(feed => feed.status === 'fulfilled').map(feed => feed.value);
+    const available = schedules.filter(feed => feed.status === 'fulfilled' && usable(feed.value?.data, 'events')).map(feed => feed.value);
+    const partial = available.length > 0 && available.length < schedules.length;
+    const pending = loading ? 'Checking provider snapshots…' : !checked ? 'Load snapshots to check this market.' : '';
+    const newsMessage = pending || (usable(news, 'articles') ? 'No tagged headlines in this snapshot. Check publisher sources.'
+      : 'Headlines unavailable. Open the publisher sources or retry.');
+    const eventsMessage = pending || (!available.length ? 'Publisher schedules unavailable. Open official issuer calendars or retry.'
+      : partial ? 'No matching events in the schedules that loaded. Some publisher feeds are unavailable.'
+        : 'No matching events in the available schedules. Check official issuer calendars.');
     const events = new Map();
     for (const { data } of available) {
       for (const row of data.events || []) {
@@ -56,26 +65,27 @@
     root.querySelector('[data-brief-context]').textContent =
       [profile.profile, 'Drivers: ' + profile.drivers.join(', '), 'Sessions: ' + profile.sessions.join(', '),
         'Models: ' + profile.models.join(', ')].join(' ');
-    root.querySelector('[data-brief-news]').replaceChildren(...(headlines.length ? headlines.map(row =>
+    root.querySelector('[data-brief-news]').replaceChildren(...(!pending && usable(news, "articles") && headlines.length ? headlines.map(row =>
       item([row.title, row.publisher || row.domain, row.published_at || 'Publisher time unavailable'].filter(Boolean).join(' · '), row.canonical_url || row.url))
-      : [item('No tagged headlines in this snapshot. Check publisher sources.')]));
-    root.querySelector('[data-brief-events]').replaceChildren(...(listed.length ? listed.map(row =>
+      : [item(newsMessage)]));
+    root.querySelector('[data-brief-events]').replaceChildren(...(!pending && listed.length ? listed.map(row =>
       item([row.title || row.name || row.event_name, row.scheduled_at_utc || row.scheduled_date + ' (date only)', row.publisher_id || row.publisher].filter(Boolean).join(' · '),
         row.source_url || row.source?.url))
-      : [item('No matching events in the available schedules. Check official issuer calendars.')]));
+      : [item(eventsMessage)]));
     const providers = available.map(({ id, data }) => ({
       publisher: id, status: data.status || 'unknown', retrievedAt: data.retrieved_at || null,
     }));
     report = { schemaVersion: 2, generatedAt: now.toISOString(), market: id, horizonDays: +horizon.value, start, end };
+    if (loading) { status.textContent = "Checking available provider snapshots…"; return; }
     if (!checked) {
       status.textContent = "Load snapshots to check this market. Research links and plan export are available now.";
       return;
     }
-    const newsStatus = news?.status || "unavailable";
+    const newsStatus = usable(news, "articles") ? news.status || "snapshot available" : "unavailable";
     const newsRetrievedAt = news?.retrieved_at || news?.lastCheckedAt || news?.retrievedAt;
     status.textContent = 'News ' + newsStatus + ' · retrieved ' + (newsRetrievedAt || 'time unavailable')
       + '. Calendar feeds: ' + (providers.map(p => p.publisher + ' ' + p.status + ' · ' + (p.retrievedAt || 'retrieval time unavailable')).join('; ') || 'unavailable')
-      + (schedules.some(feed => feed.status === 'rejected') ? '. Some publisher feeds are unavailable.' : '.');
+      + (partial ? '. Some publisher feeds are unavailable.' : '.');
   }
 
   function restoreSelection() {
@@ -120,12 +130,14 @@
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
+    if (loading) return;
     updateSelection();
     const button = event.submitter || form.querySelector("[type=submit]");
     const version = selectionVersion;
     const path = preview.cotPath(market.value);
     button.disabled = true;
-    status.textContent = "Checking available provider snapshots…";
+    loading = true;
+    render();
     try {
       const [newsResult, schedulesResult, fundingResult, cotResult] = await Promise.allSettled([
         loadNews(), apiBase ? window.loadPublisherSchedules(apiBase) : [],
@@ -141,8 +153,7 @@
           : "Positioning snapshot unavailable. See COT & Positioning.";
       }
       checked = true;
-      render();
-    } finally { button.disabled = false; }
+    } finally { loading = false; button.disabled = false; render(); }
   });
   root.querySelector('[data-export-brief]').addEventListener('click', () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));

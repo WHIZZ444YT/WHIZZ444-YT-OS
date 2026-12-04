@@ -58,6 +58,14 @@ jobs:
       - name: Internal link and anchor audit
         id: links
         run: python3 scripts/audit_internal_links.py
+      - name: Inventory UI templates and Account tabs
+        run: python3 scripts/audit_tab_coverage.py dist "$RUNNER_TEMP/tab-inventory.json"
+      - name: Upload UI inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tab-inventory-cutover-${{ matrix.cutover }}
+          path: ${{ runner.temp }}/tab-inventory.json
+          if-no-files-found: error
 
       - name: Verify clean artifact reproducibility
         id: clean

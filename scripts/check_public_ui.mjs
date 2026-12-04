@@ -1443,6 +1443,8 @@ try {
     body: 'window.FINANCE_OS_CONFIG = {apiBase: location.origin};'
   }));
   let deskCotFixture;
+  let briefFixtureState = 'populated';
+  await desk.route('**/data/news-snapshot.json', route => route.fulfill({status:503}));
   await desk.route("**/api/v1/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/macro/funding")) return route.fulfill({json:{
@@ -1453,13 +1455,30 @@ try {
         ? route.fulfill({ json: deskCotFixture })
         : route.fulfill({ status: 503, json: { error: "COT unavailable" } });
     }
+    if (path.endsWith("/news") && briefFixtureState === 'unavailable') return route.fulfill({status:503});
+    if (path.endsWith("/news") && briefFixtureState === 'empty') return route.fulfill({json:{status:'fresh',articles:[]}});
     if (path.endsWith("/news")) return route.fulfill({json:{
       status:"stale",articles:[{title:"Fixture headline",markets:["gc"],url:"https://publisher.example/article"}]
     }});
+    if (path.startsWith('/api/v1/events') &&
+        (briefFixtureState === 'unavailable' || briefFixtureState === 'empty' && path.endsWith('/eia'))) {
+      return route.fulfill({status:503});
+    }
     return route.fulfill({json:{status:"fresh",events:[]}});
   });
   await desk.goto(site + "/futures-intelligence/?market=gc&horizon=30#daily-brief");
   const brief = desk.locator("#daily-brief");
+  assert.match(await brief.locator('[data-brief-news]').innerText(), /Load snapshots/);
+  assert.match(await brief.locator('[data-brief-events]').innerText(), /Load snapshots/);
+  briefFixtureState = 'unavailable';
+  await brief.getByRole('button',{name:'Load snapshots'}).press('Enter');
+  await brief.getByText(/Headlines unavailable/).waitFor();
+  await brief.getByText(/Publisher schedules unavailable/).waitFor();
+  briefFixtureState = 'empty';
+  await brief.getByRole('button',{name:'Load snapshots'}).press('Enter');
+  await brief.getByText(/No tagged headlines/).waitFor();
+  await brief.getByText(/No matching events in the schedules that loaded/).waitFor();
+  briefFixtureState = 'populated';
   await brief.getByRole("button",{name:"Load snapshots"}).click();
   await brief.getByText(/SOFR 4.5%/).waitFor();
   await brief.getByText(/Positioning snapshot unavailable/).waitFor();
@@ -1620,6 +1639,22 @@ try {
     assert.deepEqual(await cotState(), active, 'Late CFTC ' + outcome + ' must not replace Gold');
   }
   await desk.close();
+  const terminalActions = await fixturePage({reducedMotion:'reduce'});
+  await terminalActions.goto(site + '/ict-futures/');
+  for (const width of [360,768,1440]) {
+    await terminalActions.setViewportSize({width,height:900});
+    for (const selector of ['#refreshBrief','#openChartExternal','#calculateRisk','.notice a[href="/ict-futures/academy/tutorials/"]']) {
+      const action = terminalActions.locator(selector);
+      await action.waitFor();
+      for (const state of ['default','hover','focus']) {
+        if(state==='hover')await action.hover();
+        if(state==='focus'){await terminalActions.mouse.move(0,0);await action.focus();}
+        const [sample] = await action.evaluateAll(sampleTextContrast);
+        assert.ok(sample.ratio>=4.5, 'Legacy terminal '+width+' '+state+' '+selector+' '+sample.ratio.toFixed(2));
+      }
+    }
+  }
+  await terminalActions.close();
 
   const contractNews = await fixturePage();
   await contractNews.route('**/assets/runtime-config.js', route => route.fulfill({
@@ -2441,6 +2476,7 @@ try {
   }));
   await research.goto(site + '/research/reports/');
   const secPanel = research.getByRole('region', { name: 'Apple Inc. filings' });
+  assert.ok(await research.getByText(/approved Apple pilot covers filing metadata only/).isVisible());
   const secButton = secPanel.getByRole('button', { name: 'Load Apple filings' });
   await secButton.click();
   const filing = secPanel.getByRole('link', { name: '10-K · 0000320193-26-000001' });
@@ -2658,6 +2694,15 @@ try {
     await workspace.locator('#accountMessage').first().textContent());
   await workspace.getByRole('heading', { name: 'Performance overview' }).waitFor();
   await assertNamedIcons(workspace, '.workspace-tabs');
+  for (const tabId of ['journal','watchlists','research','alerts','account','overview']) {
+    const control = workspace.locator('[data-tab="' + tabId + '"]');
+    await control.press('Enter');
+    assert.equal(await control.getAttribute('aria-current'), 'true');
+    const panel = workspace.locator('#tab-' + tabId);
+    assert.ok(await panel.isVisible(), tabId);
+    assert.ok((await panel.innerText()).trim().length, tabId + ' is empty');
+    assert.equal(await workspace.locator('.workspace-tab-panel:visible').count(), 1);
+  }
   await workspace.getByRole('heading', { name: 'Daily realised P&L (UTC)', exact: true }).waitFor();
   assert.ok(await workspace.getByRole('img', { name: 'Daily realised P and L grouped by UTC date' }).isVisible());
   assert.ok(await workspace.getByText(/Recent trade timestamps use your device timezone/).isVisible());
