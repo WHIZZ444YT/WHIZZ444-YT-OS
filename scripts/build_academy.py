@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+from build_learning_cloud import CLOUD_ASSETS, CLOUD_PANEL
 from academy_lesson_workspace import lesson_drafts, lesson_outline
 from academy_video_checkpoints import VIDEO_ASSET, lesson_video_checkpoint
 
@@ -368,7 +370,7 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
 {f'<link rel="canonical" href="{canonical_url}">' if canonical_url else '<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="article"><meta property="og:title" content="{escape(title)} — ICT Futures Academy"><meta property="og:description" content="{escape(definition[:180])}">
 <link rel="stylesheet" href="/assets/site-shell.css"><link rel="stylesheet" href="/assets/academy-learning.css"><script defer src="/assets/site-shell.js"></script>
-<script defer src="/assets/runtime-config.js"></script><script defer src="/assets/academy-learning.js"></script><script type="module" src="/assets/academy-lesson-workspace.mjs"></script>
+<script defer src="/assets/runtime-config.js"></script><script defer src="/assets/academy-learning.js"></script><script type="module" src="/assets/academy-lesson-workspace.mjs"></script>{CLOUD_ASSETS}
 {VIDEO_ASSET if verified_videos else ""}
 <script type="application/json" id="academyQuizData">{_json_for_script(quiz_payload)}</script>
 <script>window.si = window.si || function () {{ (window.siq = window.siq || []).push(arguments); }};</script><script defer src="/_vercel/speed-insights/script.js"></script>
@@ -409,7 +411,7 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
 {_section(19,'SOURCE NOTES AND EDITORIAL REVIEW','Provenance, version and maintenance','<p><b>Source note:</b> '+escape(str(concept.get("sourceNote") or source_caution))+'</p><p><b>Editor:</b> Curriculum editorial synthesis · <b>Content version:</b> '+escape(str(content_version))+' · <b>Last reviewed:</b> '+escape(str(source_date))+'</p><p><b>Editorial status:</b> '+escape(str(curriculum.get("editorialStatus") or "Needs review"))+'</p><p class="small-note">The PDF is a secondary synthesis and its own research notes disclose limits in source review. Do not treat its historical session, tick-value, expiry or event-calendar snapshots as current without checking primary exchange/regulator sources.</p>')}
 {lesson_drafts(concept["id"])}</div></div>
 <footer class="academy-disclaimer">Educational material only. This lesson is not investment advice, a signal or a recommendation. Futures are leveraged and can cause substantial losses. Independently verify the exchange's current contract terms, trading hours, expiry, margin and data permissions.</footer>
-</main></body></html>'''
+{CLOUD_PANEL}</main></body></html>'''
 
 
 def render_tutorial(tutorial, all_concepts, site_url="", academy=None):

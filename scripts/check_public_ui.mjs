@@ -832,6 +832,70 @@ try {
     assert.equal(await mentor.locator('[data-resource-open]').getAttribute('href'), 'https://www.youtube.com/@TTrades_edu');
     await library.close();
   }
+  {
+    const learningCloud = await fixturePage({ viewport: { width: 320, height: 900 } });
+    const identity = '74000000-0000-4000-8000-000000000001';
+    const note = '74000000-0000-4000-8000-000000000010';
+    const operation = '74000000-0000-4000-8000-000000000020';
+    const tokenKey = 'finance-os-supabase-session-v1';
+    await learningCloud.route('**/assets/runtime-config.js', route => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.FINANCE_OS_CONFIG={learningCloudSync:true,supabaseUrl:location.origin+"/learning-fixture",supabaseAnonKey:"fixture"};',
+    }));
+    let reads = 0, expired = false;
+    const cloudNote = { id: note, user_id: identity, schema_version: 1, revision: 1, last_op_id: operation,
+      payload: { type: 'learning-note', value: { title: 'Cloud note', body: 'Disposed fixture', tags: [] } },
+      updated_at: '2026-12-04T12:00:00.000001+00:00', deleted_at: null };
+    await learningCloud.route('**/learning-fixture/**', route => {
+      const target = new URL(route.request().url());
+      if (target.pathname.endsWith('/auth/v1/token')) return route.fulfill({status:401,json:{}});
+      if (target.pathname.endsWith('/auth/v1/user')) return route.fulfill(expired ? {status:401,json:{}} : {json:{id:identity}});
+      if (target.pathname.endsWith('/rest/v1/learning_records')) {
+        reads++;
+        return route.fulfill({json: target.searchParams.has('or') ? [] : [cloudNote]});
+      }
+      if (target.pathname.endsWith('/rest/v1/rpc/apply_learning_mutation')) {
+        const input = route.request().postDataJSON();
+        assert.equal(input.record_id, note);
+        assert.equal(input.expected_revision, 1);
+        return route.fulfill({json:{status:'conflict',record:{...cloudNote,revision:2}}});
+      }
+      return route.fulfill({json:[]});
+    });
+    await learningCloud.goto(site + '/academy/notes/');
+    const panel = learningCloud.locator('[data-learning-cloud]');
+    await panel.getByText('Guest learning records stay on this device.').waitFor();
+    assert.equal(reads, 0);
+    await learningCloud.evaluate(([key, user]) => localStorage.setItem(key, JSON.stringify({access_token:'fixture',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}})), [tokenKey,identity]);
+    await learningCloud.reload();
+    await panel.getByText(/Synced.*restored/).waitFor();
+    assert.ok(reads > 0);
+    await learningCloud.evaluate(async ([user, id]) => {
+      const {openLearningRecords} = await import('/assets/learning-records.mjs');
+      const db = await openLearningRecords(user);
+      const restored = await db.get(id);
+      if (restored?.value.title !== 'Cloud note') throw Error('Remote note was not restored');
+      await db.save({id,kind:'learning-note',revision:restored.revision,opId:crypto.randomUUID(),
+        value:{...restored.value,title:'Pending edit'}});
+      db.close();
+    }, [identity,note]);
+    await panel.getByText(/Review the conflicting revisions/).waitFor();
+    await panel.getByText('Device version', {exact:true}).press('Enter');
+    await panel.getByText(/Pending edit/).waitFor();
+    await panel.getByRole('button', {name:'Use cloud version'}).press('Enter');
+    await panel.getByText(/Synced/).waitFor();
+    assert.ok(await learningCloud.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await learningCloud.setViewportSize({ width: 1440, height: 900 });
+    await learningCloud.goto(site + '/account/');
+    await panel.getByText(/Synced/).waitFor();
+    await learningCloud.goBack();
+    await panel.getByText(/Synced/).waitFor();
+    expired = true;
+    await learningCloud.reload();
+    await panel.getByText(/Sign in again to sync/).waitFor();
+    assert.equal(await panel.locator('[data-learning-cloud-conflicts] li').count(),0);
+    await learningCloud.close();
+  }
   const navPage = await fixturePage({ viewport: { width: 320, height: 900 } });
   await navPage.goto(site + '/academy/');
   const child = '/academy/learn/c01/';

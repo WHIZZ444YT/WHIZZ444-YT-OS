@@ -36,7 +36,7 @@ export async function openLearningRecords(owner) {
         (!tombstone && (!value || typeof value !== 'object' || Array.isArray(value)))) {
       throw new TypeError('Invalid learning mutation');
     }
-    return run(['records', 'pending'], 'readwrite', (tx, finish) => {
+    const saved = run(['records', 'pending'], 'readwrite', (tx, finish) => {
       const records = tx.objectStore('records'), pending = tx.objectStore('pending');
       const receipt = pending.get([owner, opId]);
       receipt.onsuccess = () => {
@@ -56,8 +56,78 @@ export async function openLearningRecords(owner) {
         };
       };
     });
+    return saved.then(result => {
+      if (owner !== 'guest' && result.status === 'saved') {
+        globalThis.dispatchEvent?.(new Event('learning-device-write'));
+      }
+      return result;
+    });
   }
+  function cloudReceipts(tx, next) {
+    const request = tx.objectStore('pending').getAll(IDBKeyRange.bound([owner, ''], [owner, '\uffff']));
+    request.onsuccess = () => next(request.result.filter(entry =>
+      !entry.cloudAcknowledged && entry.result?.status === 'saved' && valid(entry.result.record)));
+  }
+  function reconcileCloud(remote, expectedOp, replacementOp) {
+    return run(['records', 'pending'], 'readwrite', (tx, finish) => {
+      const records = tx.objectStore('records'), pending = tx.objectStore('pending');
+      const lookup = records.get([owner, remote.id]);
+      lookup.onsuccess = () => {
+        const local = lookup.result;
+        if (!valid(local) || local.opId !== expectedOp || local.kind !== remote.kind) { finish(false); return; }
+        cloudReceipts(tx, receipts => {
+          for (const entry of receipts) {
+            if (entry.result.record.id === remote.id) pending.put({ ...entry, cloudAcknowledged: true });
+          }
+          if (replacementOp) {
+            const record = { ...local, revision: remote.revision + 1, opId: replacementOp, updatedAt: new Date().toISOString() };
+            records.put(record);
+            pending.put({ owner, opId: replacementOp, result: { status: 'saved', record } });
+          } else records.put(remote);
+          finish(true);
+        });
+      };
+    });
+  }
+
   return {
+    cloudPending() {
+      return run(['pending'], 'readonly', (tx, finish) => cloudReceipts(tx, entries =>
+        finish(entries.map(entry => entry.result.record))));
+    },
+    acknowledgeCloud(opId) {
+      return run(['pending'], 'readwrite', (tx, finish) => {
+        const store = tx.objectStore('pending');
+        const request = store.get([owner, opId]);
+        request.onsuccess = () => {
+          if (request.result) store.put({ ...request.result, cloudAcknowledged: true });
+          finish();
+        };
+      });
+    },
+    mergeCloud(remote) {
+      return run(['records', 'pending'], 'readwrite', (tx, finish) => {
+        const records = tx.objectStore('records');
+        cloudReceipts(tx, entries => {
+          const dirty = new Set(entries.map(entry => entry.result.record.id));
+          let changed = 0;
+          for (const row of remote) {
+            if (!valid(row) || dirty.has(row.id)) continue;
+            const request = records.get([owner, row.id]);
+            request.onsuccess = () => {
+              const before = request.result;
+              if (!before || before.kind === row.kind && before.revision < row.revision) {
+                records.put(row);
+                changed++;
+                finish(changed);
+              }
+            };
+          }
+          finish(changed);
+        });
+      });
+    },
+    reconcileCloud,
     get(id) {
       if (!isLearningUser(id)) throw new TypeError('Invalid learning ID');
       return run(['records'], 'readonly', (tx, finish) => {

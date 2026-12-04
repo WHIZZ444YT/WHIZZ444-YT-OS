@@ -31,7 +31,12 @@ jobs:
         id: database
         env:
           PGPASSWORD: fixture-only
-        run: psql -h localhost -U postgres -d postgres -f tests/database_contracts.sql
+        run: |
+          for verification in first second; do
+            echo "Verifying equivalent disposable baseline: $verification"
+            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f tests/database_contracts.sql
+          done
+          python3 tests/check_learning_cloud_concurrency.py
 
       - name: Record machine-readable database QA evidence
         if: always()

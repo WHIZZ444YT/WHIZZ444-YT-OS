@@ -8,6 +8,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from datetime import date, datetime, timezone
 from import_authorized_contract_lifecycle import validate_snapshot
 from build_academy import build_academy, verified_lesson_videos
+from build_learning_cloud import CLOUD_ASSETS, CLOUD_PANEL
 from build_ict_lab import build_ict_lab
 from build_route_manifest import route_manifest
 from build_academy_notebook import NOTEBOOK_ASSETS, NOTEBOOK_ROUTE, notebook_page
@@ -275,6 +276,12 @@ def shell(title, description, body, page_path='/', extra_head='', right_panel=''
         detail = '' if page_path == '/academy/' else f'<li><span aria-current="page">{escape(title.split(" | ", 1)[0])}</span></li>'
         breadcrumbs = f'<nav class="os-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Overview</a></li><li>{academy}</li>{detail}</ol></nav>'
     account_class = ' os-account' if page_path == '/account/' else ''
+    if page_path in {'/account/', '/academy/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE,
+                     ASSIGNMENTS_ROUTE, PROGRESS_ROUTE, '/academy/roadmap/', '/entry-models/'} or page_path.startswith(
+                         ('/academy/practice/', '/academy/scenarios/', '/academy/playbooks/', '/academy/videos/',
+                          '/academy/podcasts/', '/academy/mentors/')):
+        extra_head += CLOUD_ASSETS
+        body += CLOUD_PANEL
     content = f'<div class="os-content-grid{right_class}"><div class="os-page-body">{body}</div>{right_panel}</div>'
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -486,6 +493,8 @@ def write_public_runtime_config():
         elif value and not re.fullmatch(r'https://[A-Za-z0-9.-]+(?::[0-9]+)?/?', value):
             raise ValueError(f'{variable} must contain an HTTPS origin.')
         public_values[field] = value.rstrip('/')
+    if os.getenv('PUBLIC_LEARNING_CLOUD_SYNC') == '1':
+        public_values['learningCloudSync'] = True
     if not public_values:
         return
     if preview:

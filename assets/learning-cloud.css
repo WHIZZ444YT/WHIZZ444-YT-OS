@@ -1,0 +1,8 @@
+.learning-cloud { padding: 1rem; font-size: 1rem; }
+.learning-cloud p { font-size: 1rem; }
+.learning-cloud [hidden] { display: none; }
+.learning-cloud button { padding: .5rem .75rem; margin: .25rem .5rem .25rem 0; min-height: 44px;
+  background: var(--os-bg); color: var(--os-text, var(--os-ink)); border: 1px solid var(--os-line); border-radius: .5rem; }
+.learning-cloud :is(a, button, summary):focus-visible { outline: 2px solid var(--os-focus, currentColor); outline-offset: 3px; }
+.learning-cloud pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14rem; overflow: auto; }
+.learning-cloud li { margin-block: .75rem; }
