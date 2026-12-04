@@ -82,3 +82,13 @@ export function validScenarioRow(scenario, row) {
 export function scenarioMutation(attempt, revision, opId) {
   return { kind: SCENARIO_KIND, id: attempt.attemptId, revision, opId, value: attempt };
 }
+
+export function scenarioPracticeEvents(catalog, rows) {
+  const cases = new Map(catalog.map(scenario => [scenario.id, scenario]));
+  return rows.flatMap(row => {
+    const scenario = cases.get(row.value?.scenarioId);
+    if (!scenario || !validScenarioRow(scenario, row)) return [];
+    return row.value.responses.map(({ at }) => ({ id: row.id, at, title: scenario.title,
+      href: '/academy/practice/scenarios/?case=' + encodeURIComponent(scenario.id) }));
+  });
+}

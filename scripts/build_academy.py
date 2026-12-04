@@ -460,6 +460,8 @@ def validate_academy(academy):
     errors = []
     by_id = {c.get("id"): c for c in concepts if c.get("id")}
     ids = [c.get("id") for c in concepts]
+    if academy.get("conceptCount") != len(concepts):
+        errors.append("conceptCount must equal the number of concept records")
     if len(ids) != len(set(ids)):
         errors.append("duplicate or missing concept IDs")
     if len(tracks) != 10:
