@@ -279,8 +279,15 @@ function mount(root) {
     if (!current(owner)) return;
     month = dateInZone(owner.zone).slice(0, 7);
     get('ui').hidden = false;
-    const id = new URL(location.href).searchParams.get('entry');
-    setEntry(id || owner.drafts.keys().next().value);
+    const url = new URL(location.href);
+    const fresh = url.searchParams.get('new') === '1';
+    const id = url.searchParams.get('entry');
+    if (fresh) {
+      url.searchParams.delete('new');
+      history.replaceState(history.state, '', url);
+    }
+    setEntry(fresh ? null : id || owner.drafts.keys().next().value, fresh);
+    if (fresh) form.querySelector('input')?.focus();
   }
 
   function resolve(useSaved) {

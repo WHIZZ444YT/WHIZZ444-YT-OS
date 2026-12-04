@@ -12,7 +12,8 @@ from build_ict_lab import build_ict_lab
 from build_route_manifest import route_manifest
 from build_academy_notebook import NOTEBOOK_ASSETS, NOTEBOOK_ROUTE, notebook_page
 from build_academy_journal import JOURNAL_ASSETS, JOURNAL_ROUTE, journal_page
-from build_academy_assessments import ASSESSMENTS_ASSETS, ASSESSMENTS_ROUTE, assessments_page
+from build_academy_assessments import ASSESSMENTS_ASSETS, ASSESSMENTS_ROUTE, assessment_catalog, assessments_page
+from build_account_catalog import account_catalog
 from build_academy_assignments import ASSIGNMENTS_ASSETS, ASSIGNMENTS_ROUTE, assignment_catalog, assignments_page
 from build_academy_progress import PROGRESS_ASSETS, PROGRESS_ROUTE, progress_page
 from build_reports import reports_markup
@@ -661,10 +662,11 @@ def build():
         "Academy learning journal | Futures Intelligence OS", "Private ICT study reflections.",
         page_intro("ICT Academy", "Learning journal", "Reflect on your study and prepare for the next session.")
         + journal_page(academy, json_script), JOURNAL_ROUTE, JOURNAL_ASSETS))
+    assessments = assessment_catalog(academy_data)
     write(DIST / "academy/assessments/index.html", shell(
         "Academy assessments | Futures Intelligence OS", "ICT knowledge assessments and private device history.",
         page_intro("ICT Academy", "Knowledge assessments", "Review concepts and keep track of your attempts.")
-        + assessments_page(academy_data, json_script), ASSESSMENTS_ROUTE, ASSESSMENTS_ASSETS))
+        + assessments_page(academy_data, json_script, catalog=assessments), ASSESSMENTS_ROUTE, ASSESSMENTS_ASSETS))
     assignments, worked_examples = assignment_catalog(academy_data, catalog)
     write(DIST / "academy/assignments/index.html", shell(
         "Academy practical assignments | Futures Intelligence OS", "ICT assignments and self-review.",
@@ -675,7 +677,7 @@ def build():
         "Academy progress | Futures Intelligence OS", "Private ICT Academy learning evidence.",
         page_intro("ICT Academy", "Learning progress", "Review your completed lessons and saved study activity.")
         + progress_page(academy_data, catalog["playbooks"], assignments, json_script), PROGRESS_ROUTE, PROGRESS_ASSETS))
-    academy_canonical_routes, media_search_rows = build_ict_lab(ROOT, DIST, shell, write, academy, json_script, catalog, crosswalk, mdata, page_intro,
+    academy_canonical_routes, media_search_rows, resource_rows = build_ict_lab(ROOT, DIST, shell, write, academy, json_script, catalog, crosswalk, mdata, page_intro,
                                                            academy_tracks=academy_data["tracks"],
                                                            academy_tutorials=academy_data["learningProgram"]["tutorials"])
     write(DIST/'academy/crosswalk/index.html', shell(
@@ -1189,7 +1191,8 @@ def build():
 
     # Supabase account sign-in and private workspace sync.
     body=page_intro('Account & sync','Your private cloud workspace','Manage your cloud trade journal, multi-list watchlists, research notes, price-alert rules, performance analytics and account preferences. Every private record is scoped to your authenticated account.')+'<div id="accountApp"><section class="content-section" role="status"><p>Loading your secure cloud workspace…</p></section></div>'
-    write(DIST/'account/index.html',shell('Account & Private Workspace | Futures Intelligence OS','Cloud trade journal, watchlists, research notes, alerts, analytics and cross-device account synchronization.',body,'/account/', '<link rel="stylesheet" href="/assets/trade-journal.css"><script defer src="/assets/session-time.js"></script><script type="module" src="/assets/account.js"></script>'))
+    write(DIST/'account/workspace-catalog.json', json_script(account_catalog(academy, catalog, resource_rows, assignments, assessments["sets"])))
+    write(DIST/'account/index.html',shell('Account & Private Workspace | Futures Intelligence OS','Cloud trade journal, watchlists, research notes, alerts, analytics and cross-device account synchronization.',body,'/account/', '<link rel="stylesheet" href="/assets/trade-journal.css"><link rel="stylesheet" href="/assets/account-home.css"><script defer src="/assets/session-time.js"></script><script type="module" src="/assets/account.js"></script>'))
 
     # Status / docs pages
     status_rows=[('GitHub','Source repository and CI','WHIZZ444YT/WHIZZ444-YT-OS. This page is a dated implementation-branch snapshot; check the live PR and required checks for review status. The static frontend requires merge and a successful main deployment.'),('Vercel','Frontend hosting','The public frontend snapshot reviewed on 19 November 2026 was deployed from main. Check the latest production deployment and linked commit before release; a Worker update can deploy independently of static-site changes.'),('Supabase','Postgres and Auth','Active healthy Mumbai project. COT and private-workspace migrations 20261119125044 and 20261119125110 are applied; security and health advisors were clean. Real signup, two-user RLS and attachment flows still need dedicated test accounts.'),('Builder.io','Editorial CMS','Allow-listed proxy code exists; the public Content API key and read-only Admin PAT are not configured. The static Academy remains available.'),('Cloudflare','Edge API and cache','Worker 2.0.0 was deployed on 19 November 2026 with KV, 30-minute Cron and query-string redaction. The bounded no-search COT route returned a fresh TFF snapshot in the live site. Database writes, CMS and ingestion token remain not configured; other provider endpoints still require a full smoke test.')]

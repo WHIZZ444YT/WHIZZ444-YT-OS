@@ -145,6 +145,8 @@ python3 scripts/audit_internal_links.py
 
 ## 19. Acceptance criteria
 
+See the [implementation evidence](22-PERSONAL-WORKSPACE-EVIDENCE.md) for the requirement map and verification details.
+
 - Repeated pin creates one item; after logout no private labels appear; removing a pin keeps the underlying lesson or trade.
 - From /account/ → Overview and Watchlists, exercise every requirement in section 6. Record one expected and observed result per requirement, including missing input or unavailable data.
 - Verify a 320px phone viewport and a desktop viewport, keyboard-only interaction, reload and back navigation. Capture the applicable evidence with route and commit.

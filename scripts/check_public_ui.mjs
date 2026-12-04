@@ -982,7 +982,12 @@ try {
       const section = page.locator('.content-section').filter({
         has: page.getByRole('heading', { name: heading, exact: true }),
       });
-      const samples = await section.locator('h2, h3, p').evaluateAll(sampleTextContrast);
+      const text = section.locator('h2, h3, p');
+      let samples = await text.evaluateAll(sampleTextContrast);
+      for (let retry = 0; retry < 8 && samples.some(sample => sample.ratio < 4.5); retry++) {
+        await new Promise(resolve => setTimeout(resolve,50));
+        samples = await text.evaluateAll(sampleTextContrast);
+      }
       assert.ok(samples.some(sample => sample.tag === 'H2') && samples.some(sample => sample.tag === 'P'), path);
       for (const sample of samples) {
         assert.ok(sample.ratio >= 4.5, `${theme} ${path}: ${sample.label} has contrast ${sample.ratio.toFixed(2)}:1`);
@@ -2362,10 +2367,11 @@ try {
   await offlineContext.close();
 
   const contextForAccount = await browser.newContext({
-    serviceWorkers: 'block', timezoneId: 'Asia/Kolkata', locale: 'en-US',
+    serviceWorkers: 'block', timezoneId: 'Asia/Kolkata', locale: 'en-US', reducedMotion: 'reduce',
   });
   await contextForAccount.route('**/*', blockExternal);
   const workspace = await contextForAccount.newPage();
+  workspace.setDefaultTimeout(30000);
   await workspace.addInitScript(() => {
     const labels = [];
     window.accountChartLabels = labels;
@@ -2397,9 +2403,10 @@ try {
     await workspace.evaluate(value => localStorage.setItem('fios.theme.preference.v1', value), theme);
     await workspace.reload();
     await workspace.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
-    const signInTab = workspace.locator('.account-auth-tabs button.active');
-    assert.equal(await signInTab.evaluate(node => getComputedStyle(node).backgroundColor),
-      theme === 'dark' ? 'rgb(24, 50, 67)' : 'rgb(232, 245, 243)', 'Account ' + theme);
+    await workspace.waitForFunction(expected => {
+      const active = document.querySelector('.account-auth-tabs button.active');
+      return active && getComputedStyle(active).backgroundColor===expected;
+    }, theme === 'dark' ? 'rgb(24, 50, 67)' : 'rgb(232, 245, 243)');
   }
   const fixtureTradeId = 'a1dde6b6-1265-4111-9109-b6672f6a1fb3';
   const fixtureRevision = '2026-11-27T05:00:00.000Z';
@@ -2462,6 +2469,64 @@ try {
   assert.ok(recentCloses.every(value => value.includes('Nov 27, 2026')));
   const total = workspace.getByText('Net realised P&L', { exact: true }).locator('..').locator('strong');
   assert.equal(await total.innerText(), '$60.00');
+  await workspace.evaluate(async () => {
+    const { openLearningRecords } = await import('/assets/learning-records.mjs');
+    const { RESUME } = await import('/assets/academy-dashboard.mjs');
+    const owner = await openLearningRecords('ef3cedd4-3377-4539-af29-2d39a716c759');
+    const guest = await openLearningRecords('guest');
+    try {
+      await owner.save({id:RESUME,kind:'resume',revision:0,opId:crypto.randomUUID(),value:{id:'ifvg'}});
+      await owner.save({id:crypto.randomUUID(),kind:'learning-note',revision:0,opId:crypto.randomUUID(),
+        value:{title:'Private dashboard fixture note',body:'Owner-scoped'}});
+      await guest.save({id:crypto.randomUUID(),kind:'learning-note',revision:0,opId:crypto.randomUUID(),
+        value:{title:'Guest note must stay on the guest device view',body:'Guest-scoped'}});
+    } finally { owner.close(); guest.close(); }
+  });
+  await workspace.reload();
+  await workspace.getByText('Private dashboard fixture note',{exact:true}).waitFor();
+  assert.equal(await workspace.getByText('Guest note must stay on the guest device view',{exact:true}).count(),0);
+  const workspaceHome = workspace.locator('#tab-overview .account-home');
+  const workspaceResume = workspaceHome.getByRole('link',{name:'Resume lesson',exact:true});
+  assert.equal(await workspaceResume.getAttribute('href'),'/ict-futures/academy/ifvg.html');
+  await workspace.setViewportSize({width:320,height:900});
+  assert.ok(await workspace.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await workspaceHome.getByText('Choose and reorder dashboard sections').press('Enter');
+  await workspaceHome.getByRole('button',{name:'Move up Recent lessons',exact:true}).press('Enter');
+  await workspaceHome.getByText('Saved on this device.',{exact:true}).waitFor();
+  assert.equal(await workspaceHome.locator('.account-home-widgets h3').first().textContent(),'Recent lessons');
+  await workspaceHome.getByRole('link',{name:'Review bookmarks',exact:true}).press('Enter');
+  await workspace.waitForURL(site+'/account/#watchlists/bookmarks');
+  const privatePins = workspace.locator('#account-private-bookmarks');
+  await privatePins.getByLabel('Destination type',{exact:true}).selectOption('trade');
+  await privatePins.getByLabel('Destination',{exact:true}).selectOption('trade:'+fixtureTradeId);
+  await privatePins.getByRole('button',{name:'Pin destination',exact:true}).press('Enter');
+  await privatePins.getByRole('button',{name:'Remove pin ESH6',exact:true}).waitFor();
+  await privatePins.getByText('Saved on this device.',{exact:true}).waitFor();
+  await privatePins.getByRole('button',{name:'Pin destination',exact:true}).press('Enter');
+  await privatePins.getByText('This destination is already pinned.',{exact:true}).waitFor();
+  assert.equal(await privatePins.getByRole('button',{name:'Remove pin ESH6',exact:true}).count(),1);
+  await privatePins.getByLabel('Destination type',{exact:true}).selectOption('concept');
+  await privatePins.getByLabel('Destination',{exact:true}).selectOption('concept:c01');
+  await privatePins.getByRole('button',{name:'Pin destination',exact:true}).press('Enter');
+  await privatePins.locator('ol li').nth(1).getByRole('button',{name:/^Move up/}).press('Enter');
+  await privatePins.getByText('Saved on this device.',{exact:true}).waitFor();
+  assert.equal(await privatePins.locator('ol li a').first().getAttribute('href'),'/academy/learn/c01/');
+  await workspace.reload();
+  assert.equal(await privatePins.locator('ol li a').first().getAttribute('href'),'/academy/learn/c01/');
+  await privatePins.getByRole('link',{name:'ESH6',exact:true}).press('Enter');
+  await workspace.waitForURL(site+'/account/#journal/trade/'+fixtureTradeId);
+  await workspace.getByRole('heading',{name:'Edit trade',exact:true}).waitFor();
+  await workspace.goBack();
+  await workspace.waitForURL(site+'/account/#watchlists/bookmarks');
+  await privatePins.getByRole('button',{name:'Remove pin ESH6',exact:true}).press('Enter');
+  await privatePins.getByRole('button',{name:'Remove pin ESH6',exact:true}).waitFor({state:'detached'});
+  await privatePins.getByRole('button',{name:/^Remove pin /}).press('Enter');
+  await privatePins.getByText('No private pins yet.',{exact:true}).waitFor();
+  assert.equal(writes.length,0);
+  await workspace.goto(site+'/account/');
+  await workspace.getByRole('heading',{name:'Performance overview',exact:true}).waitFor();
+  assert.equal(await workspaceHome.locator('.account-home-widgets h3').first().textContent(),'Recent lessons');
+  await workspace.setViewportSize({width:1440,height:900});
   await workspace.getByRole('button', { name: 'Trade journal', exact: true }).click();
   const tradeTable = workspace.getByRole('region', { name: 'Trade journal table' });
   await tradeTable.waitFor();
@@ -2603,6 +2668,8 @@ try {
   await secondTab.evaluate(key => localStorage.removeItem(key), sessionKey);
   await workspace.getByText('Signed out in another tab.').waitFor();
   assert.equal(await workspace.locator('#tradeMarket').count(), 0);
+  assert.equal(await workspace.getByText('Private dashboard fixture note',{exact:true}).count(),0);
+  assert.equal(await workspace.locator('#account-private-bookmarks').count(),0);
   await contextForAccount.close();
 
   const strategy = await fixturePage();
