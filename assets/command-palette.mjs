@@ -11,7 +11,7 @@ export function openPalette(opener) {
   dialog.innerHTML = `<header><h2 id="os-command-title">Search the site</h2><button type="button" data-close>Close</button></header>
     <form role="search" aria-label="Command palette">
       <label>Search public content <input name="q" type="search" maxlength="100" placeholder="Try NQ, FVG or COT"></label>
-      <label>Category <select name="category"><option value="">All categories</option></select></label>
+      <label>Category <select name="category" aria-label="Category"><option value="">All categories</option></select></label>
     </form><p role="status"></p><button type="button" data-retry hidden>Retry search</button>
     <div data-palette-results></div><a href="/search/">Open full search</a>`;
   const form = dialog.querySelector('form');

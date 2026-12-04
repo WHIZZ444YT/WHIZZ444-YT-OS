@@ -235,6 +235,6 @@ def search_page(groups, records, json_script):
     return f"""<section class="ict-public" id="public-search"><header class="ict-hero"><h1>Search Futures Intelligence OS</h1>
 <p>Find a contract profile, lesson, Academy video, podcast, mentor or public tool.</p></header>
 <form class="ict-search" action="/search/" role="search" aria-label="Site search" hidden><label for="public-query">Search the site</label>
-<div><input type="search" name="q" id="public-query" maxlength="100" placeholder="Try NQ, FVG or COT"><button type="submit">Search</button><button type="button" class="ict-clear-search" data-clear-search>Clear</button></div><label>Category <select name="category"><option value="">All categories</option></select></label></form>
+<div><input type="search" name="q" id="public-query" maxlength="100" placeholder="Try NQ, FVG or COT"><button type="submit">Search</button><button type="button" class="ict-clear-search" data-clear-search>Clear</button></div><label>Category <select name="category" aria-label="Category"><option value="">All categories</option></select></label></form>
 <p role="status"></p><div data-results></div><nav aria-labelledby="search-directory-title"><h2 id="search-directory-title">Browse public pages</h2><div class="ict-grid">{"".join(directory)}</div></nav>
 <script type="application/json">{json_script(records)}</script></section>"""

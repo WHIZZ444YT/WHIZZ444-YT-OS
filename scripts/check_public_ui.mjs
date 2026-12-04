@@ -2279,6 +2279,16 @@ try {
   await page.goto(site + '/search/?q=BSL');
   assert.equal(await page.locator('[data-results] a[href="/academy/learn/c01/"]').count(), 1);
   assert.equal(await page.locator('[data-results] a[href="/ict-futures/academy/bsl.html"]').count(), 0);
+  await page.goto(site + '/search/?q=Inversion&category=concept');
+  const publicCategory = page.getByLabel('Category', {exact:true});
+  await page.locator('[data-results] mark').first().waitFor();
+  assert.equal(await publicCategory.inputValue(),'concept');
+  await publicCategory.selectOption('report');
+  await page.getByText(/No results/).waitFor();
+  await page.goBack();
+  assert.equal(await publicCategory.inputValue(),'concept');
+  await page.reload();
+  assert.equal(await publicCategory.inputValue(),'concept');
   const palettePage = await fixturePage({viewport:{width:320,height:844}});
   let paletteRequests = 0;
   let releasePalette;
