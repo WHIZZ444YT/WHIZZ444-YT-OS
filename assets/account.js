@@ -1,4 +1,4 @@
-import { legacyClass, readTradeReview, tradeClasses, tradeClass, tradeOutcome, utcReviewWindow } from './trade-journal-model.mjs';
+import { legacyClass, readTradeReview, tradeClasses, tradeClass, tradeInstrument, tradeOutcome, utcReviewWindow } from './trade-journal-model.mjs';
 import { journalOptions, journalReview, tradeMoney } from './trade-journal-view.mjs';
 import { attachTradeDraft } from './trade-journal-drafts.mjs';
 
@@ -204,6 +204,7 @@ const contextFields=[field("Model ID","tradeModelId","text",t.model_id,"",120),f
 
 detail.innerHTML = "<article class='workspace-card os-component-card'><div class='section-headline'><h3 id='tradeDetailHeading' tabindex='-1'>"+(S.editTrade?"Edit trade":"Record a trade")+"</h3>"+(S.editTrade?"<button id='cancelTrade' class='text-link-button' type='button'>Back to trade ledger</button>":"")+"</div><form id='tradeForm' class='account-form-grid os-component-form'><p id='tradeFormError' class='form-wide os-component-form-error' role='status'></p>"+
 field("Futures family","tradeFamily","text",t.instrument_family,"e.g. Equity index, metals, energy",80)+
+field("Instrument symbol","tradeInstrument","text",tradeInstrument(t),"e.g. MNQ",24)+
 field("Exact exchange contract","tradeMarket","text",t.exchange_contract||t.market_id,"Exchange symbol, e.g. MNQZ6",80)+
 field("Contract expiry date","tradeExpiry","date",t.expiry_date,"",null)+
 selectField("Side","tradeSide",["long","short"],t.side||"long")+
@@ -259,6 +260,7 @@ function tradeReviewInput() {
   const value = id => $(id).value.trim();
   const optional = id => value(id) || null;
   return {version:1,classification:value("tradeClassification"), currency:value("tradeCurrency").toUpperCase(),
+    instrument:value("tradeInstrument").toUpperCase() || null,
     contractMonth:optional("tradeMonth"), slippageMode:value("tradeSlippageMode"), slippage:optional("tradeSlippage"),
     fees:optional("tradeFees"), tickValue:optional("tradeTickValue"), plannedRisk:optional("tradePlannedRisk"),
     invalidation:optional("tradeInvalidation"),emotion:optional("tradeEmotion"),mistake:optional("tradeMistake"),
@@ -313,6 +315,7 @@ async function saveTrade(e) {
   if(!owner) return;
   if(backtestId) review.classification = "hypothetical";
   if(!/^[A-Z]{3}$/.test(review.currency))return tradeError("tradeCurrency","Enter a three-letter currency code.");
+  if(review.instrument&&!/^[A-Z0-9][A-Z0-9.\/-]{0,23}$/.test(review.instrument))return tradeError("tradeInstrument","Enter an instrument symbol such as MNQ.");
   if(review.classification===legacyClass && review.currency!=="USD")return tradeError("tradeClassification","Choose a classification for a non-USD review.");
   if(review.contractMonth&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(review.contractMonth))return tradeError("tradeMonth","Enter a valid contract month.");
   if(review.lesson&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(review.lesson))return tradeError("tradeLesson","Enter the slug from the related lesson URL.");

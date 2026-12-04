@@ -42,7 +42,9 @@ test('filters separate trade classification, currency and UTC review dates', () 
   assert.equal(matchesJournalFilters(row, {classification:'actual'}),false);
   assert.equal(matchesJournalFilters(row, {currency:'USD'}),false);
   assert.equal(matchesJournalFilters(row, {classification:'simulated',currency:'EUR',from:'2026-11-30',to:'2026-11-30',
-    model:'sweep',session:'NY AM',market:'MNQZ6'}),true);
+    model:'sweep',session:'NY AM',market:'MNQZ6',instrument:'MNQ'}),true);
+  assert.equal(matchesJournalFilters({...row, market_id:'MNQH27'}, {instrument:'MNQ'}),true);
+  assert.equal(matchesJournalFilters({...row, market_id:'MNQH27'}, {market:'MNQZ6'}),false);
   assert.equal(tradeClass({ source_backtest_id:'legacy', net_pnl:'4' }),'hypothetical');
   assert.equal(tradeClass({ net_pnl:'4' }),'unclassified');
   assert.equal(tradeOutcome({ closed_at:row.closed_at, fees:null, net_pnl:'4' }).net,null);

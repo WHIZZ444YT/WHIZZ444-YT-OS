@@ -2543,6 +2543,7 @@ try {
   await workspace.waitForURL(site+'/account/#journal');
   await tradeTable.getByRole('button',{name:'Edit',exact:true}).first().press('Enter');
   await workspace.locator('#tradeClassification').selectOption('simulated');
+  await workspace.locator('#tradeInstrument').fill('ES');
   await workspace.locator('#tradeEntry').fill('102');
   await workspace.locator('#tradeExit').fill('100');
   await workspace.locator('#tradeTickSize').fill('0.25');
@@ -2556,6 +2557,7 @@ try {
   assert.equal(editedTrade.r_multiple,2);
   assert.equal(editedTrade.evidence.journalReview.contractMonth,'2027-03');
   await workspace.locator('[data-journal-filter=classification]').selectOption('simulated');
+  await workspace.locator('[data-journal-filter=instrument]').selectOption('ES');
   assert.equal(await tradeTable.getByRole('button',{name:'Edit',exact:true}).count(),1);
   assert.equal(await workspace.locator('#journalReview h4').count(),1);
   assert.match(await workspace.locator('#journalReview h4').innerText(),/simulated.*USD/);

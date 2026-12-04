@@ -15,6 +15,13 @@ export function tradeClass(row) {
   return readTradeReview(row)?.classification ?? (row.source_backtest_id ? 'hypothetical' : legacyClass);
 }
 
+export function tradeInstrument(row) {
+  const value = readTradeReview(row)?.instrument;
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  const contract = row.exchange_contract || row.market_id || '';
+  return /^([A-Z0-9]+)[FGHJKMNQUVXZ]\d{1,4}$/.exec(contract)?.[1] || contract;
+}
+
 function micros(value) {
   try {
     if (numeric(value) === null) return null;
@@ -63,11 +70,12 @@ export function tradeOutcome(row) {
 }
 
 export function matchesJournalFilters(row, filters) {
-  const { classification, currency, market, model, session, from, to } = filters;
+  const { classification, currency, instrument, market, model, session, from, to } = filters;
   const timestamp = row.closed_at || row.opened_at;
   const day = Number.isFinite(Date.parse(timestamp)) ? new Date(timestamp).toISOString().slice(0, 10) : '';
   return (!classification || classification === tradeClass(row)) &&
     (!currency || currency === (readTradeReview(row)?.currency || 'USD')) &&
+    (!instrument || instrument === tradeInstrument(row)) &&
     (!market || market === (row.exchange_contract || row.market_id)) &&
     (!model || model === (row.model_id || row.setup_name)) &&
     (!session || session === row.session_name) &&

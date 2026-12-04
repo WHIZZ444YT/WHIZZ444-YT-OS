@@ -1,4 +1,4 @@
-import { legacyClass, matchesJournalFilters, readTradeReview, summarizeTrades, tradeClass, tradeClasses, tradeOutcome } from './trade-journal-model.mjs';
+import { legacyClass, matchesJournalFilters, readTradeReview, summarizeTrades, tradeClass, tradeClasses, tradeInstrument, tradeOutcome } from './trade-journal-model.mjs';
 
 const distinct = values => [...new Set(values.filter(Boolean))].sort();
 const currencyFor = row => readTradeReview(row)?.currency || 'USD';
@@ -12,7 +12,8 @@ export function journalOptions(rows, H) {
   return `<article class="workspace-card"><h3>Review filters</h3><div class="account-form-grid">
     ${filterSelect('Trade classification', 'classification', [...tradeClasses, legacyClass])}
     ${filterSelect('Currency', 'currency', distinct(rows.map(currencyFor)))}
-    ${filterSelect('Instrument or contract', 'market', distinct(rows.map(contractFor)))}
+    ${filterSelect('Instrument', 'instrument', distinct(rows.map(tradeInstrument)))}
+    ${filterSelect('Exact contract', 'market', distinct(rows.map(contractFor)))}
     ${filterSelect('Model', 'model', distinct(rows.map(modelFor)))}
     ${filterSelect('Session', 'session', distinct(rows.map(row => row.session_name)))}
     <label>Review period<select id="journalPeriod"><option value="">Custom dates or all history</option><option value="week">This week (UTC)</option><option value="month">This month (UTC)</option></select></label>
