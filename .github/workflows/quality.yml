@@ -30,10 +30,21 @@ jobs:
         run: python3 scripts/build_site.py
       - name: Unit tests
         id: python_tests
-        run: python3 -m unittest discover -s tests -v
+        run: python3 scripts/run_python_qa.py "$RUNNER_TEMP/qa-python.json"
       - name: Node tests
         id: node_tests
-        run: node --test tests/*.mjs
+        run: node --test --test-reporter=tap --test-reporter=./scripts/qa_test_evidence.mjs --test-reporter-destination=stdout --test-reporter-destination="$RUNNER_TEMP/qa-node.json" tests/*.mjs
+      - name: Compare learning identities with the PR base
+        id: content_identity
+        if: github.event_name == 'pull_request'
+        env:
+          QA_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          baseline="$RUNNER_TEMP/content-baseline"
+          mkdir -p "$baseline"
+          git archive "$QA_BASE_SHA" | tar -x -C "$baseline"
+          (cd "$baseline" && GITHUB_SHA="$QA_BASE_SHA" python3 scripts/build_site.py)
+          python3 scripts/check_content_identity.py "$baseline/dist" dist "$RUNNER_TEMP/qa-content.json"
       - name: Verify release version consistency
         id: version
         run: |
@@ -59,6 +70,7 @@ jobs:
         id: links
         run: python3 scripts/audit_internal_links.py
       - name: Inventory UI templates and Account tabs
+        id: inventory
         run: python3 scripts/audit_tab_coverage.py dist "$RUNNER_TEMP/tab-inventory.json"
       - name: Upload UI inventory
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -85,16 +97,19 @@ jobs:
         id: browser
         env:
           FINANCE_OS_VISUAL_BASE: ${{ github.event.pull_request.base.sha }}
+          QA_BROWSER_EVIDENCE: ${{ runner.temp }}/qa-chromium.json
+          QA_COMPAT_EVIDENCE: ${{ runner.temp }}/qa-firefox.json
         if: matrix.cutover == '0'
         run: |
           npm install --prefix "$RUNNER_TEMP/public-ui" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/public-ui/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/public-ui/node_modules/.bin/playwright" install --with-deps chromium firefox
           python3 scripts/serve_public_ui.py &
           for attempt in {1..20}; do
             if curl --fail --silent http://127.0.0.1:8798/ > /dev/null; then break; fi
             sleep 1
           done
           node scripts/check_public_ui.mjs "$RUNNER_TEMP/public-ui" "$RUNNER_TEMP/public-ui-screenshots"
+          node scripts/check_browser_compat.mjs "$RUNNER_TEMP/public-ui" firefox
       - name: Archive desktop and phone screenshots
         if: always() && matrix.cutover == '0'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -107,8 +122,10 @@ jobs:
         if: matrix.cutover == '0'
         run: |
           cp dist/route-manifest.json "$RUNNER_TEMP/standard-routes.json"
+          cp -a dist "$RUNNER_TEMP/standard-static"
           ICT_TERMINAL_CUTOVER=1 python3 scripts/build_site.py
           python3 scripts/check_release_parity.py "$RUNNER_TEMP/standard-routes.json" dist/route-manifest.json
+          python3 scripts/check_content_identity.py "$RUNNER_TEMP/standard-static" dist "$RUNNER_TEMP/qa-cutover-content.json"
 
       - name: Record machine-readable QA evidence
         if: always()
@@ -120,5 +137,12 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa-evidence-cutover-${{ matrix.cutover }}
-          path: ${{ runner.temp }}/qa-evidence.json
+          path: |
+            ${{ runner.temp }}/qa-evidence.json
+            ${{ runner.temp }}/qa-python.json
+            ${{ runner.temp }}/qa-node.json
+            ${{ runner.temp }}/qa-content.json
+            ${{ runner.temp }}/qa-cutover-content.json
+            ${{ runner.temp }}/qa-chromium.json
+            ${{ runner.temp }}/qa-firefox.json
           if-no-files-found: error
