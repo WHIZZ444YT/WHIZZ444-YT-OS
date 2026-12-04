@@ -8,7 +8,7 @@ Run `python scripts/audit_tab_coverage.py dist ui-inventory.json` after building
 |---|---|
 | Desk Daily Brief | Before loading, the two panels invite a snapshot request. While loading, they show progress. Failed requests show source fallbacks. Successfully empty calendars distinguish partial coverage, and successful headlines display source links. The browser fixture exercises failure, retry, partial coverage, and populated results with a persisted market and horizon. |
 | Legacy terminal | The chart, brief, sizing and tutorial actions stay readable at 360px, 768px and 1440px. Browser assertions cover default, hover and focus colors. Existing anchors and the cutover dispatcher remain available. |
-| Contract cards | Tier badges use the existing theme colors with a readable text size. The selected contract context uses the shared text palette. The Desk fixture continues to exercise filtering, selection and the contract-linked views. |
+| Contract cards | Tier badges use the existing theme colors with a readable text size. The selected contract context uses the shared text palette. At 360px, 768px and 1440px, the local contrast minimum was 6.13:1 in light mode and 7.64:1 in dark mode. The Desk fixture continues to exercise filtering, selection and the contract-linked views. |
 | Reports | The Apple action is a scoped metadata pilot. Missing snapshots keep the EDGAR fallback. The independent reference panel describes the approved pilot and the scope of official-source research. |
 | Account | Overview, Journal, Watchlists, Research, Alerts and Account & sync use the existing verified-owner shell. Keyboard selection displays one meaningful panel at a time. Detailed fixtures cover Journal, Watchlists and learning records. |
 | Other route families | Inspect the inventory's owner and expected action together with the existing browser assertions and link audit. Agriculture coverage applies when its build flag emits the route. |
@@ -19,9 +19,9 @@ Local Chromium median time to DOMContentLoaded, in milliseconds, over three cold
 
 | Route | 320px base → candidate | 1440px base → candidate |
 |---|---:|---:|
-| Futures Desk | 279 → 305 | 302 → 323 |
-| Legacy terminal | 505 → 452 | 487 → 468 |
-| Reports | 140 → 163 | 170 → 175 |
+| Futures Desk | 222 → 212 | 214 → 200 |
+| Legacy terminal | 316 → 314 | 286 → 317 |
+| Reports | 94 → 96 | 119 → 113 |
 
 These are same-machine lab measurements of initial document load. Provider latency and field performance were outside the measurement.
 
