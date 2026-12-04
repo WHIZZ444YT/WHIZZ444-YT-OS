@@ -2,11 +2,14 @@ import { legacyClass, readTradeReview, tradeClasses, tradeClass, tradeInstrument
 import { journalOptions, journalReview, tradeMoney } from './trade-journal-view.mjs';
 import { attachTradeDraft } from './trade-journal-drafts.mjs';
 import { personalWorkspace } from './account-home.mjs';
+import { cycleDialogFocus } from './dialog-focus.mjs';
 
 (() => {
 "use strict";
 const cfg=window.FINANCE_OS_CONFIG||{},root=document.getElementById("accountApp");
 if(!root)return;
+const initialSignIn=root.querySelector(".account-auth-shell");
+const signInTemplate=initialSignIn?.cloneNode(true);
 const BASE=String(cfg.supabaseUrl||"").replace(/\/$/,""),KEY=cfg.supabaseAnonKey||"",SESSION_KEY="finance-os-supabase-session-v1";
 const S={session:null,user:null,profile:{},profileExists:false,prefs:{},prefsExists:false,trades:[],lists:[],items:[],notes:[],alerts:[],events:[],tab:"overview",editTrade:null,editItem:null,editNote:null};
 const journal = { filters: {}, period: "", page: 1, calendarOpen: false, calendarMonth: "" };
@@ -40,7 +43,11 @@ accountHome=null;
 currentTradeDraft=null;
 Object.assign(journal,{filters:{},period:"",page:1,calendarOpen:false,calendarMonth:""});
 Object.assign(S,{trades:[],lists:[],items:[],notes:[],alerts:[],events:[],profile:{},prefs:{},editTrade:null,editItem:null,editNote:null,tab:"overview"});
-root.innerHTML="<section class='account-auth-shell'><div class='account-auth-copy'><span class='account-kicker'>PRIVATE FINANCE WORKSPACE</span><h2>Sign in to your private workspace</h2><p>Cloud records belong to the signed-in account. Public practice entries stay in this browser unless you explicitly import a supported record.</p><div class='account-benefit-grid'><article><b>Cloud trade journal</b><span>Create, edit and analyse trade records.</span></article><article><b>Multi-list watchlists</b><span>Keep contract lists and research notes together.</span></article><article><b>Personal alerts</b><span>Save rules and check thresholds manually.</span></article><article><b>Local data import</b><span>Bring this browser's previous research notes and watchlist into your cloud account.</span></article></div></div><div class='account-auth-card'><div class='account-auth-tabs'><button class='active' data-mode='signin'>Sign in</button><button data-mode='signup'>Create account</button><button data-mode='reset'>Reset password</button></div><form id='authForm' class='account-form'><label>Email address<input id='authEmail' type='email' required maxlength='254' autocomplete='email'></label><label id='authPasswordWrap'>Password<input id='authPassword' type='password' minlength='8' maxlength='128' autocomplete='current-password'></label><button class='account-primary-button' id='authSubmit'>"+icon("log-in")+"<span id='authSubmitLabel'>Sign in securely</span></button></form><p id='accountMessage' role='status' aria-live='polite' class='account-message' aria-live='polite'></p><small>Supabase email confirmation and password-reset redirects must be allowed in Auth settings.</small></div></section>";
+if(!signInTemplate){root.textContent="Sign-in controls unavailable. Reload the Account page to retry.";return;}
+if(root.firstElementChild!==initialSignIn||initialSignIn.dataset.ready==="true")root.replaceChildren(signInTemplate.cloneNode(true));
+const signIn=root.firstElementChild;
+signIn.dataset.ready="true";
+signIn.querySelectorAll("[inert]").forEach(control=>{control.inert=false;});
 let mode="signin";const apply=m=>{mode=m;root.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));$("authPasswordWrap").hidden=m==="reset";$("authPassword").required=m!=="reset";$("authPassword").value="";$("authSubmitLabel").textContent=m==="signup"?"Create account":m==="reset"?"Send reset email":"Sign in securely";$("authSubmit").querySelector("use").setAttribute("href",ICON_SPRITE+"#"+(m==="signup"?"user-plus":m==="reset"?"key-round":"log-in"));};root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>apply(b.dataset.mode)));
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("authEmail").value.trim(),password=$("authPassword").value,b=$("authSubmit");b.disabled=true;try{if(mode==="reset"){await api("/auth/v1/recover",{method:"POST",auth:false,body:{email,redirect_to:location.origin+"/account/"}});status("Password reset email requested. Check your inbox.");return;}if(mode==="signup"){const d=await api("/auth/v1/signup",{method:"POST",auth:false,body:{email,password}});if(!d.access_token){status("Account created. Verify your email, then sign in.");return;}saveSession(d);}else saveSession(await api("/auth/v1/token?grant_type=password",{method:"POST",auth:false,body:{email,password}}));await openWorkspace();}catch(err){status(err.message,true);}finally{b.disabled=false;}});apply("signin");
 }
@@ -474,6 +481,7 @@ function confirmTradeDeletion() {
   dialog.setAttribute("aria-label","Delete trade");
   dialog.innerHTML="<p>"+message+"</p><form method='dialog'><button class='account-secondary-button' value='cancel' autofocus>Cancel</button><button class='account-secondary-button danger' value='delete'>Delete trade</button></form>";
   root.append(dialog);
+  dialog.addEventListener("keydown",cycleDialogFocus);
   return new Promise(resolve=>{
     dialog.addEventListener("close",()=>{
       const confirmed=dialog.returnValue==="delete";
@@ -649,7 +657,7 @@ function render(){
   renderOverview();renderTrades();renderLists();renderNotes();renderAlerts();renderAccount();tab(S.tab);
 }
 async function openWorkspace(){await userCheck();shell();await loadAll();restoreAccountLocation();}
-async function boot(){if(!BASE||!KEY){root.innerHTML="<section class='content-section'><h2>Cloud setup pending</h2><p>Configure the Supabase project URL and publishable key.</p></section>";return;}S.session=readSession();if(!S.session?.access_token){loginView();return;}try{await refresh(false);await openWorkspace();}catch(e){saveSession(null);loginView();status("Session could not be restored: "+e.message,true);}}
+async function boot(){if(!BASE||!KEY){status("Cloud account sign-in is unavailable in this build.",true);return;}S.session=readSession();if(!S.session?.access_token){loginView();return;}try{await refresh(false);await openWorkspace();}catch(e){saveSession(null);loginView();status("Session could not be restored: "+e.message,true);}}
 root.addEventListener("input",event=>{
   const form=event.target.closest("form");
   if(form && form.id!=="authForm")form.dataset.unsaved="true";

@@ -16,6 +16,7 @@ from build_academy_notebook import NOTEBOOK_ASSETS, NOTEBOOK_ROUTE, notebook_pag
 from build_academy_journal import JOURNAL_ASSETS, JOURNAL_ROUTE, journal_page
 from build_academy_assessments import ASSESSMENTS_ASSETS, ASSESSMENTS_ROUTE, assessment_catalog, assessments_page
 from build_account_catalog import account_catalog
+from build_account_auth import SIGN_IN
 from build_academy_assignments import ASSIGNMENTS_ASSETS, ASSIGNMENTS_ROUTE, assignment_catalog, assignments_page
 from build_academy_progress import PROGRESS_ASSETS, PROGRESS_ROUTE, progress_page
 from build_reports import reports_markup
@@ -1205,7 +1206,7 @@ def build():
     write(DIST/'tools/index.html',redirect_page('Risk tools moved','/risk/'))
 
     # Supabase account sign-in and private workspace sync.
-    body=page_intro('Account & sync','Your private cloud workspace','Manage your cloud trade journal, multi-list watchlists, research notes, price-alert rules, performance analytics and account preferences. Every private record is scoped to your authenticated account.')+'<div id="accountApp"><section class="content-section" role="status"><p>Loading your secure cloud workspace…</p></section></div>'
+    body=page_intro('Account & sync','Your private cloud workspace','Manage your cloud trade journal, multi-list watchlists, research notes, price-alert rules, performance analytics and account preferences. Every private record is scoped to your authenticated account.')+'<div id="accountApp">'+SIGN_IN+'</div>'
     write(DIST/'account/workspace-catalog.json', json_script(account_catalog(academy, catalog, resource_rows, assignments, assessments["sets"])))
     write(DIST/'account/index.html',shell('Account & Private Workspace | Futures Intelligence OS','Cloud trade journal, watchlists, research notes, alerts, analytics and cross-device account synchronization.',body,'/account/', '<link rel="stylesheet" href="/assets/trade-journal.css"><link rel="stylesheet" href="/assets/account-home.css"><script defer src="/assets/session-time.js"></script><script type="module" src="/assets/account.js"></script>'))
 

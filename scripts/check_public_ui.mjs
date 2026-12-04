@@ -1800,6 +1800,18 @@ try {
   assert.equal(await comparisonChart.isVisible(), true);
 
   const widgetPage = await fixturePage({ viewport: { width: 320, height: 844 } });
+  const unavailableChart = await fixturePage({ viewport: { width: 320, height: 844 } });
+  await unavailableChart.route('**/assets/private-candles.mjs', route => route.abort());
+  const chartLocation = site + '/charts/?market=es&interval=60';
+  await unavailableChart.goto(chartLocation);
+  await unavailableChart.locator('[data-enable-private-chart]').press('Enter');
+  await unavailableChart.getByRole('status').getByText(/Private chart unavailable/).waitFor();
+  const reloadChart = unavailableChart.getByRole('button', {name:'Reload chart workspace'});
+  await unavailableChart.unroute('**/assets/private-candles.mjs');
+  await Promise.all([unavailableChart.waitForEvent('load'), reloadChart.press('Enter')]);
+  assert.equal(unavailableChart.url(), chartLocation);
+  assert.equal(await unavailableChart.locator('#public-chart-controls [name=market]').inputValue(),'es');
+  await unavailableChart.close();
   const requests = [];
   const vendor = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
   await widgetPage.route(vendor, route => {
@@ -2318,6 +2330,16 @@ try {
   await palette.getByText(/Search is unavailable/).waitFor();
   await palette.getByRole('button',{name:'Retry search'}).press('Enter');
   await palette.getByRole('heading',{name:'Quick navigation'}).waitFor();
+  const paletteClose = palette.getByRole('button', {name:'Close', exact:true});
+  const fullSearch = palette.getByRole('link', {name:'Open full search'});
+  await fullSearch.focus();
+  await palettePage.keyboard.press('Tab');
+  assert.ok(await paletteClose.evaluate(node=>node===document.activeElement));
+  await palettePage.keyboard.press('Shift+Tab');
+  assert.ok(await fullSearch.evaluate(node=>node===document.activeElement));
+  await palettePage.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  assert.ok(await palette.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+  await palettePage.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
   const paletteInput = palette.getByRole('searchbox',{name:'Search public content'});
   const paletteCategory = palette.getByLabel('Category');
   await paletteCategory.selectOption('concept');
@@ -2474,16 +2496,26 @@ try {
     }).observe({ type: 'layout-shift', buffered: true });
   });
   const labResults = [];
-  for (const [name, path] of cases) {
-    await perf.goto(site + path, { waitUntil: 'load' });
-    await perf.waitForFunction(() => window.labVitals.lcpMs !== null);
-    await perf.waitForLoadState('networkidle');
-    const { lcpMs, cls } = await perf.evaluate(() => window.labVitals);
-    labResults.push({ name, path, lcpMs: Math.round(lcpMs), cls, lcpTargetMet: lcpMs <= 2500, clsTargetMet: cls <= 0.1 });
+  const repeated = new Set(['/', '/charts/', '/account/', '/ict-futures/academy/ifvg.html']);
+  for (const [name, path] of [...cases, ['account', '/account/'], ['ifvg-lesson', '/ict-futures/academy/ifvg.html']]) {
+    const samples = repeated.has(path) ? ['cold', 'repeat-1', 'repeat-2'] : ['cold'];
+    for (const sample of samples) {
+      await cdp.send('Network.setCacheDisabled', {cacheDisabled:sample === 'cold'});
+      if (sample === 'cold') await perf.goto(site + path, {waitUntil:'load'});
+      else await perf.reload({waitUntil:'load'});
+      await perf.waitForFunction(() => window.labVitals.lcpMs !== null);
+      await perf.waitForLoadState('networkidle');
+      const {lcpMs, cls, requests} = await perf.evaluate(() => ({
+        ...window.labVitals, requests:performance.getEntriesByType('resource').length,
+      }));
+      labResults.push({name, path, sample, lcpMs:Math.round(lcpMs), cls, requests,
+        lcpTargetMet:lcpMs <= 2500, clsTargetMet:cls <= 0.1});
+    }
   }
   await writeFile(join(output, 'mobile-performance.json'), JSON.stringify({
     setup: 'Chromium local static build, 390px, 4x CPU slowdown, 150ms latency, 1.6Mbps down, third-party requests blocked',
-    fieldInp: null, results: labResults,
+    field: {sampleWindow:null, p75LcpMs:null, p75InpMs:null, p75Cls:null},
+    results: labResults,
   }, null, 2) + '\n');
   console.log('Mobile lab metrics:', JSON.stringify(labResults));
   await perf.close();
@@ -2650,6 +2682,16 @@ try {
   const onlineHomeTitle = await offline.title();
   await offline.evaluate(() => navigator.serviceWorker.register('/sw.js'));
   await offline.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await offlineContext.route('**/rest/v1/lesson_progress', route => route.fulfill({
+    headers:{'cache-control':'private, no-store'}, json:[{lesson_slug:'private-fixture'}],
+  }));
+  const privateResponse = await offline.evaluate(async () => {
+    const response = await fetch('/rest/v1/lesson_progress', {
+      cache:'no-store', headers:{authorization:'Bearer disposable-fixture'},
+    });
+    return response.json();
+  });
+  assert.equal(privateResponse[0].lesson_slug, 'private-fixture');
   const cachedPaths = await offline.evaluate(async () => {
     const keys = await caches.keys();
     const cache = await caches.open(keys.find(key => key.startsWith('fios-shell-')));
@@ -2962,6 +3004,15 @@ try {
   await del.press('Enter');
   const dialog = workspace.getByRole('dialog', { name: 'Delete trade' });
   await dialog.waitFor();
+  const cancelDelete = dialog.getByRole('button', {name:'Cancel'});
+  const confirmDelete = dialog.getByRole('button', {name:'Delete trade'});
+  assert.ok(await cancelDelete.evaluate(node=>node===document.activeElement));
+  await workspace.keyboard.press('Shift+Tab');
+  assert.ok(await confirmDelete.evaluate(node=>node===document.activeElement));
+  await workspace.keyboard.press('Tab');
+  assert.ok(await cancelDelete.evaluate(node=>node===document.activeElement));
+  await workspace.keyboard.press('Control+k');
+  assert.equal(await workspace.getByRole('dialog',{name:'Search the site'}).count(),0);
   await workspace.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
   assert.ok(await del.evaluate(node => document.activeElement === node));

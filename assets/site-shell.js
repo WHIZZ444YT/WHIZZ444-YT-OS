@@ -42,7 +42,7 @@
     searchLink.setAttribute('aria-keyshortcuts', 'Control+k Meta+k');
     let pending;
     function openSearch(opener) {
-      if (pending) return;
+      if (pending || document.querySelector('dialog[open]:not(.os-command-palette)')) return;
       const focusTarget = dismissSearchDrawer() || opener;
       const ticket = {};
       pending = ticket;
@@ -64,6 +64,7 @@
       if (event.key === 'Escape') pending = null;
       if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
           !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+      if (document.querySelector('dialog[open]:not(.os-command-palette)')) return;
       event.preventDefault();
       openSearch(document.activeElement === document.body ? searchLink : document.activeElement);
     });

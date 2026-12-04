@@ -1,4 +1,5 @@
 import { addCategories, enableArrows, prepareIndex, renderSearch } from './public-search-core.mjs';
+import { cycleDialogFocus } from './dialog-focus.mjs';
 
 let index;
 let active;
@@ -59,6 +60,7 @@ export function openPalette(opener) {
   function leave() { dispose(false); }
   addCategories(category);
   enableArrows(dialog, field, results);
+  dialog.addEventListener('keydown', cycleDialogFocus);
   dialog.addEventListener('close', () => dispose(true), {once:true});
   dialog.addEventListener('cancel', event => { event.preventDefault(); dispose(true); });
   dialog.querySelector('[data-close]').addEventListener('click', () => dispose(true));
