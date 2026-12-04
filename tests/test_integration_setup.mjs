@@ -63,3 +63,18 @@ test('browser shows only fixed messages and skips requests without a gateway', a
       : 'API gateway is not configured for this environment.');
   }
 });
+
+test('missing snapshot binding and credentials keep setup and fallback read-only', async () => {
+  const env = Object.freeze({});
+  const context = {};
+  const health = await worker.fetch(new Request('https://edge.example/health'), env, context);
+  assert.equal((await health.json()).storageConfigured, false);
+  const setup = await worker.fetch(new Request(url), env, context);
+  assert.deepEqual((await setup.json()).providers, [
+    { id: 'bls', status: 'anonymous' }, { id: 'bea', status: 'missing' },
+    { id: 'eia', status: 'missing' }, { id: 'fred', status: 'reference-only' },
+  ]);
+  const bea = await worker.fetch(new Request('https://edge.example/api/v1/economic/bea'), env, context);
+  assert.equal(bea.headers.get('Cache-Control'), 'no-store');
+  assert.equal((await bea.json()).status, 'not-configured');
+});

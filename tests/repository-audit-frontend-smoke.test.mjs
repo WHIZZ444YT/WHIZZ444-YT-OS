@@ -6,7 +6,7 @@ const expectedSha = 'a'.repeat(40);
 const auditRoutes = [
   '/', '/futures-intelligence/', '/charts/', '/macro/', '/sessions/', '/research/positioning/',
   '/research/reports/', '/news/', '/academy/', '/account/', '/data-health/',
-  '/data-health/integrations/', '/strategy-lab/',
+  '/data-health/integrations/', '/status/', '/strategy-lab/',
 ];
 
 function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedManifest, sourceCommit = expectedSha } = {}) {

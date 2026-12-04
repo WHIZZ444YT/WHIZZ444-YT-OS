@@ -6,7 +6,7 @@ const sha = 'a'.repeat(40);
 const routes = Object.fromEntries([
   '/', '/futures-intelligence/', '/charts/', '/macro/', '/sessions/', '/research/positioning/',
   '/research/reports/', '/news/', '/academy/', '/data-health/',
-  '/data-health/integrations/', '/strategy-lab/', '/account/'
+  '/data-health/integrations/', '/status/', '/strategy-lab/', '/account/'
 ].map(path => [path, {}]));
 
 test('frontend evidence checks deployed SHA, shell and enforcing chart policy', async () => {
@@ -26,5 +26,37 @@ test('frontend evidence checks deployed SHA, shell and enforcing chart policy', 
     });
     assert.equal(report.ok, expected);
     assert.equal(report.observedSha, sourceCommit);
+  }
+});
+
+test('explicit preview mode accepts noindex shells and rejects any private runtime configuration', async () => {
+  const manifest = { sourceCommit: sha, routes: Object.fromEntries(
+    Object.keys(routes).map(path => [path, { indexable: false }])) };
+  const publicConfig = {
+    supabaseUrl: '', supabaseAnonKey: '', apiBase: '',
+    builderConfigured: false, accountDeletionEnabled: false,
+  };
+  for (const [preview, extras, expected] of [
+    [true, {}, true],
+    [false, {}, false],
+    [true, { supabaseAnonKey: 'sb_secret_disposable_fixture' }, false],
+    [true, { providerKey: 'disposable-fixture' }, false],
+  ]) {
+    const report = await runFrontendSmoke({
+      baseUrl: 'https://preview.example', preview, expectedSha: sha, expectedManifest: manifest,
+      fetchImpl: async url => {
+        if (url.pathname === '/route-manifest.json') return Response.json(manifest);
+        if (url.pathname === '/assets/runtime-config.js') return new Response(
+          'window.FINANCE_OS_CONFIG = Object.freeze(' + JSON.stringify({ ...publicConfig, ...extras }) +
+          ');\nwindow.FINANCE_OS_API_BASE = window.FINANCE_OS_CONFIG.apiBase;',
+          { headers: { 'content-type': 'text/javascript' } });
+        const robots = url.pathname === '/account/' ? 'noindex,nofollow' : 'noindex,follow';
+        return new Response('<aside id="appSidebar"></aside><meta name="robots" content="' + robots + '">', {
+          headers: { 'content-type': 'text/html', 'content-security-policy': "frame-src 'self'" },
+        });
+      },
+    });
+    assert.equal(report.ok, expected);
+    assert.ok(!JSON.stringify(report).includes('fixture'));
   }
 });

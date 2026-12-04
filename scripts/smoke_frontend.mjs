@@ -4,10 +4,28 @@ import { fileURLToPath } from 'node:url';
 const requiredRoutes = [
   '/', '/futures-intelligence/', '/charts/', '/macro/', '/sessions/', '/research/positioning/',
   '/research/reports/', '/news/', '/academy/', '/account/', '/data-health/',
-  '/data-health/integrations/', '/strategy-lab/'
+  '/data-health/integrations/', '/status/', '/strategy-lab/'
 ];
 
-export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest, canonicalOrigin, fetchImpl = fetch }) {
+// The generated preview config is one JSON assignment and one public alias.
+function safePreviewRuntimeConfig(source) {
+  const assignment = source.trim().match(/^window\.FINANCE_OS_CONFIG = Object\.freeze\((\{[^\n]*\})\);\s*window\.FINANCE_OS_API_BASE = window\.FINANCE_OS_CONFIG\.apiBase;$/);
+  if (!assignment) return false;
+  const config = JSON.parse(assignment[1]);
+  const origin = value => value === '' || (typeof value === 'string' && /^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(value));
+  const checks = {
+    supabaseUrl: origin, apiBase: origin,
+    supabaseAnonKey: value => value === '' || (typeof value === 'string' && /^sb_publishable_[A-Za-z0-9_-]+$/.test(value)),
+    builderConfigured: value => value === false,
+    accountDeletionEnabled: value => value === false,
+    learningCloudSync: value => value === true,
+  };
+  const required = ['supabaseUrl', 'apiBase', 'supabaseAnonKey', 'builderConfigured', 'accountDeletionEnabled'];
+  return required.every(key => Object.hasOwn(config, key)) &&
+    Object.entries(config).every(([key, value]) => Object.hasOwn(checks, key) && checks[key](value));
+}
+
+export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest, canonicalOrigin, preview = false, fetchImpl = fetch }) {
   const base = new URL(baseUrl);
   if (base.protocol !== 'https:' || base.username || base.password || base.port ||
       base.pathname !== '/' || base.search || base.hash || !/^[a-f0-9]{40}$/.test(expectedSha)) {
@@ -35,12 +53,14 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
   let observedSha = null;
   let manifestRouteCount = null;
   let missingRequiredRoutes = null;
+  let observedRoutes;
   const manifest = await get('/route-manifest.json', async response => {
     if (!response.headers.get('content-type')?.includes('application/json')) return false;
     const data = await response.json();
     observedSha = /^[a-f0-9]{40}$/.test(data?.sourceCommit) ? data.sourceCommit : null;
     const routes = data?.routes;
     if (!routes || typeof routes !== 'object' || Array.isArray(routes)) return false;
+    observedRoutes = routes;
     manifestRouteCount = Object.keys(routes).length;
     missingRequiredRoutes = requiredRoutes.filter(path => !Object.hasOwn(routes, path));
     if (expectedManifest) {
@@ -59,9 +79,16 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
     if (!html.includes('id="appSidebar"')) return false;
     const canonicalLinks = [...html.matchAll(/<link rel="canonical" href="([^"]+)">/gi)];
     if (path === '/account/') return !canonicalLinks.length && html.includes('noindex,nofollow');
+    if (preview && observedRoutes?.[path]?.indexable === false && !canonicalLinks.length) {
+      return html.includes('<meta name="robots" content="noindex,follow">');
+    }
     return canonicalLinks.length === 1 && canonicalLinks[0][1] === new URL(path, canonical).href;
   })));
   const results = [manifest, ...shells];
+  if (preview) {
+    results.push(await get('/assets/runtime-config.js', async response =>
+      /javascript/.test(response.headers.get('content-type') || '') && safePreviewRuntimeConfig(await response.text())));
+  }
   return {schemaVersion:1, origin:base.origin, expectedSha, observedSha, manifestRouteCount, missingRequiredRoutes, routeParity, ok:results.every(result=>result.ok), results};
 }
 
@@ -69,7 +96,7 @@ async function main() {
   try {
     const expectedManifest = process.argv[4] === undefined
       ? undefined : JSON.parse(await readFile(process.argv[4], 'utf8'));
-    const report = await runFrontendSmoke({baseUrl:process.argv[2],expectedSha:process.argv[3],expectedManifest,canonicalOrigin:process.env.FINANCE_OS_CANONICAL_ORIGIN});
+    const report = await runFrontendSmoke({baseUrl:process.argv[2],expectedSha:process.argv[3],expectedManifest,canonicalOrigin:process.env.FINANCE_OS_CANONICAL_ORIGIN,preview:process.env.FINANCE_OS_PREVIEW_SMOKE === '1'});
     const output = JSON.stringify(report, null, 2) + '\n';
     if (process.env.FINANCE_OS_FRONTEND_REPORT) await writeFile(process.env.FINANCE_OS_FRONTEND_REPORT, output);
     console.log(output);

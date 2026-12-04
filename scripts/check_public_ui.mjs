@@ -2671,6 +2671,17 @@ try {
   await disabled.goto(site + '/data-health/integrations/');
   await disabled.locator('[data-setup-provider="bls"]').getByText(/gateway is not configured/).waitFor();
   await disabled.getByRole('link', {name:/Cloudflare secret setup/}).waitFor();
+  await disabled.getByRole('link', {name:'Review platform status and verification'}).press('Enter');
+  await disabled.waitForURL(site + '/status/');
+  for (const width of [320, 1440]) {
+    await disabled.setViewportSize({width,height:844});
+    assert.ok(await disabled.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await disabled.getByRole('region',{name:'Platform service status'}).waitFor();
+  }
+  await disabled.reload();
+  await disabled.getByText(/A stale snapshot is retained data/).waitFor();
+  await disabled.goBack();
+  await disabled.locator('[data-setup-provider="bls"]').getByText(/gateway is not configured/).waitFor();
   await disabled.close();
   const offlineContext = await browser.newContext();
   await offlineContext.route('**/*', blockExternal);
