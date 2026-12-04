@@ -2480,8 +2480,8 @@ try {
   await workspace.getByText('Private dashboard fixture note',{exact:true}).waitFor();
   assert.equal(await workspace.getByText('Guest note must stay on the guest device view',{exact:true}).count(),0);
   const workspaceHome = workspace.locator('#tab-overview .account-home');
-  const resume = workspaceHome.getByRole('link',{name:'Resume lesson',exact:true});
-  assert.equal(await resume.getAttribute('href'),'/ict-futures/academy/ifvg.html');
+  const workspaceResume = workspaceHome.getByRole('link',{name:'Resume lesson',exact:true});
+  assert.equal(await workspaceResume.getAttribute('href'),'/ict-futures/academy/ifvg.html');
   await workspace.setViewportSize({width:320,height:900});
   assert.ok(await workspace.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await workspaceHome.getByText('Choose and reorder dashboard sections').press('Enter');
