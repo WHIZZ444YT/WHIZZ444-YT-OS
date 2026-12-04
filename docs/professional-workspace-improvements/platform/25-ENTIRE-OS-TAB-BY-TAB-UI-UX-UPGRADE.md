@@ -311,6 +311,8 @@ Run `python3 scripts/check_clean_artifact.py` and `npm run worker:dry-run` for a
 
 ## 19. Acceptance criteria
 
+See the [route inventory and verification evidence](../../TASK-25-UI-COVERAGE.md) for the executable coverage check and known verification limits.
+
 - Each emitted page has a recorded family, owner and test. Each tab opens populated content or a truthful empty, restricted or error state.
 - From / + all emitted route families, exercise every requirement in section 6. Record one expected and observed result per requirement, including missing input or unavailable data.
 - Verify a 320px phone viewport and a desktop viewport, keyboard-only interaction, reload and back navigation. Capture the applicable evidence with route and commit.
