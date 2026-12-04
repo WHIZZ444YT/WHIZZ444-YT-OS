@@ -1,0 +1,32 @@
+#tab-journal .journal-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+#tab-journal .workspace-card {
+  padding: clamp(16px, 2vw, 24px);
+  background: var(--os-bg);
+  color: var(--os-text);
+  overflow-wrap: anywhere;
+}
+
+#tab-journal .workspace-card label,
+#tab-journal .workspace-card > p {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+#tab-journal .workspace-card > p { color: var(--os-muted); }
+#tab-journal .journal-workspace > div { min-inline-size: 0; }
+#tab-journal :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 2px; }
+#tab-journal .journal-calendar { inline-size: 100%; min-inline-size: 0; max-inline-size: 34rem; table-layout: fixed; text-align: center; }
+#tab-journal .journal-calendar th { padding: 2px; font-size: 11px; text-align: center; }
+#tab-journal .journal-calendar td { block-size: 2.75rem; padding: 0; }
+#tab-journal .journal-calendar button { inline-size: 100%; min-block-size: 2.5rem; padding-inline: 0; }
+#tab-journal .journal-calendar small { display: block; }
+#tradeRelated a { margin-inline-end: 8px; }
+
+@media (min-width: 1280px) {
+  #tab-journal .journal-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
