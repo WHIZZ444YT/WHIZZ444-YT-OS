@@ -77,9 +77,9 @@ test('global search indexes every public Academy media page once', () => {
     .filter(entry => entry.isDirectory()).map(entry => entry.name)) {
     expected.set('/academy/videos/' + id + '/', 'Academy video');
   }
-  const mediaRows = rows.filter(row => /^\/academy\/(videos|podcasts|mentors)\//.test(row.path));
+  const mediaRows = rows.filter(row => row.type !== 'resource' && /^\/academy\/(videos|podcasts|mentors)\//.test(row.href));
   assert.equal(mediaRows.length, expected.size);
-  assert.deepEqual(new Map(mediaRows.map(row => [row.path, row.category])), expected);
+  assert.deepEqual(new Map(mediaRows.map(row => [row.href, row.label])), expected);
   for (const path of expected.keys()) {
     assert.match(published(path.slice(1) + 'index.html'), /<h1>[^<]+<\/h1>/, path);
   }
@@ -166,11 +166,11 @@ test('the five Lab views and all 93 detail pages contain public HTML without scr
   assert.match(published(lab + 'podcasts/w42kzZb9oYY/index.html'), /1:25:36/);
   assert.match(published(lab + 'practice/16/index.html'), /data-journal-playbooks/);
   const search = published('search/index.html');
-  assert.ok(search.includes('"path": "/academy/learn/c34/"'));
-  assert.ok(search.includes('"path": "/ict-futures/markets/nq.html"'));
-  assert.ok(!search.includes('"path": "/ict-futures/"'));
+  assert.ok(search.includes('"href": "/academy/learn/c34/"'));
+  assert.ok(search.includes('"href": "/ict-futures/markets/nq.html"'));
+  assert.ok(!search.includes('"href": "/ict-futures/"'));
   assert.equal(readdirSync(new URL('../dist/ict-lab/', import.meta.url)).some(file => file.endsWith('.js')), false);
-  for (const file of ['public-charts.js', 'ict-public.js', 'ict-terminal-compat.js', 'futures-brief.js', 'futures-social.js', 'legacy-reminders.js', 'publisher-schedules.js', 'market-profiles.js', 'public-search.js']) {
+  for (const file of ['public-charts.js', 'ict-public.js', 'ict-terminal-compat.js', 'futures-brief.js', 'futures-social.js', 'legacy-reminders.js', 'publisher-schedules.js', 'market-profiles.js']) {
     assert.doesNotThrow(() => new Script(candidateScript(file), { filename: file }));
   }
 });
@@ -235,9 +235,9 @@ test('the crosswalk distinguishes shared concepts, separate variants and exact A
   assert.match(modelIndex, /href="\/ict-futures\/academy\/ifvg-reversal-model.html"/);
   assert.match(published('ict-futures/academy/ifvg-reversal-model.html'), /Continue in ICT Lab[\s\S]+\/ict-lab\/playbooks\/p07\//);
   const search = published('search/index.html');
-  assert.match(search, /"path": "\/academy\/learn\/c01\/"[^}]*"keywords": "C01 BSL bsl /);
-  assert.ok(!search.includes('"path": "/ict-futures/academy/bsl.html"'));
-  assert.ok(!search.includes('"path": "/ict-lab/learn/c01/"'));
+  assert.match(search, /"href": "\/academy\/learn\/c01\/"[^}]*"keywords": "C01 BSL bsl /);
+  assert.ok(!search.includes('"href": "/ict-futures/academy/bsl.html"'));
+  assert.ok(!search.includes('"href": "/ict-lab/learn/c01/"'));
 });
 
 test('terminal bookmarks preserve real public fragments and allowlisted market context', () => {

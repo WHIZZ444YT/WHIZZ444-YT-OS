@@ -22,7 +22,7 @@ from build_reports import reports_markup
 from ict_crosswalk import IctCrosswalk, PUBLIC_MODELS
 from build_model_study import MODEL_ASSETS, entry_model_study
 from public_market_context import build_market_context, market_context_text
-from build_public_futures import bookmarks_page, chart_page, daily_brief, overview_ticker, personal_reminders, search_page, session_heatmap, social_discovery
+from build_public_futures import bookmarks_page, chart_page, daily_brief, overview_ticker, personal_reminders, search_catalog, search_page, session_heatmap, social_discovery
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
@@ -698,10 +698,13 @@ def build():
         page_intro('ICT curriculum', 'Academy and Lab crosswalk',
                    'Move between Lab lessons, Academy references, and model variants.') +
         '<section class="content-section">' + crosswalk.page() + '</section>', '/academy/crosswalk/'))
+    search_groups, search_records = search_catalog(mdata, academy, catalog, public_navigation_groups(), media_search_rows,
+                                                  resource_rows, source_catalog["reports"], PUBLIC_MODELS)
+    write(DIST/'data/public-search.json', json_script(search_records))
     write(DIST/'search/index.html', shell('Search | Futures Intelligence OS',
           'Find public futures routes, Academy lessons and ICT Lab content.',
-          search_page(mdata, academy, catalog, public_navigation_groups(), json_script, media_search_rows), '/search/',
-          '<link rel="stylesheet" href="/assets/ict-public.css"><script defer src="/assets/public-search.js"></script>'))
+          search_page(search_groups, search_records, json_script), '/search/',
+          '<link rel="stylesheet" href="/assets/ict-public.css"><script type="module" src="/assets/public-search.js"></script>'))
     write(DIST/'charts/index.html', shell('Futures Charts | Futures Intelligence OS',
           'Compare futures charts in TradingView.', chart_page(mdata), '/charts/',
           '<link rel="stylesheet" href="/assets/ict-public.css"><script defer src="/assets/tradingview-widgets.js"></script><script defer src="/assets/public-charts.js"></script>'))
@@ -1271,6 +1274,10 @@ def build():
         write(DIST/'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>')
     manifest = route_manifest(ROOT, DIST, cutover=TERMINAL_CUTOVER,
                               commit=os.getenv('VERCEL_GIT_COMMIT_SHA') or os.getenv('GITHUB_SHA'))
+    for row in search_records:
+        target = urlsplit(row["href"])
+        if target.path not in manifest["routes"] or target.fragment and target.fragment not in manifest["routes"][target.path]["anchors"]:
+            raise ValueError(f'Search entry {row["id"]} has a missing destination')
     write(DIST/'route-manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2)+'\n')
     artifact_sizes = [file.stat().st_size for file in DIST.rglob('*') if file.is_file()]
     print(f'Static artifact | routes={len(manifest["routes"])} | files={len(artifact_sizes)} | '

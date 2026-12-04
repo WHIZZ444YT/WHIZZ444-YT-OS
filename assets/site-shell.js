@@ -35,6 +35,40 @@
 
   renderTheme();
 
+  let dismissSearchDrawer = () => null;
+  const searchLink = document.querySelector('.os-global-search');
+  if (searchLink && typeof window.HTMLDialogElement?.prototype.showModal === 'function') {
+    searchLink.setAttribute('aria-haspopup', 'dialog');
+    searchLink.setAttribute('aria-keyshortcuts', 'Control+k Meta+k');
+    let pending;
+    function openSearch(opener) {
+      if (pending) return;
+      const focusTarget = dismissSearchDrawer() || opener;
+      const ticket = {};
+      pending = ticket;
+      import('./command-palette.mjs').then(({openPalette}) => {
+        if (pending === ticket) openPalette(focusTarget);
+      }).catch(() => {
+        if (pending === ticket) location.assign(searchLink.href);
+      }).finally(() => {
+        if (pending === ticket) pending = null;
+      });
+    }
+    searchLink.addEventListener('click', event => {
+      if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      openSearch(searchLink);
+    });
+    window.addEventListener('pagehide', () => { pending = null; });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') pending = null;
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+          !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      openSearch(document.activeElement === document.body ? searchLink : document.activeElement);
+    });
+  }
+
   const shell = document.querySelector('[data-os-shell]');
   if (!shell) return;
   const sidebar = document.getElementById('appSidebar');
@@ -150,6 +184,11 @@
     renderNav();
     toggle.focus();
   }
+  dismissSearchDrawer = () => {
+    if (!drawerOpen) return null;
+    closeDrawer();
+    return toggle;
+  };
   scrim?.addEventListener('click', closeDrawer);
   closeButton?.addEventListener('click', closeDrawer);
   sidebar.addEventListener('click', event => {
