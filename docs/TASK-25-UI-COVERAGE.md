@@ -15,4 +15,14 @@ Run `python scripts/audit_tab_coverage.py dist ui-inventory.json` after building
 
 The inventory distinguishes per-URL delivery from family interaction checks. It does not represent a manual review of every data state on every individual URL. Hosted private-provider access, screen reader speech and field performance still require release testing.
 
+Local Chromium median time to DOMContentLoaded, in milliseconds, over three cold navigations per build with external requests blocked:
+
+| Route | 320px base → candidate | 1440px base → candidate |
+|---|---:|---:|
+| Futures Desk | 279 → 305 | 302 → 323 |
+| Legacy terminal | 505 → 452 | 487 → 468 |
+| Reports | 140 → 163 | 170 → 175 |
+
+These are same-machine lab measurements of initial document load. Provider latency and field performance were outside the measurement.
+
 To roll back, revert the scoped application commit and rebuild. Existing record writers, database migrations and owner policies remain in place.

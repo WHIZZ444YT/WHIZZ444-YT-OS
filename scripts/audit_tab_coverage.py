@@ -97,6 +97,9 @@ def inventory(dist, root):
         if len(matches) != 1:
             raise ValueError(f"{route} matches {len(matches)} review templates")
         _, family, owner, origin, action = matches[0]
+        if route == "/ict-futures/" and manifest["terminalCutover"]:
+            family, owner = "Terminal dispatcher", "scripts/build_public_futures.py"
+            origin, action = "Published terminal fragments", "Forward a saved terminal fragment to its current route"
         page = Page()
         file = dist / route.lstrip("/")
         page.feed((file / "index.html" if route.endswith("/") else file).read_text(encoding="utf-8"))
