@@ -5,11 +5,13 @@ import { PRACTICE_KEY } from './ict-practice-state.mjs';
 import { openLearningRecords } from './learning-records.mjs';
 import { PRACTICE_ATTEMPT, validAttempt } from './academy-practice-attempts.mjs';
 import { CHART_PRACTICE, chartFixture, validateChartAttempt } from './academy-chart-practice-state.mjs';
+import { SCENARIO_CASES } from './academy-scenario-cases.mjs';
+import { SCENARIO_KIND, scenarioPracticeEvents } from './academy-scenario-state.mjs';
 
 const fields = Object.entries({
   assessments: 'assessment-attempt', assignments: 'assignment-submission', playbooks: 'model-study',
   notes: 'learning-note', journal: 'learning-reflection', goals: 'roadmap-goals', intervals: 'study-interval',
-  studio: PRACTICE_ATTEMPT, chartPractice: CHART_PRACTICE,
+  studio: PRACTICE_ATTEMPT, chartPractice: CHART_PRACTICE, scenarios: SCENARIO_KIND,
 });
 const PAGE_SIZE = 15;
 const replayKey = PRACTICE_KEY + 'replay';
@@ -120,7 +122,7 @@ function mount(root) {
       ['Concepts completed', result.conceptsDone + ' / ' + catalog.lessons.length, 'Current lessons with required completion evidence.'],
       ['Modules completed', result.modulesDone + ' / ' + result.modules.length, 'Modules with all required concepts complete.'],
       ['Playbooks studied', result.playbooks, 'Distinct playbooks with a saved study revision.'],
-      ['Practice attempts', result.practiceCount, 'Distinct submitted studio attempts and dated replay attempts.'],
+      ['Practice attempts', result.practiceCount, 'Distinct submitted studio, replay and scenario attempts with saved decisions.'],
       ['Assignments submitted', result.assignments, 'Distinct assignment briefs with a submitted revision.'],
       ['Assessments attempted', result.assessments, 'Distinct submitted attempts, including manual review and older versions.'],
       ['Latest quiz score', percent(result.latest), 'Most recent graded current assessment, by submission time.'],
@@ -243,9 +245,11 @@ function mount(root) {
       records = Object.fromEntries(fields.map(([name], index) => [name, values[index]]));
       records.goals = records.goals[0]?.value;
       records.progress = progress;
-      records.practice = [...replayRecords(owner), ...studioRecords(records.studio), ...chartReplayRecords(records.chartPractice)];
+      records.practice = [...replayRecords(owner), ...studioRecords(records.studio), ...chartReplayRecords(records.chartPractice),
+        ...scenarioPracticeEvents(SCENARIO_CASES, records.scenarios)];
       delete records.studio;
       delete records.chartPractice;
+      delete records.scenarios;
       render();
       get('data').hidden = false;
     } catch {

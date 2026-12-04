@@ -2,7 +2,7 @@
 
 A learner should be able to open an ICT concept, work through a verified resource, record a chart decision using only information available at that bar, review the result and return to that evidence later. A researcher should be able to move from a contract to its chart, risk assumptions and dated sources with the same navigation and status conventions. Private learning and trading records remain separate domains.
 
-**Review baseline:** [3d21118dd3fa95e82b99d7d40d8d812443813a80](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/commit/3d21118dd3fa95e82b99d7d40d8d812443813a80) on `main`. This directory contains specifications for later implementation. Each numbered file is a standalone assignment for one focused pull request.
+**Review baseline:** [3d21118dd3fa95e82b99d7d40d8d812443813a80](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/commit/3d21118dd3fa95e82b99d7d40d8d812443813a80) on `main`. This directory contains the numbered implementation specifications. The [Tasks 01–20 completion audit](01-20-COMPLETION-AUDIT.md) records merged work, verification and follow-up changes.
 
 ## Baseline, reference analysis and improvement matrix
 
@@ -104,27 +104,27 @@ Capture immutable content IDs, exact URLs, fragments, timestamps, catalog counts
 
 | Document | Documentation | Implementation | Tests | Implementation PR | Verification |
 |---|---|---|---|---|---|
-| 00 | Authored | N/A | N/A | N/A | Documentation review pending |
-| 01 | Authored | Not started | Not run | Pending | Pending |
-| 02 | Authored | Not started | Not run | Pending | Pending |
-| 03 | Authored | Not started | Not run | Pending | Pending |
-| 04 | Authored | Not started | Not run | Pending | Pending |
-| 05 | Authored | Not started | Not run | Pending | Pending |
-| 06 | Authored | Not started | Not run | Pending | Pending |
-| 07 | Authored | Not started | Not run | Pending | Pending |
-| 08 | Authored | Not started | Not run | Pending | Pending |
-| 09 | Authored | Not started | Not run | Pending | Pending |
-| 10 | Authored | Not started | Not run | Pending | Pending |
-| 11 | Authored | Not started | Not run | Pending | Pending |
-| 12 | Authored | Not started | Not run | Pending | Pending |
-| 13 | Authored | Not started | Not run | Pending | Pending |
-| 14 | Authored | Not started | Not run | Pending | Pending |
-| 15 | Authored | Not started | Not run | Pending | Pending |
-| 16 | Authored | Not started | Not run | Pending | Pending |
-| 17 | Authored | Not started | Not run | Pending | Pending |
-| 18 | Authored | Not started | Not run | Pending | Pending |
-| 19 | Authored | Not started | Not run | Pending | Pending |
-| 20 | Authored | Not started | Not run | Pending | Pending |
+| 00 | Reviewed | N/A | N/A | N/A | [Completion audit](01-20-COMPLETION-AUDIT.md) |
+| 01 | Reviewed | Merged | CI passed | [#222](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/222) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 02 | Reviewed | Merged | CI passed | [#223](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/223) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 03 | Reviewed | Merged | CI passed | [#224](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/224) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 04 | Reviewed | Merged | CI passed | [#225](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/225) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 05 | Reviewed | Merged | CI passed | [#226](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/226) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 06 | Reviewed | Merged | CI passed | [#227](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/227) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 07 | Reviewed | Merged | CI passed | [#228](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/228) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 08 | Reviewed | Merged | CI passed | [#229](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/229) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 09 | Reviewed | Merged | CI passed | [#230](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/230) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 10 | Reviewed | Merged | CI passed | [#231](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/231) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 11 | Reviewed | Merged | CI passed | [#232](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/232) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 12 | Reviewed | Merged | CI passed | [#233](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/233) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 13 | Reviewed | Merged | CI passed | [#234](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/234) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 14 | Reviewed | Merged | CI passed | [#235](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/235) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 15 | Reviewed | Merged | CI passed | [#236](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/236) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 16 | Reviewed | Merged | CI passed | [#237](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/237) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 17 | Reviewed | Merged | CI passed | [#238](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/238) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 18 | Reviewed | Merged | CI passed | [#239](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/239) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 19 | Reviewed | Merged | CI passed | [#240](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/240) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
+| 20 | Reviewed | Merged | CI passed | [#241](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/pull/241) | [Audit evidence](01-20-COMPLETION-AUDIT.md) |
 | 21 | Authored | Not started | Not run | Pending | Pending |
 | 22 | Authored | Not started | Not run | Pending | Pending |
 | 23 | Authored | Not started | Not run | Pending | Pending |

@@ -4,6 +4,30 @@ import { installStudyTimer } from './academy-study-timer.mjs';
 export const SESSION = 'finance-os-supabase-session-v1';
 export const RESUME = '6a19e001-e0fe-43b1-8604-978bbf36b1dd';
 const lessonId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const dashboardKinds = {
+  notes: 'learning-note', drafts: 'assignment-draft', submissions: 'assignment-submission',
+  goals: 'roadmap-goals', bookmarks: 'library-resource', assessments: 'assessment-attempt',
+};
+
+export function dashboardActivity(lessonRows, values) {
+  const scored = value => Number.isFinite(value) && value >= 0 && value <= 100;
+  const graded = values.assessments.flatMap(({ value }) => scored(value?.score) &&
+    Number.isInteger(value.questionCount) && value.questionCount > 0
+    ? [{ at: value.submittedAt, score: value.score }] : []);
+  const latestQuiz = [...lessonRows.filter(row => scored(row.score)), ...graded]
+    .filter(row => Number.isFinite(Date.parse(row.at))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  const submitted = new Set(values.submissions.map(row => row.value?.assignmentId));
+  const drafts = new Set(values.drafts.filter(row => typeof row.value?.assignmentId === 'string' &&
+    typeof row.value.body === 'string' && row.value.body.trim() && !submitted.has(row.value.assignmentId))
+    .map(row => row.value.assignmentId));
+  const goal = values.goals.find(row => row.value?.metric === 'learning-activities')?.value;
+  const goals = [['Daily', goal?.daily], ['Weekly', goal?.weekly]]
+    .filter(([, count]) => Number.isInteger(count) && count > 0).map(([label, count]) => label + ' · ' + count + ' activities');
+  const bookmarks = values.bookmarks.filter(row => row.value?.saved === true && typeof row.value.key === 'string');
+  const recentBookmark = bookmarks.map(row => row.updatedAt).filter(at => Number.isFinite(Date.parse(at))).sort().at(-1);
+  return { latestQuiz, drafts: drafts.size, goals, bookmarks: bookmarks.length, recentBookmark,
+    notes: values.notes.filter(row => typeof row.value?.body === 'string' && row.value.body.trim() && !row.value.deletedAt).length };
+}
 
 export function dashboardState(lessons, tracks, rows, pointer) {
   const catalog = new Map(lessons.map(lesson => [lesson.id, lesson]));
@@ -140,7 +164,9 @@ function mount(root) {
     get('evidence').hidden = true;
     get('recent').replaceChildren();
     get('review').replaceChildren();
-    for (const key of ['title', 'path', 'completed', 'modules', 'next', 'quiz']) get(key).textContent = '';
+    for (const key of ['title', 'path', 'completed', 'modules', 'next', 'quiz', 'notes', 'assignments', 'goals', 'bookmarks']) {
+      get(key).textContent = '';
+    }
   }
   async function update() {
     controller?.abort();
@@ -155,7 +181,9 @@ function mount(root) {
       const owner = await ownerFor(token, signal);
       local = await openLearningRecords(owner);
       if (signal.aborted) throw new Error('Learning records request timed out');
-      const [pointer, rows] = await Promise.all([local.get(RESUME), readProgress(owner, token, signal, local)]);
+      const kinds = Object.entries(dashboardKinds);
+      const [pointer, rows, ...records] = await Promise.all([local.get(RESUME), readProgress(owner, token, signal, local),
+        ...kinds.map(([, kind]) => local.list(kind))]);
       if (signal.aborted) throw new Error('Learning records request timed out');
       if (controller !== current || sessionToken() !== token) return;
       const state = dashboardState(lessons, tracks, rows, pointer?.tombstone ? null : pointer?.value?.id);
@@ -166,8 +194,16 @@ function mount(root) {
       get('completed').textContent = state.done + ' of ' + lessons.length + ' concepts';
       get('modules').textContent = state.modulesDone + ' of ' + tracks.length + ' curriculum modules';
       get('next').textContent = state.next?.title || 'Review completed work.';
-      const quiz = state.recent.find(row => Number.isFinite(row.score));
-      get('quiz').textContent = quiz ? names.get(quiz.id) + ' · ' + quiz.score + '%' : 'No quiz results available.';
+      const activity = dashboardActivity(rows.filter(row => names.has(row.id)),
+        Object.fromEntries(kinds.map(([key], i) => [key, records[i]])));
+      const quiz = activity.latestQuiz;
+      get('quiz').textContent = quiz ? (names.get(quiz.id) || 'Graded assessment') + ' · ' +
+        Number(quiz.score.toFixed(1)) + '%' : 'No quiz results available.';
+      get('notes').textContent = activity.notes + ' notes';
+      get('assignments').textContent = activity.drafts + ' drafts awaiting a first submission';
+      get('goals').textContent = activity.goals.join(' / ') || 'Set a daily or weekly goal on the roadmap.';
+      get('bookmarks').textContent = activity.bookmarks + ' saved' +
+        (activity.recentBookmark ? ' · Latest activity ' + new Date(activity.recentBookmark).toLocaleDateString() : '');
       addRows(get('recent'), state.recent, 'Complete a lesson activity to see it here.',
         row => ' · ' + new Date(row.at).toLocaleDateString());
       addRows(get('review'), state.review, 'No concepts flagged by your quiz results.', row => ' · ' + row.score + '%');

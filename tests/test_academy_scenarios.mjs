@@ -2,11 +2,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SCENARIO_CASES } from '../assets/academy-scenario-cases.mjs';
 import { finishScenario, newScenarioAttempt, recordResponse, reviewScenario,
-  scenarioMutation, scenarioView, skipScenario, validScenarioRow } from '../assets/academy-scenario-state.mjs';
+  scenarioMutation, scenarioPracticeEvents, scenarioView, skipScenario, validScenarioRow } from '../assets/academy-scenario-state.mjs';
 
 const at = '2026-12-03T14:00:00Z';
 const answer = (stage, overrides = {}) => ({ ...stage.rubric, evidenceId: stage.observation.id,
   rationale: 'The closed candles justify this process decision.', ...overrides });
+
+test('scenario activity uses saved decisions and excludes empty or invalid attempts', () => {
+  const [scenario] = SCENARIO_CASES;
+  const blank = newScenarioAttempt(scenario, 'blank');
+  const attempt = newScenarioAttempt(scenario, 'attempt');
+  const saved = recordResponse(scenario, attempt, answer(scenario.stages[0]), at);
+  const events = scenarioPracticeEvents(SCENARIO_CASES, [
+    { id: 'blank', value: skipScenario(scenario, blank, at) },
+    { id: 'attempt', value: saved },
+    { id: 'wrong-id', value: saved },
+  ]);
+  assert.deepEqual(events, [{ id: 'attempt', at, title: scenario.title,
+    href: '/academy/practice/scenarios/?case=' + scenario.id }]);
+});
 
 test('each scenario reveals only the committed prefix and rehydrates deterministically', () => {
   assert.deepEqual(SCENARIO_CASES.map(item => item.symbol), ['NQ', 'ES', 'GC', 'CL']);

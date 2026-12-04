@@ -55,13 +55,13 @@ def progress_page(academy, playbooks, assignments, json_script):
     <section><h2>Assessment score trend</h2><p>Graded current attempts, newest first.</p>
       <ol class="analytics-bars" data-analytics-scores></ol>
       <button type="button" data-analytics-more-scores hidden>Show older scores</button></section>
-    <section><h2>Learning activity calendar</h2><p>Saved activities per active date.</p>
+    <section><h2 id="activity-calendar">Learning activity calendar</h2><p>Saved activities per active date.</p>
       <ul class="analytics-calendar" data-analytics-calendar></ul></section>
     <section><h2>Weekly study activity</h2><p>Saved activities grouped into weeks starting Monday.</p>
       <ul class="analytics-bars" data-analytics-weeks></ul></section>
     <section><h2>Learning goals</h2><p>Current day and week, independent of the date filter.</p>
       <ul class="analytics-bars" data-analytics-goals></ul><a href="/academy/roadmap/">Open learning roadmap</a></section>
-    <section><h2>Practice history</h2><p>Submitted studio attempts and dated replay decisions appear here. Older undated replays remain in the practice lab.</p>
+    <section><h2>Practice history</h2><p>Submitted studio attempts, dated replay decisions and committed scenario decisions appear here. Older undated replays remain in the practice lab.</p>
       <ol data-analytics-practice></ol>
       <button type="button" data-analytics-more-practice hidden>Show older attempts</button></section>
   </div>
