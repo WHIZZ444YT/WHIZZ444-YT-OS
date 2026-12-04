@@ -177,6 +177,8 @@ Against disposable PostgreSQL 17 with the repository CI fixture, run `psql -v ON
 
 ## 19. Acceptance criteria
 
+See the [implementation evidence](21-TRADING-JOURNAL-EVIDENCE.md) for the requirement map, compatibility notes and hosted acceptance items.
+
 - Account owner edits a trade with stale revision and receives conflict feedback. Imports repeated twice do not duplicate trades.
 - From /account/ → Journal, exercise every requirement in section 6. Record one expected and observed result per requirement, including missing input or unavailable data.
 - Verify a 320px phone viewport and a desktop viewport, keyboard-only interaction, reload and back navigation. Capture the applicable evidence with route and commit.

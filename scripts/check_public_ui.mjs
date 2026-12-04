@@ -2401,19 +2401,41 @@ try {
     assert.equal(await signInTab.evaluate(node => getComputedStyle(node).backgroundColor),
       theme === 'dark' ? 'rgb(24, 50, 67)' : 'rgb(232, 245, 243)', 'Account ' + theme);
   }
+  const fixtureTradeId = 'a1dde6b6-1265-4111-9109-b6672f6a1fb3';
+  const fixtureRevision = '2026-11-27T05:00:00.000Z';
+  const importedTrades = new Map();
+  const writes = [];
+  let editedTrade;
   await contextForAccount.route(url => url.pathname.startsWith('/__workspace-fixture/'), route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
     const headers = {
       'access-control-allow-origin': '*',
       'access-control-allow-headers': '*',
-      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
     };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (pathname.endsWith('/rest/v1/journal_trades')) {
+      if (request.method() === 'PATCH') {
+        const payload=request.postDataJSON();
+        writes.push([new URL(request.url()).searchParams, payload]);
+        if(writes.length===1)return route.fulfill({ headers, json: [] });
+        editedTrade={id:fixtureTradeId,...payload};
+        return route.fulfill({ headers, json: [editedTrade] });
+      }
+      if (request.method() === 'POST') {
+        assert.equal(request.headers().prefer, 'resolution=ignore-duplicates,return=representation');
+        const added = [];
+        for (const trade of request.postDataJSON()) {
+          if (importedTrades.has(trade.legacy_id)) continue;
+          importedTrades.set(trade.legacy_id, trade);
+          added.push(trade);
+        }
+        return route.fulfill({ headers, json: added });
+      }
       return route.fulfill({ headers, json: [
-        { id: 'fixture-loss', market_id: 'ESH6', side: 'short', closed_at: '2026-11-27T04:30:00Z', net_pnl: -40 },
-        { id: 'fixture-win', market_id: 'ESH6', side: 'long', closed_at: '2026-11-27T02:00:00+05:30', net_pnl: 100 },
+        editedTrade || { id:fixtureTradeId, market_id:'ESH6', side:'short', expiry_date:'2027-03-19', quantity:1, fees:0, updated_at:fixtureRevision, closed_at:'2026-11-27T04:30:00Z', net_pnl:-40 },
+        { id:'5d1eddc2-3320-42fd-a3be-ae4c23518972', market_id:'ESH6', side:'long', fees:0, closed_at:'2026-11-27T02:00:00+05:30', net_pnl:100 },
       ] });
     }
     return route.fulfill({ headers, json: pathname.endsWith('/auth/v1/user')
@@ -2500,6 +2522,61 @@ try {
   const actions = workspace.locator('.workspace-top-actions');
   assert.ok(await actions.evaluate(node => new Set([...node.children].map(child => child.offsetTop)).size > 1));
   assert.ok(await workspace.locator('.workspace-tabs').evaluate(node => node.scrollWidth <= node.clientWidth));
+  await tradeTable.getByRole('button', { name:'Edit', exact:true }).first().press('Enter');
+  await workspace.waitForURL(site+'/account/#journal/trade/'+fixtureTradeId);
+  const detail = workspace.getByRole('heading', { name:'Edit trade', exact:true });
+  assert.ok(await detail.evaluate(node => node===document.activeElement));
+  await workspace.locator('#tradeInvalidation').fill('Review input survives a stale revision');
+  await workspace.getByText('Draft saved on this device.', { exact:true }).waitFor();
+  await workspace.reload();
+  await workspace.getByRole('button', {name:'Restore device draft for review'}).click();
+  assert.equal(await workspace.locator('#tradeInvalidation').inputValue(), 'Review input survives a stale revision');
+  await workspace.getByRole('button', {name:'Save changes',exact:true}).press('Enter');
+  await workspace.getByText('This trade changed in another session.', {exact:false}).waitFor();
+  assert.equal(await workspace.locator('#tradeInvalidation').inputValue(), 'Review input survives a stale revision');
+  assert.equal(writes.length,1);
+  assert.equal(writes[0][0].get('updated_at'),'eq.'+fixtureRevision);
+  assert.equal(writes[0][0].get('user_id'),'eq.ef3cedd4-3377-4539-af29-2d39a716c759');
+  assert.equal(writes[0][1].evidence.journalReview.invalidation,'Review input survives a stale revision');
+  workspace.once('dialog', dialog => dialog.accept());
+  await workspace.getByRole('button',{name:'Back to trade ledger'}).press('Enter');
+  await workspace.waitForURL(site+'/account/#journal');
+  await tradeTable.getByRole('button',{name:'Edit',exact:true}).first().press('Enter');
+  await workspace.locator('#tradeClassification').selectOption('simulated');
+  await workspace.locator('#tradeEntry').fill('102');
+  await workspace.locator('#tradeExit').fill('100');
+  await workspace.locator('#tradeTickSize').fill('0.25');
+  await workspace.locator('#tradeTickValue').fill('12.5');
+  await workspace.locator('#tradePlannedRisk').fill('50');
+  await workspace.locator('#tradeMistake').fill('Early entry');
+  await workspace.locator('#tradeMonth').fill('2027-03');
+  await workspace.getByRole('button',{name:'Save changes',exact:true}).press('Enter');
+  await workspace.getByText('Trade saved to your private account.',{exact:true}).waitFor();
+  assert.equal(editedTrade.net_pnl,100);
+  assert.equal(editedTrade.r_multiple,2);
+  assert.equal(editedTrade.evidence.journalReview.contractMonth,'2027-03');
+  await workspace.locator('[data-journal-filter=classification]').selectOption('simulated');
+  assert.equal(await tradeTable.getByRole('button',{name:'Edit',exact:true}).count(),1);
+  assert.equal(await workspace.locator('#journalReview h4').count(),1);
+  assert.match(await workspace.locator('#journalReview h4').innerText(),/simulated.*USD/);
+  await workspace.getByText('Trade calendar (UTC)',{exact:true}).click();
+  await workspace.getByRole('button',{name:'2026-11-27, 1 trade'}).press('Enter');
+  assert.equal(await workspace.locator('[data-journal-filter=from]').inputValue(),'2026-11-27');
+  assert.ok(await workspace.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await workspace.locator('[data-journal-filter=classification]').selectOption('');
+  await workspace.locator('#journalPeriod').selectOption('');
+  await workspace.getByRole('button',{name:'Account & sync'}).click();
+  const importMarker = 'fios.p5.imported.ef3cedd4-3377-4539-af29-2d39a716c759';
+  await workspace.evaluate(() => localStorage.setItem('ictfos.journal.v1', JSON.stringify([
+    {id:'import-fixture', direction:'long', market:'MNQ', date:'2026-11-23'},
+  ])));
+  await workspace.locator('#importLocal').click();
+  await workspace.locator('#importStatus').filter({hasText:/1 ICT journal trade/}).waitFor();
+  await workspace.evaluate(marker => localStorage.removeItem(marker), importMarker);
+  await workspace.locator('#importLocal').click();
+  await workspace.locator('#importStatus').filter({hasText:/0 ICT journal trade/}).waitFor();
+  assert.equal(importedTrades.size,1);
+  await workspace.getByRole('button',{name:'Trade journal',exact:true}).click();
   const del = tradeTable.getByRole('button', { name: 'Delete', exact: true }).first();
   await del.press('Enter');
   const dialog = workspace.getByRole('dialog', { name: 'Delete trade' });
