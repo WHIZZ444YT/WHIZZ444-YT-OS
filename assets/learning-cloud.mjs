@@ -31,7 +31,8 @@ export function learningRequest(row) {
   return {
     record_id: row.id, operation_id: row.opId, expected_revision: row.revision - 1,
     record_type: row.kind, record_schema: row.schemaVersion,
-    record_value: row.tombstone ? null : row.value, remove_record: Boolean(row.tombstone),
+    record_value: row.tombstone ? null : row.kind === 'video-checkpoint' ? { version: 1, ...row.value } : row.value,
+    remove_record: Boolean(row.tombstone),
   };
 }
 
