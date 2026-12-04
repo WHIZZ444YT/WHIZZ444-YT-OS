@@ -1,6 +1,7 @@
 import { ownerFor, SESSION, sessionToken } from './academy-dashboard.mjs';
 import { openLearningRecords } from './learning-records.mjs';
 import { mountChartViewport } from './academy-chart-viewport.mjs';
+import { studyUrl } from './academy-tool-example.mjs';
 import { SCENARIO_CASES } from './academy-scenario-cases.mjs';
 import { FIELDS, SCENARIO_KIND, finishScenario, newScenarioAttempt, recordResponse, reviewScenario,
   scenarioMutation, scenarioView, skipScenario, validScenarioRow } from './academy-scenario-state.mjs';
@@ -155,7 +156,14 @@ function mount(root) {
           labels[key] + ': ' + value);
       add(line, 'p', description.join(' · '));
     }
-    if (attempt.outcome) { add(activity, 'p', 'Learning outcome: ' + attempt.outcome.text); return; }
+    if (attempt.outcome) {
+      add(activity, 'p', 'Learning outcome: ' + attempt.outcome.text);
+      const handoff = add(activity, 'p');
+      add(handoff, 'a', 'Review a hypothetical size in Risk').href = studyUrl('risk', scenario.id, attempt.attemptId);
+      handoff.append(' · ');
+      add(handoff, 'a', 'Review a synthetic backtest in Strategy Lab').href = studyUrl('strategy-lab', scenario.id, attempt.attemptId);
+      return;
+    }
     const form = add(activity, 'form');
     const fields = add(form, 'fieldset');
     add(fields, 'legend', 'Complete your review');

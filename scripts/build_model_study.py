@@ -129,6 +129,7 @@ def playbook_study(item, crosswalk, session, eligible, bullish, bearish):
     related.extend(link(crosswalk.academy[slug]["name"], academy_url(slug))
                    for slug in PLAYBOOK_LESSONS.get(key, ()) if slug not in PUBLIC_MODELS)
     related.append(link("Browse the Entry Models catalogue", "/entry-models/#model-catalogue"))
+    related.append(link("Backtest a documented playbook rule in Strategy Lab", "/strategy-lab/#strategy-input"))
     sources = f"<p>{REPLAY_TUTORIAL}</p>" + text_list([item["attribution"]])
     sources += list_items(https_link(source["label"], source["url"]) for source in item["sources"])
     sources += crosswalk.media(key, item["sources"])

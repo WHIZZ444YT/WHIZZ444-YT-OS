@@ -820,6 +820,7 @@ body {font-size: var(--os-body-size)}
   background-color: var(--os-section-surface);
   color: var(--os-text);
 }
+[data-tool-study] [hidden] { display: none; }
 .os-icon {
   display:inline-block;
   flex:none;

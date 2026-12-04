@@ -358,7 +358,8 @@ def render_lesson(concept, all_concepts, site_url="", academy=None, crosswalk=No
 
 
     assignment_link = (f'<p><a href="/academy/assignments/?lesson={escape(concept["id"], quote=True)}">'
-                       'Open practical assignment</a></p>')
+                       'Open practical assignment</a></p><p><a href="/strategy-lab/#strategy-input">'
+                       'Study this lesson with an external signal CSV</a></p>')
 
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
