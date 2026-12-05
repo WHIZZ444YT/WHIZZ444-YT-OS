@@ -6,6 +6,60 @@ import { runInNewContext } from 'node:vm';
 const origin = 'https://example.test';
 const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
+const browserShell = readFileSync(new URL('../assets/site-shell.js', import.meta.url), 'utf8');
+
+function mobileShell() {
+  const buttons = [];
+  const attributes = new Map();
+  let sidebarFocuses = 0;
+  const toggle = {
+    addEventListener(name, callback) { if (name === 'click') buttons.push(callback); },
+    setAttribute(name, value) { attributes.set(name, value); },
+  };
+  const sidebar = {
+    addEventListener() {},
+    querySelector(selector) {
+      return selector === '.os-drawer-close' ? null : { focus() { sidebarFocuses++; } };
+    },
+    querySelectorAll() { return []; },
+    setAttribute() {},
+    removeAttribute() {},
+  };
+  const context = {
+    document: {
+      body: { classList: { contains: () => false, toggle() {} } },
+      getElementById: id => ({ appSidebar: sidebar, sidebarToggle: toggle })[id] ?? null,
+      querySelector: selector => selector === '[data-os-shell]'
+        ? { classList: { toggle() {}, add() {} }, querySelector: () => null }
+        : null,
+      addEventListener() {},
+    },
+    window: { addEventListener() {}, matchMedia: () => ({ matches: true }) },
+    localStorage: { getItem: () => null },
+  };
+  return {
+    context,
+    openMenu() { for (const click of buttons) click(); },
+    state: () => [attributes.get('aria-expanded'), sidebarFocuses],
+  };
+}
+
+test('duplicate shared shell entry points handle one menu click once', () => {
+  const shell = mobileShell();
+  runInNewContext(browserShell, shell.context);
+  runInNewContext(browserShell, shell.context);
+  assert.deepEqual(shell.state(), ['false', 0]);
+  shell.openMenu();
+  assert.deepEqual(shell.state(), ['true', 1]);
+});
+
+test('shared shell loads without an account, theme toggle or sidebar on the page', () => {
+  const shell = mobileShell();
+  shell.context.document.querySelector = () => null;
+  shell.context.document.getElementById = () => null;
+  assert.doesNotThrow(() => runInNewContext(browserShell, shell.context));
+});
+
 function worker() {
   const listeners = new Map();
   const oldName = 'fios-shell-v1.1.0-public-shell';

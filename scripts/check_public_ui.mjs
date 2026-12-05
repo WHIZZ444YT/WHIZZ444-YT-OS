@@ -177,6 +177,21 @@ async function checkPrimaryNavigation() {
     assert.ok(paths.length > 0, 'Primary navigation has no destinations');
     assert.equal(new Set(paths).size, paths.length, 'Duplicate primary navigation destinations');
 
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.addScriptTag({ url: site + '/assets/site-shell.js' });
+    const menu = page.getByRole('button', { name: 'Open navigation' });
+    await menu.waitFor();
+    const updates = await menu.evaluate(button => {
+      const observer = new MutationObserver(() => {});
+      observer.observe(button, { attributeFilter: ['aria-expanded'] });
+      button.click();
+      const changes = observer.takeRecords().length;
+      observer.disconnect();
+      return changes;
+    });
+    assert.equal(updates, 1, 'One menu click should update the expanded state once');
+    assert.equal(await page.locator('#sidebarToggle').getAttribute('aria-expanded'), 'true');
+
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
