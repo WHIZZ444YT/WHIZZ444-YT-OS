@@ -490,13 +490,23 @@ try {
 
     for (const check of await lesson.locator('[data-exercise-check]').all()) await check.check();
     const questions = await lesson.locator('[data-academy-quiz-question]').all();
-    const answers = JSON.parse(await lesson.locator('#academyQuizData').textContent());
+    const answers = JSON.parse(await completion.locator('#academyQuizData').textContent());
     assert.ok(questions.length > 0);
     assert.equal(questions.length, answers.length);
     for (const [index, question] of questions.entries()) {
       await question.locator('input[type="radio"][value="' + answers[index].correctIndex + '"]').check();
       await question.locator('[data-check-answer]').click();
+      await question.locator('[data-quiz-feedback]').filter({ hasText: /^Correct\./ }).waitFor();
     }
+
+    const firstQuestion = questions[0];
+    const correctRadio = 'input[type="radio"][value="' + answers[0].correctIndex + '"]';
+    await firstQuestion.locator('input[type="radio"]:not([value="' + answers[0].correctIndex + '"])').first().check();
+    await firstQuestion.locator('[data-check-answer]').click();
+    await firstQuestion.locator('[data-quiz-feedback]').filter({ hasText: /^Not quite\./ }).waitFor();
+    assert.ok(await mark.isDisabled());
+    await firstQuestion.locator(correctRadio).check();
+    await firstQuestion.locator('[data-check-answer]').click();
 
     const waitForSavedStatus = status => completion.waitForFunction(async ({ id, status }) => {
       const { openLearningRecords } = await import('/assets/learning-records.mjs');
@@ -523,6 +533,7 @@ try {
         .find(label => label.textContent === 'Concepts completed');
       return /^1 \/ \d+$/.test(metric?.nextElementSibling?.firstChild?.textContent ?? '');
     });
+    await completion.screenshot({ path: join(output, 'academy-clean-url-progress-320.png') });
     console.log('Academy clean-URL lesson completion persists once after replay and reload.');
   } finally {
     await completion.close();

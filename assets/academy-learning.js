@@ -133,7 +133,8 @@
   const slug=root.dataset.academyLesson;if(!slug)return;
   const checks=[...root.querySelectorAll("[data-exercise-check]")],markBtn=root.querySelector("[data-mark-complete]");
   const syncEl=$(root,"[data-progress-sync]"),message=$(root,"[data-progress-message]");
-  let quizData=[];try{const parsed=JSON.parse(root.querySelector("#academyQuizData")?.textContent||"[]");quizData=Array.isArray(parsed)?parsed:(parsed&&Object.keys(parsed).length?[parsed]:[]);}catch{}
+  const quizSource=root.querySelector("#academyQuizData")||document.getElementById("academyQuizData");
+  let quizData=[];try{const parsed=JSON.parse(quizSource?.textContent||"[]");quizData=Array.isArray(parsed)?parsed:(parsed&&Object.keys(parsed).length?[parsed]:[]);}catch{}
   const quizGroups=[...root.querySelectorAll("[data-academy-quiz-question]")];
   const legacyQuiz=root.querySelector("[data-academy-quiz]");
   if(!quizGroups.length&&legacyQuiz)quizGroups.push(legacyQuiz);

@@ -17,6 +17,8 @@ Baseline [`6700cbd619d801d7935ca19c03f4e2e4ea1d1908`](https://github.com/WHIZZ44
 
 The tracker now accepts the file URL and both clean variants for the exact lesson or tutorial ID. The module regression failed on the clean lesson forms and the clean tutorial form before the fix. It passes on all six pathname fixtures after the fix, including the unrelated lesson path that must remain excluded.
 
+The lesson also published its quiz JSON in the document head while the controller searched only its main element. The controller now reads the head payload when the lesson has no scoped payload. The browser verifies that a wrong answer blocks completion even after the practice checklist and the other quiz answers are satisfied. [Issue #264](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/issues/264)
+
 The Chromium regression serves the original built lesson at the clean path in a disposable browser context. It completes the practice and quiz controls, checks one saved guest row, then reopens, completes and reloads the lesson before inspecting `/academy/progress/`. It uses the real browser storage adapter and no production account.
 
 ## Related unit and component coverage
@@ -45,4 +47,4 @@ node --test tests/*.mjs
 python3 scripts/run_python_qa.py "$QA_TMP/python.json"
 ```
 
-The changed paths are the Academy dashboard controller, two existing test files, the public UI gate and this evidence. No route renames or database migrations are required. Revert the PR to restore the prior path-matching behavior.
+The changed paths are the Academy dashboard and quiz controllers, two existing test files, the public UI gate and this evidence. No route renames or database migrations are required. Revert the PR to restore the prior path-matching behavior.
