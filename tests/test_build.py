@@ -8,6 +8,18 @@ from build_academy import academy_video_coverage
 import build_site
 from build_site import TERMINAL_CUTOVER, futures_terminal_bundle
 class BuildTests(unittest.TestCase):
+    def test_route_manifest_diagnostic_reports_changed_route_ids(self):
+        from build_route_manifest import route_id_mismatch
+
+        expected = {"/z/": {}, "/keep/": {}, "/a/": {}}
+        actual = {"/extra/": {}, "/keep/": {}}
+        self.assertEqual(
+            route_id_mismatch(expected, actual),
+            "missing route IDs: /a/, /z/ | unexpected route IDs: /extra/",
+        )
+        self.assertEqual(route_id_mismatch(expected, expected), "")
+        self.assertEqual(route_id_mismatch(expected, None), "missing or invalid route table")
+
     def test_official_reports_catalog_and_publisher_validation(self):
         from build_reports import reports_markup
 
