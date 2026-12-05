@@ -8,6 +8,29 @@ from build_academy import academy_video_coverage
 import build_site
 from build_site import TERMINAL_CUTOVER, futures_terminal_bundle
 class BuildTests(unittest.TestCase):
+    def test_invalid_market_registry_preserves_previous_build(self):
+        registry = Path('ict-futures/data/market-universe.json')
+        cases = (None, '{invalid json', '{"markets": {}}')
+        for content in cases:
+            with self.subTest(content=content), TemporaryDirectory() as directory:
+                root = Path(directory)
+                for name in build_site.PUBLIC_DOCS:
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text('fixture', encoding='utf-8')
+                if content is not None:
+                    path = root / registry
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(content, encoding='utf-8')
+                dist = root / 'dist'
+                dist.mkdir()
+                previous = dist / 'route-manifest.json'
+                previous.write_text('previous build', encoding='utf-8')
+                with patch.object(build_site, 'ROOT', root), patch.object(build_site, 'DIST', dist):
+                    with self.assertRaisesRegex(ValueError, r'ict-futures/data/market-universe\.json'):
+                        build_site.build()
+                self.assertEqual(previous.read_text(encoding='utf-8'), 'previous build')
+
     def test_route_manifest_diagnostic_reports_changed_route_ids(self):
         from build_route_manifest import route_id_mismatch
 

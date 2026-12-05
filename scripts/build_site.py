@@ -565,6 +565,15 @@ def normalize_legacy_navigation(markup, page_path):
 
 
 def build():
+    market_path = Path('ict-futures/data/market-universe.json')
+    try:
+        market_registry = json.loads((ROOT / market_path).read_text(encoding='utf-8'))
+    except (OSError, ValueError) as error:
+        raise ValueError(f'Cannot read required build input {market_path.as_posix()}') from error
+    mdata = market_registry.get('markets') if isinstance(market_registry, dict) else None
+    if not isinstance(mdata, list):
+        raise ValueError(f'Invalid build input {market_path.as_posix()} (expected a markets list)')
+
     if DIST.exists(): shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
     # Copy repository files except dev-only/legacy archive material.
@@ -581,8 +590,6 @@ def build():
         shutil.copy2(ROOT/name, target)
     obsolete_prediction_client = DIST/'assets/prediction-markets.js'
     if obsolete_prediction_client.exists(): obsolete_prediction_client.unlink()
-    market_registry = load(ROOT/'ict-futures/data/market-universe.json',{})
-    mdata = market_registry['markets']
     shutil.copyfile(ROOT/'ict-lab/practice.js', DIST/'assets/ict-practice.mjs')
     ict_terminal=DIST/'ict-futures/index.html'
     desk = DIST/'futures-intelligence/index.html'
