@@ -372,12 +372,15 @@ if dist.exists():
        'Polymarket' not in active_ict and 'Kalshi' not in active_ict and
        'Stocktwits' not in active_ict and 'SEC EDGAR — Form 4' not in active_ict)
     sitemap=(dist/'sitemap.xml').read_text(errors='ignore')
-    from build_route_manifest import route_manifest
+    from build_route_manifest import route_id_mismatch, route_manifest
     from os import getenv
     manifest=readj(Path('dist/route-manifest.json'))
+    expected_manifest = route_manifest(ROOT, dist, cutover=TERMINAL_CUTOVER,
+                                       commit=getenv('VERCEL_GIT_COMMIT_SHA') or getenv('GITHUB_SHA'))
+    manifest_matches = manifest == expected_manifest
+    stored_routes = manifest.get("routes") if isinstance(manifest, dict) else None
     ok('Route manifest matches generated pages, cutover mode, bookmarks and source hashes',
-       manifest==route_manifest(ROOT,dist,cutover=TERMINAL_CUTOVER,
-                                commit=getenv('VERCEL_GIT_COMMIT_SHA') or getenv('GITHUB_SHA')))
+       manifest_matches, "" if manifest_matches else route_id_mismatch(expected_manifest["routes"], stored_routes))
     ok('Sitemap omits private workspace and terminal compatibility routes',
        all(f'{path}</loc>' not in sitemap for path in ('/account/','/ict-futures/','/ict-futures/bookmarks/')))
     ok('Sitemap excludes retired research, prediction and archive routes',

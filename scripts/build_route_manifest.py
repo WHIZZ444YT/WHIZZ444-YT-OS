@@ -22,6 +22,20 @@ class RouteHtml(HTMLParser):
             self.indexable &= "noindex" not in values.get("content", "").lower()
 
 
+def route_id_mismatch(expected, actual):
+    """Describe route IDs that differ from the generated artifact."""
+    if not isinstance(actual, dict):
+        return "missing or invalid route table"
+    missing = sorted(expected.keys() - actual.keys())
+    unexpected = sorted(actual.keys() - expected.keys())
+    details = []
+    if missing:
+        details.append("missing route IDs: " + ", ".join(missing))
+    if unexpected:
+        details.append("unexpected route IDs: " + ", ".join(unexpected))
+    return " | ".join(details)
+
+
 def route_manifest(root, dist, *, cutover, commit=None):
     pages = {}
     for file in sorted(dist.rglob("*.html")):
