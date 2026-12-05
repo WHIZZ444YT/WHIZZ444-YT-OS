@@ -113,6 +113,7 @@ All rows concern **ui visual and design system testing** and inherit the priorit
 | 11.1 | Positive | Compare hero, filter and evidence card computed styles to Futures Desk. | Computed reference tokens and interaction states agree where shared. |
 | 11.2 | Negative / recovery | Render a long unavailable-provider message and inspect clipping. | The full message and recovery action remain readable. |
 | 11.3 | Boundary / transition | Compare focused and reduced-motion states at phone width. | Focus is visible and motion preference is respected. |
+| 11.4 | Independent cross-check | Compare Futures Desk and one Reports card at 390px and 1440px using a long provider name, keyboard focus and reduced motion. | Capture matching interaction states; the action remains visible, text wraps, and intentional layout differences are documented. |
 
 **Workstream oracle.** Primary action, focus ring and status remain readable; no card clips its contents at tested widths.
 
@@ -189,6 +190,34 @@ Capture base and final SHA, command lines, exit codes, fixture IDs, expected and
 
 Report case totals and dispositions (PASS, FAIL, FIXED, BLOCKED, SKIPPED, NOT RUN, N/A, HUMAN REVIEW), bugs by severity, fixes retested, duplicates avoided and unresolved risks. List changed files, migrations, regression tests, build and CI results, limitations, human observations still needed, rollback, issue and PR links, merge status and deployment status separately.
 
-## 24. Autonomous execution prompt
+## 24. Standalone execution prompt
 
-Act as the QA and implementation owner for **ui visual and design system testing** in https://github.com/WHIZZ444YT/WHIZZ444-YT-OS. Read this workstream, pin the actual base, inspect [assets/futures-intelligence.css](../../../assets/futures-intelligence.css) and [tests/public-shell.test.mjs](../../../tests/public-shell.test.mjs), prepare the environments above, and execute the complete scope. Start with “Compare hero, filter and evidence card computed styles to Futures Desk.” Add cases for uncovered scope. Capture evidence, diagnose confirmed defects, implement focused fixes, run the failing scenario and related regression suites, and verify the build. Review the diff, push verified changes, open a focused manual-review PR, and update the workstream tracker with the actual evidence. Record blockers and independent human sign-off explicitly. Leave merging and production changes to the authorized release process.
+When this Markdown file is the only assignment supplied, execute **11 · Ui visual and design system testing** for `WHIZZ444YT/WHIZZ444-YT-OS`. Start from the current GitHub default branch. The user will review and manually merge the finished PR. Carry the assignment through testing, issue triage, verified remediation, build, push and review handoff.
+
+### 1. Establish the baseline and run the tests first
+
+Verify the remote owner and repository, discover the default branch and record its full SHA. Use a clean checkout or worktree. Read applicable contribution rules and identify existing fixes in open PRs. Start at `assets/futures-intelligence.css` and `tests/public-shell.test.mjs`. Use the scope, testing commands and case matrix in this file. Earlier workstream numbers identify evidence to reuse; if it is unavailable, establish the necessary local baseline and continue independent cases.
+
+Begin with this observable control: **Compare hero, filter and evidence card computed styles to Futures Desk**. Then exercise the negative, boundary and cross-check cases. The expected contract is: Primary action, focus ring and status remain readable; no card clips its contents at tested widths. Expand coverage to every applicable scope item; the four starter rows are the minimum. For each case, record the fixture, action, expected outcome, observed outcome, revision and environment before editing. Record a missing prerequisite as BLOCKED with its reason. Keep a local baseline failure distinct from a hosted observation.
+
+### 2. Identify and register confirmed issues
+
+Triage the baseline results before changing the owning source. For every reproducible functional failure, identify the smallest ordinary user action or fixture that demonstrates the incorrect result. Search open and closed GitHub issues and PRs using route, symptom and component. Reuse the canonical issue and append new evidence, or **create a GitHub issue** for a distinct confirmed defect. Capture its number and URL. Include severity, affected entry point, SHA, sanitized evidence, expected versus actual behavior, user impact and a measurable acceptance criterion. Record upstream outages, missing credentials, improvements and product defects separately. Follow the repository’s private reporting process for sensitive findings; keep those details and references in the approved private review channel.
+
+### 3. Fix the cause and add regression coverage
+
+Create a focused branch from the verified base. Inspect the computed cascade, inherited tokens and shared template before using a page override. Add an assertion that exposes the baseline failure using a benign synthetic fixture. Implement the smallest complete fix in the maintained source, preserving stable content IDs, valid user records and supported fallback states. Re-run the failing case and capture its transition to PASS. Group changes sharing one cause; give independently reviewable fixes separate branches and PRs. Check outstanding PRs before duplicating a fix.
+
+### 4. Build the candidate and verify the actual entry point
+
+From the fixed checkout run `python3 scripts/build_site.py` and `python3 scripts/validate.py`. Execute the applicable commands in section 17. For the final cross-check, compare Futures Desk and one Reports card at 390px and 1440px using a long provider name, keyboard focus and reduced motion. Record commands, exit codes and before/after evidence. Recheck the original affected journey against the rebuilt candidate, including the adjacent success and failure paths. If an in-scope assertion or build fails, diagnose, fix and repeat. Record remaining environment blockers and keep unverified issues open. Production verification uses approved read-only checks.
+
+### 5. Push the branch and open the manual-merge PR
+
+Inspect `git status --short`, `git diff --check` and the staged diff. Stage only the verified fix, regression tests and required generated or evidence files. Commit with the affected component and issue number. Push the current feature branch with `git push -u origin HEAD`. Open a PR into the discovered default branch using the GitHub connector or CLI. Include the real issue number in a closing reference such as `Closes #123` (replace 123 with the issue actually resolved). Use a separate closing line for each fully verified issue; use a non-closing reference for partial work. For confidential fixes follow the private review route.
+
+The PR must identify the base and head SHA, exact test commands, before/after results, changed files, build result, evidence, remaining risks and rollback. Inspect CI on the pushed head; fix attributable failures, push again and report pending or blocked checks accurately. Keep the PR open for **manual merge**. Leave auto-merge disabled and the issue open for GitHub to close when the reviewed PR merges into the default branch.
+
+### 6. Return an auditable result
+
+Report the tested scope, case outcomes, each canonical issue and root cause, verified fix, regression test, final build, branch, head SHA, clickable PR, CI status and unresolved items. State separately whether the change is pushed, merged or deployed. If the complete executed scope finds zero defects, report counts and evidence. A genuine coverage gap may warrant a test-only PR; a clean run with no repository changes requires neither a fabricated issue nor an empty commit.

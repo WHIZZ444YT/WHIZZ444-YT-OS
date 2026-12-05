@@ -202,3 +202,35 @@ The repository contains 62 files under `tests/` and 20 tracked migrations. Use t
 - [tests/test_worker_news_routes.mjs](../../tests/test_worker_news_routes.mjs)
 - [tests/test_world_bank.mjs](../../tests/test_world_bank.mjs)
 - [tests/worker-smoke.test.mjs](../../tests/worker-smoke.test.mjs)
+
+## Standalone execution prompt
+
+When this Markdown file is the only assignment supplied, execute **Finance Intelligence OS · QA and bug-fix roadmap** for `WHIZZ444YT/WHIZZ444-YT-OS`. Start from the current GitHub default branch. The user will review and manually merge the finished PR. Carry the assignment through testing, issue triage, verified remediation, build, push and review handoff.
+
+### 1. Establish the baseline and run the tests first
+
+Verify the remote owner and repository, discover the default branch and record its full SHA. Use a clean checkout or worktree. Read applicable contribution rules and identify existing fixes in open PRs. Execute the 40 assignments in the coverage matrix in order. Resolve the linked files from the repository checkout; the user only needs to supply this roadmap. Pin each verified fix to its own reviewed revision, and avoid overlapping unmerged changes. If a dependent workstream needs a pending manual merge, record that dependency and continue independent work.
+
+Build the standard and cutover artifacts. Inventory every generated route and nested tab, trace the implementation requirements to tests, then cover public, learner and two-owner private journeys. Reconcile all 40 case ledgers before release acceptance. For each case, record the fixture, action, expected outcome, observed outcome, revision and environment before editing. Record a missing prerequisite as BLOCKED with its reason. Keep a local baseline failure distinct from a hosted observation.
+
+### 2. Identify and register confirmed issues
+
+Triage the baseline results before changing the owning source. For every reproducible functional failure, identify the smallest ordinary user action or fixture that demonstrates the incorrect result. Search open and closed GitHub issues and PRs using route, symptom and component. Reuse the canonical issue and append new evidence, or **create a GitHub issue** for a distinct confirmed defect. Capture its number and URL. Include severity, affected entry point, SHA, sanitized evidence, expected versus actual behavior, user impact and a measurable acceptance criterion. Record upstream outages, missing credentials, improvements and product defects separately. Follow the repository’s private reporting process for sensitive findings; keep those details and references in the approved private review channel.
+
+### 3. Fix the cause and add regression coverage
+
+Create a focused branch from the verified base. Assign each defect to its owning generator, model, client, provider, database migration or delivery workflow. Add an assertion that exposes the baseline failure using a benign synthetic fixture. Implement the smallest complete fix in the maintained source, preserving stable content IDs, valid user records and supported fallback states. Re-run the failing case and capture its transition to PASS. Group changes sharing one cause; give independently reviewable fixes separate branches and PRs. Check outstanding PRs before duplicating a fix.
+
+### 4. Build the candidate and verify the actual entry point
+
+From the fixed checkout run `python3 scripts/build_site.py` and `python3 scripts/validate.py`. Run the Python and Node suites, both cutover builds, manifest parity and content identity checks, browser smoke and disposable database contracts. Use the repository workflows for their exact setup. Record commands, exit codes and before/after evidence. Recheck the original affected journey against the rebuilt candidate, including the adjacent success and failure paths. If an in-scope assertion or build fails, diagnose, fix and repeat. Record remaining environment blockers and keep unverified issues open. Production verification uses approved read-only checks.
+
+### 5. Push the branch and open the manual-merge PR
+
+Inspect `git status --short`, `git diff --check` and the staged diff. Stage only the verified fix, regression tests and required generated or evidence files. Commit with the affected component and issue number. Push the current feature branch with `git push -u origin HEAD`. Open a PR into the discovered default branch using the GitHub connector or CLI. Include the real issue number in a closing reference such as `Closes #123` (replace 123 with the issue actually resolved). Use a separate closing line for each fully verified issue; use a non-closing reference for partial work. For confidential fixes follow the private review route.
+
+The PR must identify the base and head SHA, exact test commands, before/after results, changed files, build result, evidence, remaining risks and rollback. Inspect CI on the pushed head; fix attributable failures, push again and report pending or blocked checks accurately. Keep the PR open for **manual merge**. Leave auto-merge disabled and the issue open for GitHub to close when the reviewed PR merges into the default branch.
+
+### 6. Return an auditable result
+
+Report the tested scope, case outcomes, each canonical issue and root cause, verified fix, regression test, final build, branch, head SHA, clickable PR, CI status and unresolved items. State separately whether the change is pushed, merged or deployed. If the complete executed scope finds zero defects, report counts and evidence. A genuine coverage gap may warrant a test-only PR; a clean run with no repository changes requires neither a fabricated issue nor an empty commit.
