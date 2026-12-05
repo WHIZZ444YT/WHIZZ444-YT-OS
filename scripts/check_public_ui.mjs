@@ -473,6 +473,61 @@ try {
   await resume.waitFor();
   assert.equal(await resume.getAttribute('href'), first);
   await learning.close();
+
+  const completion = await fixturePage({ viewport: { width: 320, height: 900 } });
+  try {
+    const id = 'listed-futures-market-basics';
+    const filePath = site + '/ict-futures/academy/' + id + '.html';
+    const cleanUrl = filePath.slice(0, -'.html'.length) + '/';
+    await completion.route(cleanUrl, async route => {
+      await route.fulfill({ response: await route.fetch({ url: filePath }) });
+    });
+    await completion.goto(cleanUrl);
+    const lesson = completion.locator('main[data-academy-lesson]');
+    assert.equal(await lesson.getAttribute('data-academy-lesson'), id);
+    const mark = lesson.locator('[data-mark-complete]');
+    assert.ok(await mark.isDisabled());
+
+    for (const check of await lesson.locator('[data-exercise-check]').all()) await check.check();
+    const questions = await lesson.locator('[data-academy-quiz-question]').all();
+    const answers = JSON.parse(await lesson.locator('#academyQuizData').textContent());
+    assert.ok(questions.length > 0);
+    assert.equal(questions.length, answers.length);
+    for (const [index, question] of questions.entries()) {
+      await question.locator('input[type="radio"][value="' + answers[index].correctIndex + '"]').check();
+      await question.locator('[data-check-answer]').click();
+    }
+
+    const waitForSavedStatus = status => completion.waitForFunction(async ({ id, status }) => {
+      const { openLearningRecords } = await import('/assets/learning-records.mjs');
+      const db = await openLearningRecords('guest');
+      try {
+        const records = await db.list('progress');
+        return records.length === 1 && records[0].value.id === id && records[0].value.status === status;
+      } finally { db.close(); }
+    }, { id, status });
+
+    await mark.click();
+    await waitForSavedStatus('completed');
+    await mark.click();
+    await waitForSavedStatus('in-progress');
+    await mark.click();
+    await waitForSavedStatus('completed');
+    await completion.reload();
+    await lesson.locator('[data-progress-status]').filter({ hasText: /^Completed$/ }).waitFor();
+    await waitForSavedStatus('completed');
+
+    await completion.goto(site + '/academy/progress/');
+    await completion.waitForFunction(() => {
+      const metric = [...document.querySelectorAll('[data-analytics-metrics] dt')]
+        .find(label => label.textContent === 'Concepts completed');
+      return /^1 \/ \d+$/.test(metric?.nextElementSibling?.firstChild?.textContent ?? '');
+    });
+    console.log('Academy clean-URL lesson completion persists once after replay and reload.');
+  } finally {
+    await completion.close();
+  }
+
   const roadmap = await fixturePage({ viewport: { width: 320, height: 900 } });
   await roadmap.goto(site + '/academy/');
   await roadmap.getByRole('link', { name: 'Learning roadmap', exact: true }).press('Enter');

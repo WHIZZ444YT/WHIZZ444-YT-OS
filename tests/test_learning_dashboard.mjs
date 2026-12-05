@@ -21,6 +21,42 @@ test('dashboard counts saved device records and chooses the latest graded eviden
   assert.deepEqual(activity.goals,['Daily · 2 activities','Weekly · 8 activities']);
 });
 
+test('lesson controller subscribes on published clean URLs and rejects unrelated paths', async t => {
+  const routes = [
+    ['market-structure', '/ict-futures/academy/market-structure.html', true],
+    ['market-structure', '/ict-futures/academy/market-structure', true],
+    ['market-structure', '/ict-futures/academy/market-structure/', true],
+    ['tutorial-entry-model-replay', '/ict-futures/academy/tutorials/entry-model-replay.html', true],
+    ['tutorial-entry-model-replay', '/ict-futures/academy/tutorials/entry-model-replay/', true],
+    ['market-structure', '/ict-futures/academy/liquidity/', false],
+  ];
+  for (const [index, [id, pathname, eligible]] of routes.entries()) {
+    await t.test(pathname, async () => {
+      let subscriptions = 0;
+      const lesson = { dataset: { academyLesson: id }, querySelector: () => null };
+      const context = {
+        document: { querySelector: selector => selector === 'main[data-academy-lesson]' ? lesson : null },
+        location: { pathname },
+        window: { addEventListener(name) { if (name === 'academy:progress-updated') subscriptions++; } },
+      };
+      const descriptors = Object.fromEntries(Object.keys(context).map(key =>
+        [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+      try {
+        for (const [key, value] of Object.entries(context)) {
+          Object.defineProperty(globalThis, key, { configurable: true, value });
+        }
+        await import('../assets/academy-dashboard.mjs?lesson-route=' + index);
+        assert.equal(subscriptions, eligible ? 1 : 0);
+      } finally {
+        for (const [key, descriptor] of Object.entries(descriptors)) {
+          if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+          else delete globalThis[key];
+        }
+      }
+    });
+  }
+});
+
 const lessons = [{id:'first',title:'First',version:2},{id:'second',title:'Second',version:3}];
 const tracks = [{name:'Track',sequence:['first','second']}];
 const complete = (id,version) => ({id,version,status:'completed',at:'2026-12-02T00:00:00Z'});

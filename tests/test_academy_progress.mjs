@@ -14,6 +14,28 @@ const analytics = (input = {}, range = {}) => learningAnalytics(catalog, {
   progress: [], assessments: [], assignments: [], notes: [], journal: [], playbooks: [], practice: [], ...input,
 }, { dayFor: day, today: '2026-12-03', ...range });
 
+test('a completed lesson retains one credit after serialization and replay', () => {
+  const record = { id: 'a', version: 2, status: 'completed', at: time('2026-12-02') };
+  const restored = JSON.parse(JSON.stringify(record));
+  assert.equal(restored.id, 'a');
+  const original = analytics({ progress: [record] });
+  const replayed = analytics({ progress: [restored, { ...restored, at: time('2026-12-03') }] });
+  for (const result of [original, replayed]) {
+    assert.equal(result.conceptsDone, 1);
+    assert.deepEqual(result.topics.filter(topic => topic.complete).map(topic => topic.id), ['a']);
+    assert.deepEqual(result.modules, [{ title: 'Foundations', count: 1, total: 2 }]);
+  }
+});
+
+test('foreign, absent and malformed progress inputs earn no completion', () => {
+  const foreign = { id: 'foreign-lesson', version: 2, status: 'completed', at: time('2026-12-02') };
+  const invalidDate = { ...foreign, id: 'b', at: 'invalid' };
+  const result = analytics({ progress: [null, '', foreign, invalidDate] });
+  assert.equal(result.conceptsDone, 0);
+  assert.equal(result.calendar.size, 0);
+  assert.deepEqual(result.modules, [{ title: 'Foundations', count: 0, total: 2 }]);
+});
+
 function attempt(id, date, score, version = 'current') {
   const items = Array.from({ length: 5 }, (_, q) => ({ id: String(q), concept: 'b' }));
   return { id, value: { setId: 'quiz', score, version, submittedAt: time(date), items,

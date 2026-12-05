@@ -100,9 +100,11 @@ async function writeLocal(owner, token, kind, id, value) {
 
 function trackLesson(lesson) {
   const id = lesson.dataset.academyLesson;
-  const tutorial = id.startsWith('tutorial-') &&
-    location.pathname === '/ict-futures/academy/tutorials/' + id.slice('tutorial-'.length) + '.html';
-  if (!lessonId.test(id) || (!tutorial && location.pathname !== lessonHref(id))) return;
+  if (!lessonId.test(id)) return;
+  const tutorial = id.startsWith('tutorial-');
+  const filePath = lessonHref(tutorial ? 'tutorials/' + id.slice('tutorial-'.length) : id);
+  const cleanPath = filePath.slice(0, -'.html'.length);
+  if (![filePath, cleanPath, cleanPath + '/'].includes(location.pathname)) return;
   const token = sessionToken();
   let writes = Promise.resolve();
   if (!tutorial) {
