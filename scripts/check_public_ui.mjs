@@ -3226,6 +3226,35 @@ try {
       assert.equal(await risk.getByText(label, { exact: true }).locator('..').locator('b').innerText(), expected);
     }
   }
+  for (const missingField of ['tickSize', 'tickValue']) {
+    const riskPage = await fixturePage();
+    try {
+      await riskPage.route('**/ict-futures/data/market-universe.json', async route => {
+        const response = await route.fetch();
+        const universe = await response.json();
+        const market = universe.markets.find(item => item.id === 'nq');
+        assert.ok(market, 'NQ standard profile fixture');
+        delete market[missingField];
+        await route.fulfill({ response, json: universe });
+      });
+      await riskPage.goto(site + '/risk/');
+      await riskPage.locator('#contract').selectOption('nq');
+      for (const [id, value] of Object.entries({
+        exactContract: 'NQZ26', expiryDate: '2026-12-18', balance: '10000',
+        riskPct: '1', maxContracts: '2', stopTicks: '4', targetTicks: '8',
+        commission: '0', spreadTicks: '0', slippageTicks: '0',
+        costSource: 'Synthetic UI fixture', costAsOf: '2026-11-27',
+      })) {
+        await riskPage.locator('#' + id).fill(value);
+      }
+      await riskPage.locator('#calculateRisk').click();
+      const result = riskPage.locator('#riskResult');
+      assert.equal(await result.locator('.result-grid').count(), 0, missingField);
+      assert.match(await result.locator('.risk-error').innerText(), /tick (size|value)/i);
+    } finally {
+      await riskPage.close();
+    }
+  }
   await staticPage.close();
   console.log('Public UI passed at six widths in both themes, including keyboard drawer and homepage search.');
 } finally {
