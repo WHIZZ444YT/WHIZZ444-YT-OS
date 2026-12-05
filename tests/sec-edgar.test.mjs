@@ -53,6 +53,41 @@ test('non-JSON upstream failure uses Retry-After and serves the unavailable fall
   assert.equal(calls, 2);
 });
 
+test('distinguishes private SEC fetch and response failures', async () => {
+  const cases = [
+    ['network', async () => { throw new Error('transport details must stay private'); }],
+    ['response-read', async () => new Response(new ReadableStream({
+      start(controller) { controller.error(new Error('response details must stay private')); },
+    }))],
+    ['invalid-json', async () => new Response('unexpected response')],
+    ['invalid-filings', async () => Response.json({ cik: 'wrong issuer' })],
+  ];
+  for (const [failure, fetch] of cases) {
+    const env = fixture();
+    await refreshSecFilings(env, 1000, fetch);
+    const state = await env.SNAPSHOTS.get();
+    assert.deepEqual(state, {
+      status: 'unavailable', nextAttemptAt: 3601000, lastAttemptAt: 1000,
+      failure, upstreamStatus: null,
+    });
+    assert.deepEqual(await secFilings(env, '320193', 1001),
+      { code: 503, status: 'unavailable', filings: [] });
+  }
+});
+
+test('records a timed-out SEC fetch privately', async t => {
+  const controller = new AbortController();
+  controller.abort();
+  t.mock.method(AbortSignal, 'timeout', () => controller.signal);
+  const env = fixture();
+  await refreshSecFilings(env, 1000, async (_url, { signal }) => {
+    signal.throwIfAborted();
+  });
+  assert.equal((await env.SNAPSHOTS.get()).failure, 'timeout');
+  assert.deepEqual(await secFilings(env, '320193', 1001),
+    { code: 503, status: 'unavailable', filings: [] });
+});
+
 test('records only sanitized private refresh diagnostics', async () => {
   const env = fixture();
   await refreshSecFilings(env, 1000, async () =>

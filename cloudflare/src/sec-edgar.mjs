@@ -3,6 +3,7 @@ import { fetchJsonWithRetry } from './provider-http.mjs';
 const cik = '0000320193';
 const key = 'sec:apple:filings:v1';
 const ttlMs = 6 * 60 * 60 * 1000;
+const fetchFailures = new Set(['timeout', 'network', 'response-read', 'invalid-json']);
 const formPattern = /^[A-Z0-9][A-Z0-9 /-]{0,19}$/;
 
 function dateOnly(value) {
@@ -68,11 +69,12 @@ export async function refreshSecFilings(env, now = Date.now(), fetchImpl = fetch
   } catch (error) {
     const backoff = Math.max(60 * 60 * 1000, error.retryAfterMs ?? 0);
     const upstreamStatus = Number.isInteger(error.upstreamStatus) ? error.upstreamStatus : null;
+    const fetchFailure = fetchFailures.has(error.failureKind) ? error.failureKind : failure;
     next = {
       status: 'unavailable',
       nextAttemptAt: now + backoff,
       lastAttemptAt: now,
-      failure: upstreamStatus === null ? (error instanceof RangeError ? 'response-too-large' : failure) : 'upstream-http',
+      failure: upstreamStatus === null ? (error instanceof RangeError ? 'response-too-large' : fetchFailure) : 'upstream-http',
       upstreamStatus,
     };
   }
