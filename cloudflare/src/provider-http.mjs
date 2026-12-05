@@ -43,23 +43,39 @@ export async function fetchJsonWithRetry(url, provider, options = {}) {
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
     let response;
+    let signal;
     try {
+      signal = AbortSignal.timeout(timeoutMs);
       response = await fetchImpl(url, {
         headers: { Accept: 'application/json', 'User-Agent': options.userAgent || 'FinanceIntelligenceOS/2.0 public research' },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
         redirect: 'error'
       });
     } catch {
-      lastError = new Error(`${provider} network request failed`);
+      lastError = Object.assign(new Error(`${provider} network request failed`), {
+        failureKind: signal?.aborted ? 'timeout' : 'network',
+      });
       if (attempt >= retries) throw lastError;
       const delay = Math.min(maxDelayMs, 250 * (2 ** attempt) + Math.floor(random() * 250));
       await sleep(delay);
       continue;
     }
     if (response.ok) {
-      const text = await readBoundedText(response, options.maxResponseBytes ?? 8 * 1024 * 1024);
+      let text;
+      try {
+        text = await readBoundedText(response, options.maxResponseBytes ?? 8 * 1024 * 1024);
+      } catch (error) {
+        if (error instanceof RangeError) throw error;
+        throw Object.assign(new Error(`${provider} response body could not be read`, { cause: error }), {
+          failureKind: signal.aborted ? 'timeout' : 'response-read',
+        });
+      }
       try { return JSON.parse(text); }
-      catch { throw new Error(`${provider} returned non-JSON HTTP ${response.status}`); }
+      catch {
+        throw Object.assign(new Error(`${provider} returned non-JSON HTTP ${response.status}`), {
+          failureKind: 'invalid-json',
+        });
+      }
     }
     await response.body?.cancel().catch(() => {});
     const transient = response.status === 408 || response.status === 429 || response.status >= 500;
