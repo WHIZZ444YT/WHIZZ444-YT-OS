@@ -67,21 +67,47 @@ No production migration, Worker deployment or rollback was executed during this 
 - **Production, 1 December 2026 (IST)** — At repository revision `3471d510b906`, the catalog query below returned `migration_applied=false`, `archive_exists=false`, and `trigger_active=false`. Production migration history has 14 entries and ends at `20261119125110`. The repository migration is [`20261126120000`](../../../supabase/migrations/20261126120000_preserve_economic_observation_revisions.sql).
 - **Owner decision pending** — Compare the production migration list with the pinned repository and review the complete dry-run order before approving any rollout. Establish the recovery point and confirm recovery access using [Doc 25](25-DEPLOYMENT-AND-LIVE-VERIFICATION.md). If the release is rolled back, disable revision-dependent consumers and preserve any archived rows for a reviewed database correction. Record the owner's decision and exact approved migration set in the release record.
 
-- After the approved rollout, record the execution date and release reference here. Run the following catalog-only check on production and require all three results to be true before completing the gate.
+### Production rollout review
+
+The 5 December 2026 IST catalog recheck on main `8fcfd3b58a73` still found 14 production migration records and no archive or trigger. The staging archive and enabled trigger were present. A second rollback-only staging fixture confirmed one archived prior value, no extra row on an identical retry and preservation of the latest value and timestamp on an older replay. Review [the issue evidence](https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/issues/195#issuecomment-7432578469).
+
+Before requesting approval, compare the production catalog and migration history with the pinned repository and the dry-run plan. Record the exact pending versions and their order. Staging records the archive under a different version, so compare the SQL and catalog objects as well as the version IDs. Review the column grant on `economic_observations` because the migration replaces table-level browser reads with an explicit list of allowed columns. Confirm public readers select approved columns and service-role ingestion can append to the archive and use its identity sequence.
+
+After the approved rollout, record the migration version, rollout date, release reference and query output. Require every result below to be true before completing the gate. If verification fails, disable revision-dependent consumers and use the recovery decision from [Doc 25](25-DEPLOYMENT-AND-LIVE-VERIFICATION.md). Preserve any archived observations.
 
 ```sql
+with archive as (
+  select to_regclass('public.economic_observation_revisions') as relation,
+         to_regclass('public.economic_observation_revisions_id_seq') as sequence
+)
 select
   exists (
     select from supabase_migrations.schema_migrations
     where version = '20261126120000'
   ) as migration_applied,
-  to_regclass('public.economic_observation_revisions') is not null as archive_exists,
+  archive.relation is not null as archive_exists,
   exists (
     select from pg_trigger
     where tgrelid = to_regclass('public.economic_observations')
       and tgname = 'economic_observations_archive_revision'
+      and tgfoid = to_regprocedure('public.archive_economic_observation_revision()')
       and tgenabled in ('O', 'A')
       and not tgisinternal
-  ) as trigger_active;
+  ) as trigger_active,
+  exists (
+    select from pg_class where oid = archive.relation and relrowsecurity
+  ) as archive_rls_enabled,
+  coalesce(
+    not has_table_privilege('anon', archive.relation, 'SELECT, INSERT')
+    and not has_table_privilege('authenticated', archive.relation, 'SELECT, INSERT'),
+    false
+  ) as browser_archive_access_denied,
+  coalesce(
+    has_table_privilege('service_role', archive.relation, 'SELECT')
+    and has_table_privilege('service_role', archive.relation, 'INSERT')
+    and has_sequence_privilege('service_role', archive.sequence, 'USAGE'),
+    false
+  ) as archive_writer_access
+from archive;
 ```
 
