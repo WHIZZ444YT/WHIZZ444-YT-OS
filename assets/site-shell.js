@@ -1,4 +1,8 @@
 (() => {
+  const initialized = Symbol.for('finance-os.site-shell.initialized');
+  if (document[initialized]) return;
+  document[initialized] = true;
+
   const THEME_KEY = 'fios.theme.preference.v1';
   let theme = 'dark';
   try {
