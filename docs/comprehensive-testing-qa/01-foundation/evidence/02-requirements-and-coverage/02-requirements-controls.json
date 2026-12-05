@@ -1,0 +1,396 @@
+{
+  "revision": "0854488b88d96c71a1a38f12e9f22601570a3b17",
+  "controls": [
+    [
+      "02.1",
+      "Dashboard first lesson and rendered interactive controls share the stable ID",
+      "/academy/ /ict-futures/academy/listed-futures-market-basics.html",
+      "PASS",
+      "listed-futures-market-basics; 82 catalog routes resolved and controls verified."
+    ],
+    [
+      "02.2",
+      "Source-only or model-only evidence with a missing rendered control stays unverified",
+      "/ict-futures/academy/listed-futures-market-basics.html",
+      "PASS",
+      "Existing source and model retained; in-memory fixture lacks completion control; requirement remains unverified; original passes."
+    ],
+    [
+      "02.3",
+      "Academy and Account lead to the same device settings view",
+      "/academy/ /account/ /academy/settings/",
+      "PASS",
+      "Both public links and rendered settings were observed. No hosted restore or authenticated owner check."
+    ],
+    [
+      "02.4",
+      "Follow the public dashboard control from the opened browser tab to the actual lesson",
+      "/academy/ /ict-futures/academy/listed-futures-market-basics.html",
+      "PASS",
+      "Start learning opened the matching lesson on the audited deployed SHA. Separately the same SHA passed the existing Chromium check using a fresh context, including resume after navigation and reload."
+    ]
+  ],
+  "documents": [
+    {
+      "document": "docs/professional-workspace-improvements/foundation/01-REPOSITORY-AUDIT-AND-REFERENCE-EXTRACTION.md",
+      "sha256": "a916328c7e7771634c2eb907f6c93e55088b7e237c4276f38b658c57ee53adb5",
+      "lines": 200,
+      "requirement_rows": 45,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/, /account/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/foundation/02-PROFESSIONAL-DESIGN-SYSTEM.md",
+      "sha256": "4543f1a1ea64a97c959a3c09133bd18dcc4d613b10cfcc13e97389f4a82c7889",
+      "lines": 217,
+      "requirement_rows": 57,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /futures-intelligence/, /academy/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/foundation/03-ICONOGRAPHY-TYPOGRAPHY-AND-VISUAL-LANGUAGE.md",
+      "sha256": "c2bc761fa43e55da9a9fed0cfee166b29ad89620cb55402352707c38c871aefb",
+      "lines": 219,
+      "requirement_rows": 62,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /, /account/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/foundation/04-GLOBAL-LAYOUT-NAVIGATION-AND-APP-SHELL.md",
+      "sha256": "d7830701335b7ada8d31f5d2ff74d0a5b3f5a298ce78c0933d152740eda622fa",
+      "lines": 216,
+      "requirement_rows": 64,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /, /academy/, /academy/learn/c01/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/foundation/05-RESPONSIVE-COMPONENTS-AND-INTERACTION-SYSTEM.md",
+      "sha256": "00a3ba5d778aadedae2afde0f65e2ee26b116b89926f817a04baf46197d33285",
+      "lines": 198,
+      "requirement_rows": 56,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /markets/, /account/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/06-ICT-ACADEMY-LEARNING-DASHBOARD.md",
+      "sha256": "068dc4bb4553dfde53248a64a0953b121335da5d0bb752e465a93b9952fea31d",
+      "lines": 164,
+      "requirement_rows": 19,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/, /ict-futures/academy/listed-futures-market-basics.html",
+      "targeted_walkthrough": "Public Start learning reached Listed Futures Market Basics. Existing Chromium suite follows Start learning and proves Resume lesson points back after reload."
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/07-LEARNING-ROADMAP-AND-CURRICULUM-PATHS.md",
+      "sha256": "2d63305df6f950d9777da1b352902f8bf80424ade0e2c913924bfe72d63bf065",
+      "lines": 173,
+      "requirement_rows": 31,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/, /academy/roadmap/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/08-CONCEPT-MODULES-AND-LESSON-WORKSPACE.md",
+      "sha256": "9085fc7ff2b9a2a45159dc621d9059d53695f0a18b6de224ba4d0bbb8b067f41",
+      "lines": 162,
+      "requirement_rows": 22,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/learn/, /ict-futures/academy/listed-futures-market-basics.html",
+      "targeted_walkthrough": "Pinned artifacts expose objectives, quiz and completion controls for every dashboard lesson ID. Removing completion from a copied in-memory fixture fails the control assertion."
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/09-VIDEO-LEARNING-AND-INTERACTIVE-CHECKPOINTS.md",
+      "sha256": "f8417c70ff34724c2bdeb9c13f84194f02cf047334b8679dcf4c65a610293aa6",
+      "lines": 173,
+      "requirement_rows": 29,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/videos/, /ict-futures/academy/listed-futures-market-basics.html",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/10-PERSONAL-NOTES-AND-KNOWLEDGE-NOTEBOOK.md",
+      "sha256": "5a6d558d5042bfc5344bc50e0c7345567168b32814a2e7fc05ecc87a92a1c6d9",
+      "lines": 193,
+      "requirement_rows": 45,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /ict-futures/academy/listed-futures-market-basics.html, /academy/notes/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/11-LEARNING-JOURNAL-AND-REFLECTION-SYSTEM.md",
+      "sha256": "76f07b8682243d97a73962291687df0db94e4d68440c74a86bfea58b73858542",
+      "lines": 175,
+      "requirement_rows": 32,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/, /academy/journal/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/12-QUIZZES-AND-KNOWLEDGE-ASSESSMENTS.md",
+      "sha256": "360ed6902abf9fd755b9bf7702d5963c9462b41d108a9ff06c9c8974934c8f16",
+      "lines": 175,
+      "requirement_rows": 32,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /ict-futures/academy/listed-futures-market-basics.html, /academy/assessments/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/13-PRACTICAL-ASSIGNMENTS-AND-SELF-REVIEW.md",
+      "sha256": "c91029633c2c28f64ab0a49821b8e7d6548ec69264fd9cceb21c1295f8c92800",
+      "lines": 170,
+      "requirement_rows": 30,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /ict-futures/academy/listed-futures-market-basics.html, /academy/assignments/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/14-PLAYBOOKS-AND-ENTRY-MODELS-UPGRADE.md",
+      "sha256": "37fde55811c85822ad647127bc96955cd4ab47a8a889feaa62be518f3b0f08dd",
+      "lines": 162,
+      "requirement_rows": 26,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/playbooks/, /entry-models/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/15-RESOURCE-LIBRARY-PODCASTS-AND-MENTORS.md",
+      "sha256": "a8214f78d23a86b51592812be1f545a15f5dd79c00e2b0aa8ec8dc4ed5a34887",
+      "lines": 171,
+      "requirement_rows": 30,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/podcasts/, /academy/mentors/, /ict-lab/resources/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/learning/16-LEARNING-PROGRESS-AND-PERSONAL-ANALYTICS.md",
+      "sha256": "ca7e5e95049983af568979fdc570a06f7c5fda8eac0ec0a51737751a03b23cd5",
+      "lines": 192,
+      "requirement_rows": 35,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/, /academy/progress/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/practice/17-ADVANCED-ICT-PRACTICE-STUDIO.md",
+      "sha256": "dd65e0a9ee1de43683481cd05af4b632468974acd2121249bf8193c01664412c",
+      "lines": 169,
+      "requirement_rows": 29,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/practice/, /ict-lab/practice/16/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/practice/18-CHART-ANNOTATION-AND-BLIND-REPLAY.md",
+      "sha256": "c9b804327bc57a849c9df57ad99f135551ddf335c7d5e4178fca5b5c847d9789",
+      "lines": 174,
+      "requirement_rows": 32,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/practice/, /ict-lab/practice/16/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/practice/19-FUTURES-MARKET-SIMULATIONS-AND-CASE-STUDIES.md",
+      "sha256": "fc1dac6aadcb69395e82c10680075af2b607a9e375d4173993e0b258eb8677fb",
+      "lines": 174,
+      "requirement_rows": 32,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /academy/practice/, /academy/practice/scenarios/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/practice/20-STRATEGY-LAB-AND-RISK-LEARNING-INTEGRATION.md",
+      "sha256": "97ee4fba9d179f886f2f4c8e177a0c5b4af217fde98f2ddc12688aff8fe2b860",
+      "lines": 160,
+      "requirement_rows": 20,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /strategy-lab/, /risk/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/workspace/21-TRADING-JOURNAL-AND-REVIEW-WORKSPACE.md",
+      "sha256": "27292dff688a66dc60bee0ccfc555b9b80c2f353b52a21f793481160f854a431",
+      "lines": 201,
+      "requirement_rows": 53,
+      "acceptance_rows": 5,
+      "route_observation": "Manifest route present in both modes for /account/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/workspace/22-PERSONAL-DASHBOARD-BOOKMARKS-AND-QUICK-ACCESS.md",
+      "sha256": "497f3646c5fd7b4052710bffdc730405fcedaf7f3cc0f0d6441b2f921b770824",
+      "lines": 169,
+      "requirement_rows": 27,
+      "acceptance_rows": 5,
+      "route_observation": "Manifest route present in both modes for /account/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/workspace/23-SUPABASE-DATABASE-AND-CLOUD-SYNCHRONIZATION.md",
+      "sha256": "be3d5d4ae291f8368a83adbb8dbce0416a5d79d27f634f58741e055a178ca3cf",
+      "lines": 202,
+      "requirement_rows": 53,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /account/, /academy/notes/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/workspace/24-LOCAL-STORAGE-OFFLINE-BACKUP-AND-RESTORE.md",
+      "sha256": "9c0cc33e113446d463abfd0f278acbb859a21e7a420d19600522d3232c00f2ce",
+      "lines": 171,
+      "requirement_rows": 26,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /account/, /academy/, /academy/settings/",
+      "targeted_walkthrough": "Browser navigation verified Academy and Account both reach Academy settings. The Academy settings page initializes device export and restore controls."
+    },
+    {
+      "document": "docs/professional-workspace-improvements/platform/25-ENTIRE-OS-TAB-BY-TAB-UI-UX-UPGRADE.md",
+      "sha256": "7a6f28ea09c7182e9a8efe2562421803700bbdd8e88d49635188b6eb01382250",
+      "lines": 335,
+      "requirement_rows": 133,
+      "acceptance_rows": 5,
+      "route_observation": "Manifest route present in both modes for /, /academy/, /account/, /markets/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/platform/26-GLOBAL-SEARCH-FILTERS-AND-COMMAND-PALETTE.md",
+      "sha256": "85ba86d94f00788500de11de6f2c324f2cad89bd71fff5bbdbddce61d0a01cb4",
+      "lines": 175,
+      "requirement_rows": 34,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /, /search/, /account/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/platform/27-ACCESSIBILITY-PERFORMANCE-AND-SECURITY.md",
+      "sha256": "e5aec3c0505eb37fba4c1ae2a4eb48a8d3c652b5d005152be46cae310564deb1",
+      "lines": 205,
+      "requirement_rows": 46,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /, /account/, /ict-futures/academy/listed-futures-market-basics.html",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/platform/28-GITHUB-VERCEL-CLOUDFLARE-SUPABASE-INTEGRATION.md",
+      "sha256": "b6d7869fda463b1d0edd8b0be5ce58aa46a4dda389e54b801120c60c77477eab",
+      "lines": 208,
+      "requirement_rows": 44,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /data-health/integrations/, /status/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/delivery/29-AUTOMATED-TESTING-AND-REGRESSION-VERIFICATION.md",
+      "sha256": "024fec3ed04bd7d5173c7dd85543b586693b071d65f9001b9c1bec0f2b474bb8",
+      "lines": 190,
+      "requirement_rows": 34,
+      "acceptance_rows": 5,
+      "route_observation": "Manifest route present in both modes for /academy/, /account/, /ict-lab/practice/16/",
+      "targeted_walkthrough": ""
+    },
+    {
+      "document": "docs/professional-workspace-improvements/delivery/30-FINAL-INTEGRATION-AND-PRODUCTION-ACCEPTANCE.md",
+      "sha256": "70ab13f5a7caf3dbb8d0038e2d975c568369515d9fa8785cd8d4ee34105e3528",
+      "lines": 193,
+      "requirement_rows": 43,
+      "acceptance_rows": 4,
+      "route_observation": "Manifest route present in both modes for /, /academy/, /account/, /status/",
+      "targeted_walkthrough": ""
+    }
+  ],
+  "lesson_control_results": {
+    "/ict-futures/academy/listed-futures-market-basics.html": [],
+    "/ict-futures/academy/contract-specs-and-tick-math.html": [],
+    "/ict-futures/academy/market-structure.html": [],
+    "/ict-futures/academy/swing-high-low.html": [],
+    "/ict-futures/academy/bos.html": [],
+    "/ict-futures/academy/mss.html": [],
+    "/ict-futures/academy/choch.html": [],
+    "/ict-futures/academy/displacement.html": [],
+    "/ict-futures/academy/dealing-range.html": [],
+    "/ict-futures/academy/premium-discount.html": [],
+    "/ict-futures/academy/equilibrium.html": [],
+    "/ict-futures/academy/cisd.html": [],
+    "/ict-futures/academy/liquidity.html": [],
+    "/ict-futures/academy/bsl.html": [],
+    "/ict-futures/academy/ssl.html": [],
+    "/ict-futures/academy/eqh.html": [],
+    "/ict-futures/academy/eql.html": [],
+    "/ict-futures/academy/pdh-pdl.html": [],
+    "/ict-futures/academy/pwh-pwl.html": [],
+    "/ict-futures/academy/session-high-low.html": [],
+    "/ict-futures/academy/liquidity-sweep.html": [],
+    "/ict-futures/academy/liquidity-run.html": [],
+    "/ict-futures/academy/irl-erl.html": [],
+    "/ict-futures/academy/opposing-liquidity.html": [],
+    "/ict-futures/academy/turtle-soup.html": [],
+    "/ict-futures/academy/fvg.html": [],
+    "/ict-futures/academy/htf-fvg.html": [],
+    "/ict-futures/academy/ce.html": [],
+    "/ict-futures/academy/ifvg.html": [],
+    "/ict-futures/academy/bpr.html": [],
+    "/ict-futures/academy/volume-imbalance.html": [],
+    "/ict-futures/academy/fpfvg.html": [],
+    "/ict-futures/academy/liquidity-void.html": [],
+    "/ict-futures/academy/breakaway-gap.html": [],
+    "/ict-futures/academy/event-horizon.html": [],
+    "/ict-futures/academy/order-block.html": [],
+    "/ict-futures/academy/mean-threshold.html": [],
+    "/ict-futures/academy/breaker-block.html": [],
+    "/ict-futures/academy/mitigation-block.html": [],
+    "/ict-futures/academy/rejection-block.html": [],
+    "/ict-futures/academy/pd-arrays.html": [],
+    "/ict-futures/academy/ote.html": [],
+    "/ict-futures/academy/propulsion-block.html": [],
+    "/ict-futures/academy/reclaimed-order-block.html": [],
+    "/ict-futures/academy/suspension-block.html": [],
+    "/ict-futures/academy/vacuum-block.html": [],
+    "/ict-futures/academy/time-anchors.html": [],
+    "/ict-futures/academy/midnight-open.html": [],
+    "/ict-futures/academy/ndog.html": [],
+    "/ict-futures/academy/nwog.html": [],
+    "/ict-futures/academy/weekly-open.html": [],
+    "/ict-futures/academy/killzones.html": [],
+    "/ict-futures/academy/asian-range.html": [],
+    "/ict-futures/academy/silver-bullet.html": [],
+    "/ict-futures/academy/amd-po3.html": [],
+    "/ict-futures/academy/judas-swing.html": [],
+    "/ict-futures/academy/ipda.html": [],
+    "/ict-futures/academy/weekly-profiles.html": [],
+    "/ict-futures/academy/cbdr.html": [],
+    "/ict-futures/academy/flout.html": [],
+    "/ict-futures/academy/fib-extensions.html": [],
+    "/ict-futures/academy/sd-projections.html": [],
+    "/ict-futures/academy/ict-macros.html": [],
+    "/ict-futures/academy/midnight-open-vs-day-open.html": [],
+    "/ict-futures/academy/opening-range-gap.html": [],
+    "/ict-futures/academy/ny-lunch-reversal.html": [],
+    "/ict-futures/academy/unicorn.html": [],
+    "/ict-futures/academy/mmxm.html": [],
+    "/ict-futures/academy/market-maker-buy-model.html": [],
+    "/ict-futures/academy/market-maker-sell-model.html": [],
+    "/ict-futures/academy/ict-2022-model.html": [],
+    "/ict-futures/academy/liquidity-sweep-mss-model.html": [],
+    "/ict-futures/academy/fvg-continuation-model.html": [],
+    "/ict-futures/academy/ifvg-reversal-model.html": [],
+    "/ict-futures/academy/fvg-ote-confluence-model.html": [],
+    "/ict-futures/academy/smt.html": [],
+    "/ict-futures/academy/smt-index.html": [],
+    "/ict-futures/academy/smt-fx-metals.html": [],
+    "/ict-futures/academy/futures-expiry-first-notice-and-roll.html": [],
+    "/ict-futures/academy/continuous-contract-mapping.html": [],
+    "/ict-futures/academy/futures-margin-and-position-risk.html": [],
+    "/ict-futures/academy/futures-volume-open-interest.html": []
+  },
+  "rows": 1345,
+  "dispositions": {
+    "UNVERIFIED": 1331,
+    "PASS": 8,
+    "PARTIAL": 5,
+    "BLOCKED": 1
+  }
+}
