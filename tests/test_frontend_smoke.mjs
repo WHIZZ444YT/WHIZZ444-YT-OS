@@ -9,6 +9,12 @@ const routes = Object.fromEntries([
   '/data-health/integrations/', '/status/', '/strategy-lab/', '/account/'
 ].map(path => [path, {}]));
 
+function sharedAsset(path) {
+  return new Response(path.endsWith('.css') ? 'body {}' : '/* synthetic asset */', {
+    headers: { 'content-type': path.endsWith('.css') ? 'text/css' : 'text/javascript' },
+  });
+}
+
 test('frontend evidence checks deployed SHA, shell and enforcing chart policy', async () => {
   for (const [sourceCommit, policy, expected] of [[sha, true, true], ['b'.repeat(40), true, false], [sha, false, false]]) {
     const report = await runFrontendSmoke({
@@ -16,6 +22,7 @@ test('frontend evidence checks deployed SHA, shell and enforcing chart policy', 
       fetchImpl:async (url, options) => {
         assert.equal(options.redirect, 'error');
         if (url.pathname === '/route-manifest.json') return Response.json({sourceCommit, routes});
+        if (url.pathname.startsWith('/assets/')) return sharedAsset(url.pathname);
         const metadata = url.pathname === '/account/'
           ? '<meta name="robots" content="noindex,nofollow">'
           : `<link rel="canonical" href="${url.href}">`;
@@ -50,6 +57,7 @@ test('explicit preview mode accepts noindex shells and rejects any private runti
           'window.FINANCE_OS_CONFIG = Object.freeze(' + JSON.stringify({ ...publicConfig, ...extras }) +
           ');\nwindow.FINANCE_OS_API_BASE = window.FINANCE_OS_CONFIG.apiBase;',
           { headers: { 'content-type': 'text/javascript' } });
+        if (url.pathname.startsWith('/assets/')) return sharedAsset(url.pathname);
         const robots = url.pathname === '/account/' ? 'noindex,nofollow' : 'noindex,follow';
         return new Response('<aside id="appSidebar"></aside><meta name="robots" content="' + robots + '">', {
           headers: { 'content-type': 'text/html', 'content-security-policy': "frame-src 'self'" },

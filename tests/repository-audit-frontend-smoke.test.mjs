@@ -9,7 +9,8 @@ const auditRoutes = [
   '/data-health/integrations/', '/status/', '/strategy-lab/',
 ];
 
-function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedManifest, sourceCommit = expectedSha } = {}) {
+function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedManifest, terminalCutover = false,
+  missingAsset, wrongAssetType, emptyAsset, sourceCommit = expectedSha } = {}) {
   return runFrontendSmoke({
     baseUrl: 'https://frontend.example',
     expectedSha,
@@ -19,8 +20,15 @@ function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedMa
       const path = url.pathname;
       if (path === '/route-manifest.json') {
         return Response.json({
-          sourceCommit,
+          sourceCommit, terminalCutover,
           routes: Object.fromEntries(auditRoutes.filter(route => route !== missing).map(route => [route, {}])),
+        });
+      }
+      if (path.startsWith('/assets/')) {
+        const css = path.endsWith('.css');
+        const type = path === wrongAssetType ? 'text/html' : css ? 'text/css' : 'text/javascript';
+        return new Response(path === emptyAsset ? '' : css ? 'body {}' : '/* synthetic asset */', {
+          status: path === missingAsset ? 404 : 200, headers: { 'content-type': type },
         });
       }
       const canonical = path === '/account/' ? '<meta name="robots" content="noindex,nofollow">'
@@ -38,7 +46,35 @@ test('verifies all repository audit routes and records manifest coverage', async
   assert.equal(report.ok, true);
   assert.equal(report.manifestRouteCount, auditRoutes.length);
   assert.deepEqual(report.missingRequiredRoutes, []);
-  assert.deepEqual(report.results.slice(1).map(result => result.path), auditRoutes);
+  assert.deepEqual(report.results.slice(1, 1 + auditRoutes.length).map(result => result.path), auditRoutes);
+});
+
+test('reports broken required assets and the routes dependent on them', async () => {
+  const deskScript = '/assets/futures-intelligence.js';
+  for (const [fixture, status] of [['missingAsset', 404], ['wrongAssetType', 200], ['emptyAsset', 200]]) {
+    const report = await check({ [fixture]: deskScript });
+    assert.equal(report.ok, false, fixture);
+    assert.deepEqual(report.results.find(result => result.path === deskScript),
+      { path: deskScript, status, ok: false, requiredBy: ['/futures-intelligence/'] });
+    assert.equal(report.results.find(result => result.path === '/futures-intelligence/').ok, true);
+  }
+  const report = await check({ missingAsset: '/assets/site-shell.js' });
+  assert.deepEqual(report.results.find(result => result.path === '/assets/site-shell.js').requiredBy, auditRoutes);
+});
+
+test('identifies both cutover modes and rejects a mismatched reviewed manifest', async () => {
+  const routes = Object.fromEntries(auditRoutes.map(path => [path, {}]));
+  for (const terminalCutover of [false, true]) {
+    const expectedManifest = { sourceCommit: expectedSha, routes, terminalCutover };
+    const match = await check({ terminalCutover, expectedManifest });
+    assert.equal(match.terminalCutover, terminalCutover);
+    assert.equal(match.ok, true);
+    const mismatch = await check({ terminalCutover: !terminalCutover, expectedManifest });
+    assert.equal(mismatch.terminalCutover, !terminalCutover);
+    assert.equal(mismatch.expectedTerminalCutover, terminalCutover);
+    assert.equal(mismatch.ok, false);
+    assert.equal(mismatch.results[0].ok, false);
+  }
 });
 
 test('fails on missing manifest routes and failed HTTP shells independently', async () => {

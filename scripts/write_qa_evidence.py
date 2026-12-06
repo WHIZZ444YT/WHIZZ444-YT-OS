@@ -18,7 +18,9 @@ QUALITY = {
     "clean": "python3 scripts/check_clean_artifact.py",
     "watch_urls": "python3 scripts/check_ict_watch_urls.py",
     "worker_bundle": "npm ci --no-audit --no-fund; npm run worker:dry-run",
-    "browser": "node scripts/check_public_ui.mjs <playwright-prefix> <screenshots>; node scripts/check_browser_compat.mjs <playwright-prefix> firefox",
+    "browser": ("cutover 0: node scripts/check_public_ui.mjs <playwright-prefix> <screenshots> and "
+                "node scripts/check_browser_compat.mjs <playwright-prefix> firefox <screenshots>; "
+                "cutover 1: node scripts/check_browser_compat.mjs <playwright-prefix> chromium <screenshots>"),
     "parity": "python3 scripts/check_release_parity.py <standard-manifest> dist/route-manifest.json",
 }
 DATABASE = {"database": "psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f tests/database_contracts.sql (twice)",

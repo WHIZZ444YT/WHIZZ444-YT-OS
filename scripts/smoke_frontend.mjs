@@ -7,6 +7,15 @@ const requiredRoutes = [
   '/data-health/integrations/', '/status/', '/strategy-lab/'
 ];
 
+const scriptType = /^(?:application|text)\/(?:x-)?(?:javascript|ecmascript)(?:\s*;|$)/i;
+const requiredAssets = [
+  { path: '/assets/site-shell.css', type: /^text\/css(?:\s*;|$)/i, requiredBy: requiredRoutes },
+  { path: '/assets/site-shell.js', type: scriptType, requiredBy: requiredRoutes },
+  { path: '/assets/runtime-config.js', type: scriptType, requiredBy: requiredRoutes },
+  { path: '/assets/overview-dashboard.js', type: scriptType, requiredBy: ['/'] },
+  { path: '/assets/futures-intelligence.js', type: scriptType, requiredBy: ['/futures-intelligence/'] },
+];
+
 // The generated preview config is one JSON assignment and one public alias.
 function safePreviewRuntimeConfig(source) {
   const assignment = source.trim().match(/^window\.FINANCE_OS_CONFIG = Object\.freeze\((\{[^\n]*\})\);\s*window\.FINANCE_OS_API_BASE = window\.FINANCE_OS_CONFIG\.apiBase;$/);
@@ -50,6 +59,9 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
       return { path, status: null, ok: false };
     }
   }
+  const expectedTerminalCutover = typeof expectedManifest?.terminalCutover === 'boolean'
+    ? expectedManifest.terminalCutover : null;
+  let terminalCutover = null;
   let observedSha = null;
   let manifestRouteCount = null;
   let missingRequiredRoutes = null;
@@ -58,6 +70,7 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
     if (!response.headers.get('content-type')?.includes('application/json')) return false;
     const data = await response.json();
     observedSha = /^[a-f0-9]{40}$/.test(data?.sourceCommit) ? data.sourceCommit : null;
+    terminalCutover = typeof data?.terminalCutover === 'boolean' ? data.terminalCutover : null;
     const routes = data?.routes;
     if (!routes || typeof routes !== 'object' || Array.isArray(routes)) return false;
     observedRoutes = routes;
@@ -70,6 +83,7 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
       };
     }
     return observedSha === expectedSha && missingRequiredRoutes.length === 0 &&
+      (expectedTerminalCutover === null || terminalCutover === expectedTerminalCutover) &&
       (!routeParity || (!routeParity.missing.length && !routeParity.unexpected.length));
   });
   const shells = await Promise.all(requiredRoutes.map(path => get(path, async response => {
@@ -84,12 +98,20 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
     }
     return canonicalLinks.length === 1 && canonicalLinks[0][1] === new URL(path, canonical).href;
   })));
-  const results = [manifest, ...shells];
-  if (preview) {
-    results.push(await get('/assets/runtime-config.js', async response =>
-      /javascript/.test(response.headers.get('content-type') || '') && safePreviewRuntimeConfig(await response.text())));
-  }
-  return {schemaVersion:1, origin:base.origin, expectedSha, observedSha, manifestRouteCount, missingRequiredRoutes, routeParity, ok:results.every(result=>result.ok), results};
+  const assets = await Promise.all(requiredAssets.map(async ({ path, type, requiredBy }) => {
+    const result = await get(path, async response => {
+      if (!type.test(response.headers.get('content-type') || '')) return false;
+      const source = await response.text();
+      return preview && path === '/assets/runtime-config.js'
+        ? safePreviewRuntimeConfig(source) : source.trim().length > 0;
+    });
+    return { ...result, requiredBy };
+  }));
+  const results = [manifest, ...shells, ...assets];
+  return {
+    schemaVersion: 1, origin: base.origin, expectedSha, observedSha, terminalCutover, expectedTerminalCutover,
+    manifestRouteCount, missingRequiredRoutes, routeParity, ok: results.every(result => result.ok), results,
+  };
 }
 
 async function main() {
