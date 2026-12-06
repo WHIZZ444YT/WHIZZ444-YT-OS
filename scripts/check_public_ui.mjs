@@ -1854,6 +1854,18 @@ try {
   await contractNews.locator('#fiContractGrid button[data-market="es"]').click();
   assert.ok(await unavailable.isVisible());
 
+  const recovery = newsList.getByRole('link', { name: 'official publisher sources' });
+  const longProviderName = 'SyntheticExchangeDivision'.repeat(6);
+  await unavailable.evaluate((element, name) => { element.firstChild.textContent = name + ' is unavailable. Check '; }, longProviderName);
+  for (const width of [390, 1440]) {
+    await contractNews.setViewportSize({ width, height: 900 });
+    await recovery.press('Tab');
+    await contractNews.keyboard.press('Shift+Tab');
+    assert.ok(await recovery.evaluate(element => element.matches(':focus-visible')));
+    assert.ok(await newsList.evaluate(list => list.scrollWidth <= list.clientWidth + 1),
+      'Futures Desk news diagnostic overflows at ' + width + 'px');
+  }
+
   newsFixture = { json: { status: 'fresh', articles: [] } };
   await refresh.click();
   await empty.waitFor();
@@ -1869,6 +1881,14 @@ try {
     await headline.waitFor();
     assert.equal(await count.innerText(), '1 items');
   }
+
+  const longHeadline = 'Market bulletin ' + 'SyntheticContractAnnouncement'.repeat(6);
+  newsFixture = { json: { status: 'fresh', articles: [{ ...articles[0], title: longHeadline }] } };
+  await contractNews.setViewportSize({ width: 390, height: 900 });
+  await refresh.click();
+  await newsList.getByRole('link', { name: new RegExp(longHeadline) }).waitFor();
+  assert.ok(await newsList.evaluate(list => list.scrollWidth <= list.clientWidth + 1),
+    'Futures Desk news headline overflows at 390px');
 
   newsFixture = { status: 503, json: { error: 'Fixture unavailable' } };
   await refresh.click();
