@@ -46,6 +46,9 @@ import { mountToolStudy } from "./academy-tool-handoff.mjs";
   const costSource=$('costSource').value.trim(),costAsOf=$('costAsOf').value;
   if(!costSource||!/^\d{4}-\d{2}-\d{2}$/.test(costAsOf)){renderError('Enter the source and date for commission, spread and slippage assumptions.');return;}
   const tickValue=String(spec?.tickValue??''),tickSize=String(spec?.tickSize??'');
+  if(!Number.isFinite(Number(tickSize))||Number(tickSize)<=0){
+   renderError('Contract tick size is unavailable for this profile. Select a supported profile or retry when the catalogue is available.');return;
+  }
   const state=String(spec?.specStatus||market.specStatus||'unverified').toLowerCase();
   const verified=state==='verified'&&Boolean(spec?.specVerifiedAt||market.specVerifiedAt)&&Boolean(spec?.specEffectiveFrom||market.specEffectiveFrom);
   try{
