@@ -2794,6 +2794,24 @@ try {
     });
   });
   await research.goto(site + '/research/reports/');
+  const publisher = research.locator('#reportPublisher');
+  const publisherViewport = research.viewportSize();
+  for (const width of [320, 360, 390]) {
+    await research.setViewportSize({ width, height: 900 });
+    await publisher.selectOption('Commodity Futures Trading Commission');
+    const bounds = await publisher.evaluate(element => {
+      const select = element.getBoundingClientRect();
+      const section = element.closest('section').getBoundingClientRect();
+      return { selectRight: select.right, sectionRight: section.right, viewport: innerWidth };
+    });
+    assert.ok(bounds.selectRight <= Math.min(bounds.sectionRight, bounds.viewport),
+      'Reports Publisher filter is clipped at ' + width + 'px');
+    assert.deepEqual(await research.locator('[data-report-publisher]:visible').evaluateAll(cards =>
+      cards.map(card => card.dataset.reportPublisher)), ['Commodity Futures Trading Commission']);
+  }
+  await publisher.selectOption('');
+  await research.setViewportSize(publisherViewport);
+
   const publisherCard = research.locator('#report-fomc');
   const publisherHeading = publisherCard.getByRole('heading');
   const originalPublisherHeading = await publisherHeading.textContent();
