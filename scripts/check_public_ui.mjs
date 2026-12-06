@@ -2774,6 +2774,24 @@ try {
     });
   });
   await research.goto(site + '/research/reports/');
+  const publisherCard = research.locator('#report-fomc');
+  const publisherHeading = publisherCard.getByRole('heading');
+  const originalPublisherHeading = await publisherHeading.textContent();
+  const sourceLink = publisherCard.getByRole('link', { name: 'Open official source' });
+  const originalResearchViewport = research.viewportSize();
+  await publisherHeading.evaluate((heading, name) => { heading.textContent = name; },
+    'International Futures Clearing and Settlement Authority ' + 'SyntheticExchangeDivision'.repeat(5));
+  for (const width of [390, 1440]) {
+    await research.setViewportSize({ width, height: 900 });
+    await sourceLink.press('Tab');
+    await research.keyboard.press('Shift+Tab');
+    assert.ok(await sourceLink.evaluate(element => element.matches(':focus-visible')));
+    assert.ok(await publisherCard.evaluate(card => card.scrollWidth <= card.clientWidth + 1),
+      'Reports publisher card overflows at ' + width + 'px');
+  }
+  await publisherHeading.evaluate((heading, name) => { heading.textContent = name; }, originalPublisherHeading);
+  await research.setViewportSize(originalResearchViewport);
+
   const secPanel = research.getByRole('region', { name: 'Apple Inc. filings' });
   assert.ok(await research.getByText(/approved Apple pilot covers filing metadata only/).isVisible());
   const secButton = secPanel.getByRole('button', { name: 'Load Apple filings' });
