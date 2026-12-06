@@ -3286,6 +3286,13 @@ try {
     const time = new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString();
     csv.push([time, 100, 101, 99, 100, index === 0 ? 'LONG' : 'FLAT', 'ESH6', '2026-03-20'].join(','));
   }
+  const overLimitCsv = csv.map((row, index) => row + (index === 0 ? ',stop_ticks' : index === 1 ? ',100001' : ','));
+  await strategy.locator('#strategyCsv').setInputFiles({
+    name: 'over-limit-stop-override.csv', mimeType: 'text/csv', buffer: Buffer.from(overLimitCsv.join('\n')),
+  });
+  await strategy.getByText('Invalid stop_ticks at CSV row 2.', { exact: true }).waitFor();
+  assert.ok(await strategy.locator('#runStrategy').isDisabled());
+  await strategy.screenshot({ path: join(output, 'strategy-over-limit-stop-override.png') });
   await strategy.locator('#strategyCsv').setInputFiles({
     name: 'results-shortcut.csv', mimeType: 'text/csv', buffer: Buffer.from(csv.join('\n')),
   });

@@ -43,12 +43,12 @@ function parseCsvRows(text) {
   return rows;
 }
 
-function finiteCell(value, field, rowNumber, { optional = false, minimum = -Infinity } = {}) {
+function finiteCell(value, field, rowNumber, { optional = false, minimum = -Infinity, maximum = Infinity } = {}) {
   const raw = String(value ?? "").trim();
   if (!raw && optional) return null;
   if (!raw) throw new Error("Missing " + field + " at CSV row " + rowNumber + ".");
   const n = Number(raw);
-  if (!Number.isFinite(n) || n < minimum) throw new Error("Invalid " + field + " at CSV row " + rowNumber + ".");
+  if (!Number.isFinite(n) || n < minimum || n > maximum) throw new Error("Invalid " + field + " at CSV row " + rowNumber + ".");
   return n;
 }
 

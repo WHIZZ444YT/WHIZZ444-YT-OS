@@ -132,6 +132,19 @@ test("CSV parser rejects missing/duplicate columns and bad signals", () => {
   assert.throws(()=>parseSignalCsv(sampleCsv({count:29})),/At least 30/);
 });
 
+test("CSV stop overrides enforce both bounds without discarding valid rows", () => {
+  const [header, row, ...rest] = sampleCsv().split("\n");
+  for (const ticks of [1, 100000]) {
+    const csv = [header, row.replace(",,100", "," + ticks + ",100"), ...rest].join("\n");
+    assert.equal(parseSignalCsv(csv).bars[0].stopTicks, ticks);
+  }
+  for (const ticks of [0, 100001, 1e20]) {
+    const csv = [header, row.replace(",,100", "," + ticks + ",100"), ...rest].join("\n");
+    assert.throws(() => parseSignalCsv(csv), /Invalid stop_ticks at CSV row 2/);
+  }
+  assert.equal(parseSignalCsv(sampleCsv()).bars[0].stopTicks, null);
+});
+
 test("configuration rejects invalid timezone, split and continuous roll metadata", () => {
   assert.throws(()=>validateConfig(config({timezone:"Not/A_Timezone"})),/valid IANA timezone/);
   assert.throws(()=>validateConfig(config({trainPercent:80,validationPercent:11})),/at least 10%/);
@@ -158,6 +171,23 @@ test("next-bar entry and target fills use costs and return net expectancy", () =
   assert.equal(result.metrics.expectancyUsdPerTrade,246);
   assert.equal(result.metrics.profitFactorState,"no-losses");
   assert.ok(Math.abs(result.metrics.averageR-1.907)<0.000001);
+});
+
+test("ordered backtests repeat exactly and require three chronological bars", () => {
+  const bars = [makeBar(0, {signal: 1}), makeBar(1), makeBar(2), makeBar(3, {signal: 1})];
+  const original = structuredClone(bars);
+  for (const count of [0, 1, 2]) {
+    assert.throws(() => runBacktest(bars.slice(0, count), config()), /at least three bars/);
+  }
+  const minimum = runBacktest(bars.slice(0, 3), config());
+  assert.equal(minimum.trades.length, 1);
+  assert.equal(minimum.trades[0].entryAt, bars[1].timestamp);
+  assert.equal(minimum.trades[0].exitAt, bars[2].timestamp);
+  const result = runBacktest(bars, config());
+  assert.deepEqual(result, runBacktest(bars, config()));
+  assert.deepEqual(bars, original);
+  assert.equal(result.trades.length, 1);
+  assert.match(result.warnings.join(" "), /final bar's signal was not executed/);
 });
 
 test("same-bar stop and target collision uses conservative stop-first policy", () => {
