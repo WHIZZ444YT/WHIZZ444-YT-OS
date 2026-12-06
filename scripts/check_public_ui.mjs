@@ -3218,6 +3218,10 @@ try {
   await reflections.waitForURL(site + '/academy/');
   await reflections.close();
   await workspace.reload();
+  await workspace.waitForURL(site + '/account/#journal');
+  await tradeTable.waitFor();
+  await workspace.getByRole('button', { name: 'Overview', exact: true }).click();
+  await workspace.waitForURL(site + '/account/');
   await workspace.getByRole('heading', { name: 'Performance overview' }).waitFor();
   assert.equal(await total.innerText(), '$60.00');
   await workspace.getByRole('button', { name: 'Trade journal', exact: true }).click();
