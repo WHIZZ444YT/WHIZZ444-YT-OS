@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import { runFrontendSmoke } from '../scripts/smoke_frontend.mjs';
 
 const expectedSha = 'a'.repeat(40);
@@ -111,4 +112,35 @@ test('fails a healthy HTTP shell with a mismatched canonical path', async () => 
   assert.deepEqual(report.results.find(result => result.path === '/charts/'),
     { path: '/charts/', status: 200, ok: false });
   assert.equal((await check({ canonicalOrigin: 'https://canonical.example' })).ok, true);
+});
+
+test('checks the generated build before and after a required Desk asset fault', {
+  skip: process.env.CI !== 'true' || !process.env.SITE_URL,
+}, async () => {
+  const artifact = new URL('../dist/', import.meta.url);
+  const reviewed = JSON.parse(await readFile(new URL('route-manifest.json', artifact), 'utf8'));
+  assert.equal(typeof reviewed.terminalCutover, 'boolean');
+  assert.equal(reviewed.terminalCutover, process.env.ICT_TERMINAL_CUTOVER === '1');
+  const deskScript = '/assets/futures-intelligence.js';
+  for (const injectFault of [false, true]) {
+    const report = await runFrontendSmoke({
+      baseUrl: process.env.SITE_URL,
+      expectedSha: process.env.GITHUB_SHA,
+      expectedManifest: reviewed,
+      fetchImpl: async url => {
+        if (injectFault && url.pathname === deskScript) return new Response(null, { status: 404 });
+        const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+        const type = { html: 'text/html', json: 'application/json', js: 'text/javascript', css: 'text/css' };
+        const body = await readFile(new URL('.' + path, artifact));
+        return new Response(body, {
+          headers: { 'content-type': type[path.split('.').at(-1)], 'content-security-policy': "frame-src 'self'" },
+        });
+      },
+    });
+    const failures = report.results.filter(result => !result.ok);
+    assert.equal(report.terminalCutover, reviewed.terminalCutover);
+    assert.equal(report.ok, !injectFault, JSON.stringify(failures));
+    assert.deepEqual(failures, injectFault
+      ? [{ path: deskScript, status: 404, ok: false, requiredBy: ['/futures-intelligence/'] }] : []);
+  }
 });
