@@ -125,6 +125,16 @@ test("CSV parser preserves valid dates and applies explicit offsets after calend
   assert.equal(leapDay.quality.timedSignalCount, 1);
 });
 
+test("CSV parser rejects quote fragments and preserves valid quoted prices", () => {
+  const csv = sampleCsv();
+  for (const value of ['"10"0.00', '10"0.00', '"100.00""']) {
+    const malformed = csv.replace(",100.00,", "," + value + ",");
+    assert.throws(() => parseSignalCsv(malformed), /CSV row 2 has an invalid quoted field|unclosed quoted field/);
+  }
+  const quoted = csv.replace(',100.00,', ',"100.00" ,').replaceAll("\n", "\r\n");
+  assert.equal(parseSignalCsv(quoted).bars[0].open, 100);
+});
+
 test("CSV parser rejects missing/duplicate columns and bad signals", () => {
   assert.throws(()=>parseSignalCsv("timestamp,open,high,low,close\n2026-01-01T00:00:00Z,1,1,1,1"),/missing required columns/);
   assert.throws(()=>parseSignalCsv(sampleCsv().replace("timestamp,open","timestamp,timestamp")),/duplicate column/);
