@@ -445,6 +445,23 @@ async function checkIconography() {
   await menu.press('Enter');
   assert.equal(await overview.locator('.os-nav-label').isVisible(), false);
   await assertNamedIcons(page, '#appSidebar');
+  await page.goto(site + '/research/reports/');
+  for (const width of [480, 481, 482, 599, 600, 601, 602, 850, 851]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page.locator('.os-topbar').evaluate(header => {
+      const title = header.querySelector('.os-topbar-start').getBoundingClientRect();
+      const actions = header.querySelector('.os-topbar-actions').getBoundingClientRect();
+      const controls = [...header.querySelectorAll('.os-topbar-actions :is(a,button)')]
+        .filter(control => control.getClientRects().length);
+      return {
+        separate: title.right <= actions.left,
+        controlsFit: controls.every(control => control.getBoundingClientRect().right <= innerWidth),
+        pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+      };
+    });
+    assert.deepEqual(layout, { separate: true, controlsFit: true, pageFits: true },
+      'Shared header overlaps or overflows at ' + width + 'px');
+  }
   await page.close();
 }
 
