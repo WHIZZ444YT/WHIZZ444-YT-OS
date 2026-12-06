@@ -60,7 +60,7 @@ def reports_markup(reports):
         '<h2 id="official-reports">Publisher directory</h2>'
         '<p><span class="data-pill">OFFICIAL LINK</span> '
         'Use publisher release dates and revisions. Related context covers issuer filings and the VIX index.</p>'
-        '<div id="reportFilters" hidden><div class="filter-row">'
+        '<div id="reportFilters" hidden><div class="filter-row labeled-filters">'
         f'<label>Topic <select class="search-input" id="reportTopic"><option value="">All topics</option>{topic_options}</select></label>'
         f'<label>Publisher <select class="search-input" id="reportPublisher"><option value="">All publishers</option>{publisher_options}</select></label>'
         '</div><p id="reportResult" role="status"></p></div>'
