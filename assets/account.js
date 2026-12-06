@@ -56,7 +56,7 @@ const principal=S.user;
 accountHome?.dispose();
 accountHome=personalWorkspace({owner:principal.id,token:()=>S.session?.access_token,active:()=>S.user===principal,icon});
 root.innerHTML="<section class='account-workspace'><div class='workspace-topbar'><div><span class='account-kicker'>PRIVATE CLOUD WORKSPACE</span><h2>Trading workspace</h2><p id='identity'>Connecting…</p></div><div class='workspace-top-actions'><button id='syncNow' class='account-secondary-button'>"+icon("cloud-upload")+" Sync now</button><button id='exportBackup' class='account-secondary-button'>Export backup</button><button id='logout' class='account-secondary-button danger'>Sign out</button></div></div><div id='syncStatus' role='status' aria-live='polite' class='workspace-sync-banner'>Loading private workspace…</div><nav class='workspace-tabs'><button data-tab='overview' class='active'>"+icon("layout-dashboard")+" Overview</button><button data-tab='journal'>"+icon("book-open-check")+" Trade journal</button><button data-tab='watchlists'>"+icon("list-checks")+" Watchlists</button><button data-tab='research'>"+icon("notebook")+" Research notes</button><button data-tab='alerts'>"+icon("bell")+" Alerts</button><button data-tab='account'>"+icon("settings")+" Account &amp; sync</button></nav><section id='tab-overview' class='workspace-tab-panel'></section><section id='tab-journal' class='workspace-tab-panel' hidden></section><section id='tab-watchlists' class='workspace-tab-panel' hidden></section><section id='tab-research' class='workspace-tab-panel' hidden></section><section id='tab-alerts' class='workspace-tab-panel' hidden></section><section id='tab-account' class='workspace-tab-panel' hidden></section><p id='accountMessage' role='status' aria-live='polite' class='account-message' aria-live='polite'></p></section>";
-root.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));$("syncNow").addEventListener("click",async()=>{
+root.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>navigateWorkspaceTab(b.dataset.tab)));$("syncNow").addEventListener("click",async()=>{
 const button=$("syncNow");
 if(button.disabled)return;
 if(root.querySelector("form[data-unsaved]")){sync("Save or cancel your edits before syncing.",true);return;}
@@ -69,9 +69,22 @@ const selected=b.dataset.tab===name;
 b.classList.toggle("active",selected);
 if(selected)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");
 });root.querySelectorAll(".workspace-tab-panel").forEach(p=>p.hidden=p.id!=="tab-"+name);}
+function pushAccountFragment(fragment) {
+  if (location.hash === fragment) return;
+  const destination = new URL(location.href);
+  destination.hash = fragment;
+  history.pushState(null, "", destination);
+}
+function navigateWorkspaceTab(name) {
+  if (S.tab === name) return;
+  let fragment = name === "overview" ? "" : "#" + name;
+  if (name === "journal" && S.editTrade) fragment += "/trade/" + encodeURIComponent(S.editTrade);
+  if (name === "research" && S.editNote) fragment += "/note/" + encodeURIComponent(S.editNote);
+  pushAccountFragment(fragment);
+  tab(name);
+}
 function journalLocation(id) {
-  const hash = id ? "#journal/trade/" + encodeURIComponent(id) : "#journal";
-  if (location.hash !== hash) history.pushState(null, "", hash);
+  pushAccountFragment(id ? "#journal/trade/" + encodeURIComponent(id) : "#journal");
 }
 function restoreJournalLocation() {
   const match = /^#journal(?:\/trade\/([a-f0-9-]{36}))?$/i.exec(location.hash);
@@ -109,6 +122,7 @@ function restoreAccountLocation() {
     return;
   }
   if(fragment==="#account"){tab("account");return;}
+  if(fragment==="#alerts"){tab("alerts");return;}
   const note=/^#research(?:\/note\/([a-f0-9-]{36}))?$/i.exec(fragment);
   if(note){
     S.editNote=S.notes.some(row=>row.id===note[1])?note[1]:null;
@@ -155,7 +169,7 @@ $("tab-overview").innerHTML="<div class='workspace-section-heading'><div><h3>Per
 metric("Closed trades",m.closed.length,"Loaded rows · open records: "+open)+metric("Net realised P&L",MONEY(m.net),"USD · fees included when entered")+metric("Win rate",m.closed.length?m.win.toFixed(1)+"%":"—","Positive net-P&L trades / closed trades")+metric("Net profit factor",pf,"Winning P&L / absolute losing P&L")+metric("Average R",m.avgR===null?"—":m.avgR.toFixed(2)+"R",m.rCount+" trades with recorded R")+metric("Watchlists",S.lists.length,"Loaded · "+S.items.length+" saved instruments")+metric("Research notes",S.notes.length,"Loaded private cloud notes")+metric("Enabled alerts",S.alerts.filter(a=>a.enabled).length,"Loaded manual-check rules")+
 "</div><div class='workspace-two-column'><article class='workspace-card'><div class='section-headline'><h3>Daily realised P&amp;L (UTC)</h3><span>USD</span></div><p class='small-muted'>Chart days start at midnight UTC. Recent trade timestamps use your device timezone.</p><canvas id='accountPnlChart' class='account-chart' height='190' role='img' aria-label='Daily realised P and L grouped by UTC date'></canvas></article><article class='workspace-card'><div class='section-headline'><h3>Recent closed trades</h3><button class='text-link-button' data-jump='journal'>View journal →</button></div>"+(m.closed.length?"<div class='compact-rows'>"+m.closed.slice(0,6).map(t=>"<div class='compact-row'><div><b>"+H(t.market_id)+"</b><small>"+H(t.side)+" · "+H(t.setup_name||"Unspecified")+" · "+H(DATE(t.closed_at))+"</small></div><strong class='"+(Number(t.net_pnl)>=0?"positive":"negative")+"'>"+H(MONEY(t.net_pnl))+"</strong></div>").join("")+"</div>":"<div class='empty-cloud'>No closed trades yet. Add your first trade in the Trade Journal.</div>")+"</article></div>";
 if(accountHome)$("tab-overview").prepend(accountHome.overview);
-root.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.jump)));chart(m.days);
+root.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>navigateWorkspaceTab(b.dataset.jump)));chart(m.days);
 }
 function renderTrades(){
   const panel = $("tab-journal");
@@ -687,7 +701,7 @@ root.addEventListener("click",event=>{
   if(!target||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
       target.origin!==location.origin||target.pathname!=="/account/"||!target.hash)return;
   event.preventDefault();
-  if(target.hash!==location.hash)history.pushState(null,"",target.hash);
+  pushAccountFragment(target.hash);
   restoreAccountLocation();
 });
 window.addEventListener("hashchange",restoreAccountLocation);
