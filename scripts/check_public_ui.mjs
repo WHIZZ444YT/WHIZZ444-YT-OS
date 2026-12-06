@@ -1,4 +1,6 @@
 import { providerRegistry } from "../cloudflare/src/provider-registry.mjs";
+import worker from '../cloudflare/src/index.js';
+import { refreshSecFilings } from '../cloudflare/src/sec-edgar.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -2653,31 +2655,77 @@ try {
     contentType: 'application/javascript',
     body: 'window.FINANCE_OS_CONFIG = {apiBase: location.origin};',
   }));
-  let secState = 'ready';
+  const secAccession = '0000320193-26-000001';
   const secUrl = 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000001/report.htm';
-  await research.route('**/api/v1/sec/filings?cik=0000320193', route => route.fulfill({
-    status: secState === 'unavailable' ? 503 : 200,
-    json: { status: secState, filings: secState === 'ready' ? [
-      { form: '10-K', accessionNumber: '0000320193-26-000001', filingDate: '2026-10-30', reportDate: null, sourceUrl: secUrl },
-    ] : [] },
-  }));
+  const secFilingDate = '2026-10-30';
+  const snapshotTime = Date.now();
+  let secRecord;
+  const secEnv = {
+    ALLOWED_ORIGINS: site,
+    SEC_EDGAR_ENABLED: '1',
+    SEC_EDGAR_CONTACT: 'ops@fixture.test',
+    SNAPSHOTS: {
+      get: async () => secRecord,
+      put: async (_key, value) => { secRecord = JSON.parse(value); },
+    },
+  };
+  const refreshSecFixture = (recent) => {
+    secRecord = undefined;
+    return refreshSecFilings(secEnv, snapshotTime, async () => recent
+      ? Response.json({ cik: '320193', filings: { recent } })
+      : new Response(null, { status: 503 }));
+  };
+  await research.route('**/api/v1/sec/filings?cik=0000320193', async route => {
+    const response = await worker.fetch(new Request(route.request().url(), {
+      headers: { Origin: site },
+    }), secEnv, {});
+    await route.fulfill({
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: await response.text(),
+    });
+  });
   await research.goto(site + '/research/reports/');
   const secPanel = research.getByRole('region', { name: 'Apple Inc. filings' });
   assert.ok(await research.getByText(/approved Apple pilot covers filing metadata only/).isVisible());
   const secButton = secPanel.getByRole('button', { name: 'Load Apple filings' });
-  await secButton.click();
-  const filing = secPanel.getByRole('link', { name: '10-K · 0000320193-26-000001' });
-  assert.equal(await filing.getAttribute('href'), secUrl);
-  assert.ok(await secPanel.getByText(/Report date not supplied/).isVisible());
-  for (const [state, message] of [
-    ['disabled', 'pilot is disabled'], ['empty', 'No filings are available'], ['unavailable', 'snapshot is unavailable'],
-  ]) {
-    secState = state;
+  const filing = secPanel.getByRole('link', { name: '10-K · ' + secAccession, exact: true });
+  const fallback = secPanel.getByRole('link', { name: 'Apple filings on SEC EDGAR' });
+  const secRecent = {
+    accessionNumber: [secAccession, secAccession], form: ['10-K', '10-K'],
+    filingDate: [secFilingDate, secFilingDate], primaryDocument: ['report.htm', 'report.htm'],
+  };
+  for (const reportDate of ['2026-09-26', undefined]) {
+    const recent = reportDate ? { ...secRecent, reportDate: [reportDate, reportDate] } : secRecent;
+    await refreshSecFixture(recent);
     await secButton.click();
-    await secPanel.getByText(new RegExp(message)).waitFor();
-    assert.equal(await filing.count(), 0);
-    assert.ok(await secPanel.getByRole('link', { name: 'Apple filings on SEC EDGAR' }).isVisible());
+    const expectedRow = '10-K · ' + secAccession + ' · Filed ' + secFilingDate
+      + ' · Report date ' + (reportDate ?? 'not supplied');
+    await secPanel.getByText(expectedRow, { exact: true }).waitFor();
+    assert.equal(await filing.count(), 1);
+    assert.equal(await filing.getAttribute('href'), secUrl);
+    if (!reportDate) await secPanel.screenshot({ path: join(output, 'reports-edgar-no-report-date.png') });
   }
+  const afterUnavailable = async message => {
+    await secButton.click();
+    await secPanel.getByText(message).waitFor();
+    assert.equal(await filing.count(), 0);
+    assert.ok(await secButton.isEnabled());
+    assert.ok(await fallback.isVisible());
+    assert.equal(await fallback.getAttribute('href'), 'https://www.sec.gov/edgar/browse/?CIK=320193');
+  };
+  await refreshSecFixture(null);
+  await afterUnavailable(/snapshot is unavailable/);
+  await secPanel.screenshot({ path: join(output, 'reports-edgar-fallback.png') });
+  await refreshSecFixture(secRecent);
+  await secButton.click();
+  await filing.waitFor();
+  assert.equal(await filing.getAttribute('href'), secUrl);
+  secEnv.SEC_EDGAR_ENABLED = '0';
+  await afterUnavailable(/pilot is disabled/);
+  secEnv.SEC_EDGAR_ENABLED = '1';
+  await refreshSecFixture({ accessionNumber: [] });
+  await afterUnavailable(/No filings are available/);
   await research.route('**/api/v1/news?*', route => route.fulfill({
     status: newsResponseStatus,
     headers: { 'access-control-allow-origin': '*' },
