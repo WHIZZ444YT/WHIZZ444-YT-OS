@@ -605,6 +605,12 @@ try {
   assert.ok(await staticLesson.locator('#lesson-objectives li').count());
   assert.ok(await staticLesson.locator('#study-section-16 a[href^="https://"]').count());
   await staticLesson.close();
+  const guestRecords = (page, kind) => page.evaluate(async kind => {
+    const { openLearningRecords } = await import('/assets/learning-records.mjs');
+    const db = await openLearningRecords('guest');
+    try { return await db.list(kind); }
+    finally { db.close(); }
+  }, kind);
   const checkpoint = await fixturePage({ viewport: { width: 320, height: 900 } });
   await checkpoint.goto(site + '/academy/videos/');
   const detailPath = '/academy/videos/C_0Jh7HwCUI/';
@@ -651,16 +657,56 @@ try {
   await study.getByRole('link', { name: 'Continue to lesson practice' }).press('Enter');
   await checkpoint.waitForURL(site + '/ict-futures/academy/liquidity.html#study-section-17');
   assert.equal(await checkpoint.locator('[data-progress-status]').textContent(), 'Not started');
+  const openLessonNotebook = () => checkpoint.getByRole('link', { name: 'Open notebook for this lesson', exact: true }).press('Enter');
+  await openLessonNotebook();
+  await checkpoint.waitForURL('**/academy/notes/?lesson=liquidity*');
+  const checkpointNoteTitle = 'Liquidity checkpoint review';
+  const checkpointNoteBody = 'Revisited the saved checkpoint after the practice lesson.';
+  await checkpoint.getByRole('button', { name: 'New note', exact: true }).press('Enter');
+  await checkpoint.getByLabel('Title', { exact: true }).fill(checkpointNoteTitle);
+  const checkpointNote = checkpoint.getByLabel('Note body (Markdown)', { exact: true });
+  await checkpointNote.fill(checkpointNoteBody);
+  await checkpoint.getByRole('button', { name: 'Save note', exact: true }).press('Enter');
+  await checkpoint.getByText('Saved on this device.', { exact: true }).waitFor();
+  const checkpointNoteId = new URL(checkpoint.url()).searchParams.get('note');
+  assert.ok(checkpointNoteId);
+  await checkpoint.reload();
+  await checkpoint.getByText('Saved on this device.', { exact: true }).waitFor();
+  assert.equal(await checkpointNote.inputValue(), checkpointNoteBody);
+  await checkpoint.goBack();
+  await checkpoint.waitForURL(site + '/ict-futures/academy/liquidity.html#study-section-17');
   await checkpoint.goBack();
   await checkpoint.waitForURL(site + detailPath);
   await openStudy();
   await responses.first().waitFor();
   assert.equal(await responses.nth(1).inputValue(), 'Practice observation B');
+  const recordedCheckpoint = (await guestRecords(checkpoint, 'video-checkpoint')).filter(row =>
+    row.value.lesson === 'liquidity' && row.value.video === 'C_0Jh7HwCUI' && row.value.prompt === 'practice-observation');
+  assert.equal(recordedCheckpoint.length, 1);
+  assert.equal(recordedCheckpoint[0].value.response, 'Practice observation B');
+  await study.getByRole('link', { name: 'Continue to lesson practice' }).press('Enter');
+  await openLessonNotebook();
+  await checkpoint.waitForURL('**/academy/notes/?lesson=liquidity*');
+  const checkpointNoteButton = checkpoint.getByRole('button', { name: checkpointNoteTitle, exact: true });
+  await checkpointNoteButton.waitFor();
+  assert.equal(await checkpointNoteButton.count(), 1);
+  await checkpointNoteButton.press('Enter');
+  assert.equal(new URL(checkpoint.url()).searchParams.get('note'), checkpointNoteId);
+  assert.equal(await checkpointNote.inputValue(), checkpointNoteBody);
+  const relatedNotes = (await guestRecords(checkpoint, 'learning-note')).filter(row => row.value.lessonId === 'liquidity');
+  assert.equal(relatedNotes.length, 1);
+  assert.equal(relatedNotes[0].id, checkpointNoteId);
+  await checkpoint.screenshot({ path: join(output, 'academy-checkpoint-note-reopened.png') });
   await checkpoint.goto(lessonUrl + '#study-section-16');
   assert.equal(await checkpoint.locator('[data-video-study]').count(), 0);
   assert.ok(await checkpoint.getByText('VIDEO NEEDED', { exact: true }).isVisible());
   await checkpoint.close();
-  const notebook = await fixturePage({ viewport: { width: 320, height: 900 } });
+  const notebookContext = await browser.newContext({
+    viewport: { width: 320, height: 900 }, serviceWorkers: 'block',
+  });
+  await notebookContext.route('**/*', blockExternal);
+  const notebook = await notebookContext.newPage();
+  evidence.track(notebook);
   await notebook.goto(lessonUrl + '#lesson-drafts');
   await notebook.getByRole('link', { name: 'Open notebook for this lesson', exact: true }).press('Enter');
   await notebook.waitForURL(site + '/academy/notes/?lesson=listed-futures-market-basics*');
@@ -676,6 +722,13 @@ try {
   assert.equal(await notebook.locator('[data-note-preview] h4').textContent(), 'Review');
   assert.ok(await notebook.locator('[data-note-preview] input[type="checkbox"]').isChecked());
   assert.equal(await notebook.locator('[data-note-preview] script').count(), 0);
+  const firstNoteId = new URL(notebook.url()).searchParams.get('note');
+  assert.ok(firstNoteId);
+  const firstNoteBody = await noteBody.inputValue();
+  await notebook.reload();
+  await savedNote();
+  assert.equal(new URL(notebook.url()).searchParams.get('note'), firstNoteId);
+  assert.equal(await noteBody.inputValue(), firstNoteBody);
   await notebook.getByRole('button', { name: 'New note', exact: true }).press('Enter');
   await noteTitle.fill('Second lesson note');
   await noteBody.fill('Evidence B');
@@ -695,6 +748,7 @@ try {
   await notebook.getByText('Could not save. Your draft is still here. Retry Save note.', { exact: true }).waitFor();
   assert.equal(await noteBody.inputValue(), 'Draft survived denied storage.');
   assert.ok(await notebook.getByRole('button', { name: 'Copy draft', exact: true }).isVisible());
+  await notebook.screenshot({ path: join(output, 'academy-notebook-draft-recovery.png') });
   assert.ok(await notebook.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await notebook.setViewportSize({ width: 1440, height: 900 });
   await notebook.reload();
@@ -702,11 +756,45 @@ try {
   assert.equal(await noteBody.inputValue(), 'Draft survived denied storage.');
   await noteSave.press('Enter');
   await savedNote();
+  assert.equal(new URL(notebook.url()).searchParams.get('note'), firstNoteId);
+  const staleNotebook = await notebookContext.newPage();
+  try {
+    evidence.track(staleNotebook);
+    await staleNotebook.goto(notebook.url());
+    const staleBody = staleNotebook.getByLabel('Note body (Markdown)', { exact: true });
+    await staleNotebook.getByText('Saved on this device.', { exact: true }).waitFor();
+    assert.equal(await staleBody.inputValue(), 'Draft survived denied storage.');
+
+    const winningBody = 'Acknowledged revision from the first tab.';
+    await noteBody.fill(winningBody);
+    await noteSave.press('Enter');
+    await savedNote();
+    const readFirstNote = async () => (await guestRecords(notebook, 'learning-note')).find(row => row.id === firstNoteId);
+    const winningNote = await readFirstNote();
+    assert.equal(winningNote.value.body, winningBody);
+    assert.equal(winningNote.value.lessonId, 'listed-futures-market-basics');
+
+    await staleBody.fill('Competing draft from the stale tab.');
+    await staleNotebook.getByRole('button', { name: 'Save note', exact: true }).press('Enter');
+    const conflict = staleNotebook.locator('[data-note-conflict]');
+    await conflict.waitFor();
+    assert.match(await conflict.locator('[data-note-other]').textContent(), /Acknowledged revision from the first tab/);
+    assert.equal(await staleBody.inputValue(), 'Competing draft from the stale tab.');
+    const afterConflict = await readFirstNote();
+    assert.equal(afterConflict.revision, winningNote.revision);
+    assert.equal(afterConflict.value.body, winningBody);
+    await staleNotebook.screenshot({ path: join(output, 'academy-notebook-conflict.png') });
+    await conflict.getByRole('button', { name: 'Use saved version' }).press('Enter');
+    await conflict.waitFor({ state: 'hidden' });
+    assert.equal(await staleBody.inputValue(), winningBody);
+  } finally {
+    await staleNotebook.close();
+  }
   await notebook.getByRole('button', { name: 'Second lesson note', exact: true }).press('Enter');
   assert.equal(await noteBody.inputValue(), 'Evidence B');
   await notebook.goBack();
   await notebook.waitForURL(lessonUrl + '#lesson-drafts');
-  await notebook.close();
+  await notebookContext.close();
   const assessment = await fixturePage({ viewport: { width: 320, height: 900 } });
   await assessment.goto(lessonUrl + '#study-section-18');
   await assessment.getByRole('link', { name: 'Open graded assessment', exact: true }).press('Enter');
