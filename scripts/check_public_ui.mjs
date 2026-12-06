@@ -3308,6 +3308,14 @@ try {
   await strategy.waitForURL(site + '/strategy-lab/#strategyResults');
   assert.ok(await resultSection.getByRole('heading', { name: 'Out-of-sample holdout metrics' }).isVisible());
   assert.ok(await resultSection.evaluate(element => element === document.activeElement));
+  const malformedCsv = csv.join('\n').replace(',100,101,99,100,', ',"10"0,101,99,100,');
+  await strategy.locator('#strategyCsv').setInputFiles({
+    name: 'malformed-price.csv', mimeType: 'text/csv', buffer: Buffer.from(malformedCsv),
+  });
+  await strategy.getByText('CSV row 2 has an invalid quoted field.', { exact: true }).waitFor();
+  assert.ok(await strategy.locator('#runStrategy').isDisabled());
+  assert.ok(await resultSection.getByRole('heading', { name: /Results fixture/ }).isVisible());
+  await strategy.screenshot({ path: join(output, 'strategy-malformed-price-quoted-field.png') });
   await strategy.close();
 
   await page.goto(site + '/strategy-lab/');
