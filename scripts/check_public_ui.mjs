@@ -1854,7 +1854,7 @@ try {
   await contractNews.locator('#fiContractGrid button[data-market="es"]').click();
   assert.ok(await unavailable.isVisible());
 
-  const recovery = unavailable.getByRole('link', { name: 'official publisher sources' });
+  const recovery = newsList.getByRole('link', { name: 'official publisher sources' });
   const longProviderName = 'SyntheticExchangeDivision'.repeat(6);
   await unavailable.evaluate((element, name) => { element.firstChild.textContent = name + ' is unavailable. Check '; }, longProviderName);
   for (const width of [390, 1440]) {
