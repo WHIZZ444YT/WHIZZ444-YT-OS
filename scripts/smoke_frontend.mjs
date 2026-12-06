@@ -16,6 +16,25 @@ const requiredAssets = [
   { path: '/assets/futures-intelligence.js', type: scriptType, requiredBy: ['/futures-intelligence/'] },
 ];
 
+function referencedAssets(html) {
+  const assets = new Set();
+  const markup = html.replace(/<!--[^]*?-->|<template\b[^>]*>[^]*?<\/template\s*>/gi, '');
+  for (const [, script, link] of markup.matchAll(/(<script\b[^>]*>)[^]*?<\/script\s*>|(<link\b[^>]*>)/gi)) {
+    const attributes = new Map();
+    for (const [, name, doubleQuoted, singleQuoted, bare] of (script || link)
+      .matchAll(/\s+([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+      if (!attributes.has(name.toLowerCase())) {
+        attributes.set(name.toLowerCase(), doubleQuoted ?? singleQuoted ?? bare);
+      }
+    }
+    if (script) assets.add(attributes.get('src'));
+    if (link && attributes.get('rel')?.toLowerCase().split(/\s+/).includes('stylesheet')) {
+      assets.add(attributes.get('href'));
+    }
+  }
+  return assets;
+}
+
 // The generated preview config is one JSON assignment and one public alias.
 function safePreviewRuntimeConfig(source) {
   const assignment = source.trim().match(/^window\.FINANCE_OS_CONFIG = Object\.freeze\((\{[^\n]*\})\);\s*window\.FINANCE_OS_API_BASE = window\.FINANCE_OS_CONFIG\.apiBase;$/);
@@ -86,11 +105,18 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
       (expectedTerminalCutover === null || terminalCutover === expectedTerminalCutover) &&
       (!routeParity || (!routeParity.missing.length && !routeParity.unexpected.length));
   });
+  const missingAssetReferences = new Map();
   const shells = await Promise.all(requiredRoutes.map(path => get(path, async response => {
     if (!response.headers.get('content-type')?.includes('text/html')) return false;
     if (path === '/charts/' && !response.headers.get('content-security-policy')?.includes('frame-src')) return false;
     const html = await response.text();
     if (!html.includes('id="appSidebar"')) return false;
+    const references = referencedAssets(html);
+    const missingAssets = requiredAssets.filter(asset => asset.requiredBy.includes(path) && !references.has(asset.path));
+    if (missingAssets.length) {
+      missingAssetReferences.set(path, missingAssets.map(asset => asset.path));
+      return false;
+    }
     const canonicalLinks = [...html.matchAll(/<link rel="canonical" href="([^"]+)">/gi)];
     if (path === '/account/') return !canonicalLinks.length && html.includes('noindex,nofollow');
     if (preview && observedRoutes?.[path]?.indexable === false && !canonicalLinks.length) {
@@ -107,7 +133,8 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
     });
     return { ...result, requiredBy };
   }));
-  const results = [manifest, ...shells, ...assets];
+  const results = [manifest, ...shells.map(shell => missingAssetReferences.has(shell.path)
+    ? { ...shell, missingAssetReferences: missingAssetReferences.get(shell.path) } : shell), ...assets];
   return {
     schemaVersion: 1, origin: base.origin, expectedSha, observedSha, terminalCutover, expectedTerminalCutover,
     manifestRouteCount, missingRequiredRoutes, routeParity, ok: results.every(result => result.ok), results,

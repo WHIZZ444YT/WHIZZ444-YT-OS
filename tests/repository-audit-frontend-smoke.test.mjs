@@ -10,8 +10,16 @@ const auditRoutes = [
   '/data-health/integrations/', '/status/', '/strategy-lab/',
 ];
 
+const shellAssets = '<link rel="stylesheet" href="/assets/site-shell.css">' +
+  '<script src="/assets/site-shell.js"></script><script src="/assets/runtime-config.js"></script>';
+function shell(path) {
+  const controller = path === '/' ? 'overview-dashboard' : path === '/futures-intelligence/' ? 'futures-intelligence' : null;
+  return '<aside id="appSidebar"></aside>' + shellAssets +
+    (controller ? '<script src="/assets/' + controller + '.js"></script>' : '');
+}
+
 function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedManifest, terminalCutover = false,
-  missingAsset, wrongAssetType, emptyAsset, sourceCommit = expectedSha } = {}) {
+  missingAsset, wrongAssetType, emptyAsset, detachDeskScript, sourceCommit = expectedSha } = {}) {
   return runFrontendSmoke({
     baseUrl: 'https://frontend.example',
     expectedSha,
@@ -34,7 +42,10 @@ function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedMa
       }
       const canonical = path === '/account/' ? '<meta name="robots" content="noindex,nofollow">'
         : `<link rel="canonical" href="${canonicalOrigin || url.origin}${path === canonicalMismatch ? '/wrong/' : path}">`;
-      return new Response('<aside id="appSidebar"></aside>' + canonical, {
+      const html = detachDeskScript && path === '/futures-intelligence/'
+        ? shell(path).replace('<script src="/assets/futures-intelligence.js"></script>',
+          '<!-- <script src="/assets/futures-intelligence.js"></script> -->') : shell(path);
+      return new Response(html + canonical, {
         status: path === broken ? 404 : 200,
         headers: { 'content-type': 'text/html', 'content-security-policy': "frame-src 'self'" },
       });
@@ -61,6 +72,17 @@ test('reports broken required assets and the routes dependent on them', async ()
   }
   const report = await check({ missingAsset: '/assets/site-shell.js' });
   assert.deepEqual(report.results.find(result => result.path === '/assets/site-shell.js').requiredBy, auditRoutes);
+});
+
+test('fails when Desk HTML omits its controller even if the file still serves', async () => {
+  assert.equal((await check()).ok, true);
+  const report = await check({ detachDeskScript: true });
+  assert.equal(report.ok, false);
+  assert.deepEqual(report.results.find(result => result.path === '/futures-intelligence/'), {
+    path: '/futures-intelligence/', status: 200, ok: false,
+    missingAssetReferences: ['/assets/futures-intelligence.js'],
+  });
+  assert.equal(report.results.find(result => result.path === '/assets/futures-intelligence.js').ok, true);
 });
 
 test('identifies both cutover modes and rejects a mismatched reviewed manifest', async () => {
@@ -122,16 +144,21 @@ test('checks the generated build before and after a required Desk asset fault', 
   assert.equal(typeof reviewed.terminalCutover, 'boolean');
   assert.equal(reviewed.terminalCutover, process.env.ICT_TERMINAL_CUTOVER === '1');
   const deskScript = '/assets/futures-intelligence.js';
-  for (const injectFault of [false, true]) {
+  for (const fault of [null, 'missing-file', 'missing-reference']) {
     const report = await runFrontendSmoke({
       baseUrl: process.env.SITE_URL,
       expectedSha: process.env.GITHUB_SHA,
       expectedManifest: reviewed,
       fetchImpl: async url => {
-        if (injectFault && url.pathname === deskScript) return new Response(null, { status: 404 });
+        if (fault === 'missing-file' && url.pathname === deskScript) return new Response(null, { status: 404 });
         const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
         const type = { html: 'text/html', json: 'application/json', js: 'text/javascript', css: 'text/css' };
-        const body = await readFile(new URL('.' + path, artifact));
+        let body = await readFile(new URL('.' + path, artifact), 'utf8');
+        if (fault === 'missing-reference' && url.pathname === '/futures-intelligence/') {
+          const original = body;
+          body = body.replace(/<script\b[^>]*\bsrc="\/assets\/futures-intelligence\.js"[^>]*><\/script>/i, '');
+          assert.notEqual(body, original, 'fixture must remove the emitted Desk script tag');
+        }
         return new Response(body, {
           headers: { 'content-type': type[path.split('.').at(-1)], 'content-security-policy': "frame-src 'self'" },
         });
@@ -139,8 +166,14 @@ test('checks the generated build before and after a required Desk asset fault', 
     });
     const failures = report.results.filter(result => !result.ok);
     assert.equal(report.terminalCutover, reviewed.terminalCutover);
-    assert.equal(report.ok, !injectFault, JSON.stringify(failures));
-    assert.deepEqual(failures, injectFault
-      ? [{ path: deskScript, status: 404, ok: false, requiredBy: ['/futures-intelligence/'] }] : []);
+    assert.equal(report.ok, fault === null, JSON.stringify(failures));
+    if (fault === 'missing-reference') {
+      assert.deepEqual(failures, [{
+        path: '/futures-intelligence/', status: 200, ok: false, missingAssetReferences: [deskScript],
+      }]);
+    } else {
+      assert.deepEqual(failures, fault === 'missing-file'
+        ? [{ path: deskScript, status: 404, ok: false, requiredBy: ['/futures-intelligence/'] }] : []);
+    }
   }
 });
