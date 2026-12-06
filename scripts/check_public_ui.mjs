@@ -3076,6 +3076,7 @@ try {
   assert.equal(await workspace.locator('#accountMessage.error').count(), 0,
     await workspace.locator('#accountMessage').first().textContent());
   await workspace.getByRole('heading', { name: 'Performance overview' }).waitFor();
+  assert.equal(await workspace.locator('#identity').innerText(), 'Signed in');
   await assertNamedIcons(workspace, '.workspace-tabs');
   for (const tabId of ['journal','watchlists','research','alerts','account','overview']) {
     const control = workspace.locator('[data-tab="' + tabId + '"]');
