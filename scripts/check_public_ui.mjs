@@ -701,7 +701,12 @@ try {
   assert.equal(await checkpoint.locator('[data-video-study]').count(), 0);
   assert.ok(await checkpoint.getByText('VIDEO NEEDED', { exact: true }).isVisible());
   await checkpoint.close();
-  const notebook = await fixturePage({ viewport: { width: 320, height: 900 } });
+  const notebookContext = await browser.newContext({
+    viewport: { width: 320, height: 900 }, serviceWorkers: 'block',
+  });
+  await notebookContext.route('**/*', blockExternal);
+  const notebook = await notebookContext.newPage();
+  evidence.track(notebook);
   await notebook.goto(lessonUrl + '#lesson-drafts');
   await notebook.getByRole('link', { name: 'Open notebook for this lesson', exact: true }).press('Enter');
   await notebook.waitForURL(site + '/academy/notes/?lesson=listed-futures-market-basics*');
@@ -752,10 +757,9 @@ try {
   await noteSave.press('Enter');
   await savedNote();
   assert.equal(new URL(notebook.url()).searchParams.get('note'), firstNoteId);
-  const staleNotebook = await notebook.context().newPage();
+  const staleNotebook = await notebookContext.newPage();
   try {
     evidence.track(staleNotebook);
-    await staleNotebook.route('**/*', blockExternal);
     await staleNotebook.goto(notebook.url());
     const staleBody = staleNotebook.getByLabel('Note body (Markdown)', { exact: true });
     await staleNotebook.getByText('Saved on this device.', { exact: true }).waitFor();
@@ -790,7 +794,7 @@ try {
   assert.equal(await noteBody.inputValue(), 'Evidence B');
   await notebook.goBack();
   await notebook.waitForURL(lessonUrl + '#lesson-drafts');
-  await notebook.close();
+  await notebookContext.close();
   const assessment = await fixturePage({ viewport: { width: 320, height: 900 } });
   await assessment.goto(lessonUrl + '#study-section-18');
   await assessment.getByRole('link', { name: 'Open graded assessment', exact: true }).press('Enter');
