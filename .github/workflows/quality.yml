@@ -93,28 +93,34 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run worker:dry-run
-      - name: Check responsive public pages in Chromium
+      - name: Check browser smoke and compatibility
         id: browser
         env:
           FINANCE_OS_VISUAL_BASE: ${{ github.event.pull_request.base.sha }}
           QA_BROWSER_EVIDENCE: ${{ runner.temp }}/qa-chromium.json
-          QA_COMPAT_EVIDENCE: ${{ runner.temp }}/qa-firefox.json
-        if: matrix.cutover == '0'
+          QA_COMPAT_EVIDENCE: ${{ runner.temp }}/qa-browser-compat.json
         run: |
           npm install --prefix "$RUNNER_TEMP/public-ui" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/public-ui/node_modules/.bin/playwright" install --with-deps chromium firefox
+          engines=(chromium)
+          if [[ "$ICT_TERMINAL_CUTOVER" == '0' ]]; then engines+=(firefox); fi
+          "$RUNNER_TEMP/public-ui/node_modules/.bin/playwright" install --with-deps "${engines[@]}"
           python3 scripts/serve_public_ui.py &
           for attempt in {1..20}; do
             if curl --fail --silent http://127.0.0.1:8798/ > /dev/null; then break; fi
             sleep 1
           done
-          node scripts/check_public_ui.mjs "$RUNNER_TEMP/public-ui" "$RUNNER_TEMP/public-ui-screenshots"
-          node scripts/check_browser_compat.mjs "$RUNNER_TEMP/public-ui" firefox
+          if [[ "$ICT_TERMINAL_CUTOVER" == '0' ]]; then
+            node scripts/check_public_ui.mjs "$RUNNER_TEMP/public-ui" "$RUNNER_TEMP/public-ui-screenshots"
+            engine=firefox
+          else
+            engine=chromium
+          fi
+          node scripts/check_browser_compat.mjs "$RUNNER_TEMP/public-ui" "$engine" "$RUNNER_TEMP/public-ui-screenshots"
       - name: Archive desktop and phone screenshots
-        if: always() && matrix.cutover == '0'
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: public-ui-screenshots
+          name: ${{ matrix.cutover == '0' && 'public-ui-screenshots' || 'public-ui-screenshots-cutover-1' }}
           path: ${{ runner.temp }}/public-ui-screenshots/
 
       - name: Compare clean standard and cutover route manifests
@@ -144,5 +150,5 @@ jobs:
             ${{ runner.temp }}/qa-content.json
             ${{ runner.temp }}/qa-cutover-content.json
             ${{ runner.temp }}/qa-chromium.json
-            ${{ runner.temp }}/qa-firefox.json
+            ${{ runner.temp }}/qa-browser-compat.json
           if-no-files-found: error
