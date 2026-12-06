@@ -740,6 +740,7 @@ body {font-size: var(--os-body-size)}
   color:var(--os-ink);font-size:var(--os-card-title);
 }
 .os-main-column :is(.module-card,.directory-card,.news-card,.macro-card,.economic-provider-card) p{color:var(--os-muted)}
+.os-main-column .directory-card{overflow-wrap:anywhere}
 .os-main-column :is(.module-card .card-cta,.directory-card a,.news-card a),
 .os-futures-desk .fi-contract-foot span:last-child{color:var(--os-action)}
 .os-futures-desk .fi-contract-card :is(.fi-contract-name,.fi-contract-role,.fi-contract-foot){color:var(--os-muted)}
