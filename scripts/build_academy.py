@@ -111,10 +111,11 @@ def _is_verified_lesson_video(record, lesson_id):
     try:
         parsed = urlparse(url)
         host = parsed.netloc.lower()
+        query = parse_qs(parsed.query, keep_blank_values=True)
         if parsed.scheme != "https":
             return False
         if host in ("youtube.com", "www.youtube.com", "m.youtube.com") and parsed.path == "/watch":
-            ids = parse_qs(parsed.query, keep_blank_values=True).get("v", [])
+            ids = query.get("v", [])
         elif host in ("youtu.be", "www.youtu.be"):
             ids = [parsed.path.removeprefix("/")]
         else:
@@ -133,6 +134,12 @@ def _is_verified_lesson_video(record, lesson_id):
         dates_valid = False
     concept_ids = record.get("conceptIds") or []
     segment = (record.get("segments") or {}).get(lesson_id) or {}
+    start = segment.get("startSeconds")
+    offsets = query.get("t", []) + query.get("start", [])
+    if type(start) is int and start >= 0 and offsets:
+        if (len(offsets) != 1 or not re.fullmatch(r"\d{1,7}s?", offsets[0])
+                or int(offsets[0].removesuffix("s")) != start):
+            return False
     shared_video_segment_ok = len(concept_ids) <= 1 or (
         type(segment.get("startSeconds")) is int
         and type(segment.get("endSeconds")) is int
