@@ -139,6 +139,15 @@ export function mountChartPractice(root, exercise) {
   }
   type.addEventListener('change', selection);
   selection();
+
+  function resetAttemptInputs() {
+    form.reset();
+    start.value = end.value = '';
+    action.selectedIndex = 0;
+    reason.value = '';
+    selection();
+  }
+
   function candleOptions(select, bars) {
     const old = select.value;
     select.replaceChildren();
@@ -159,6 +168,7 @@ export function mountChartPractice(root, exercise) {
         stop();
         record = row;
         attempt = row.value;
+        resetAttemptInputs();
         render(true);
         boundary.focus();
       });
@@ -230,8 +240,7 @@ export function mountChartPractice(root, exercise) {
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id));
       record = records.find(row => !fixture.replay || row.value.cursor < fixture.bars.length) ?? records[0];
       attempt = record?.value ?? newChartAttempt(fixture, crypto.randomUUID());
-      corner = null;
-      reason.value = label.value = price.value = endPrice.value = '';
+      resetAttemptInputs();
       pending = null;
       busy = conflict = dirty = false;
       workspace.hidden = false;
@@ -359,7 +368,7 @@ export function mountChartPractice(root, exercise) {
     if (!current() || dirty || pending || conflict) return;
     attempt = newChartAttempt(fixture, crypto.randomUUID());
     record = null;
-    reason.value = '';
+    resetAttemptInputs();
     render(true);
     status.textContent = 'New attempt ready. Earlier saved evidence is available below.';
     boundary.focus();
