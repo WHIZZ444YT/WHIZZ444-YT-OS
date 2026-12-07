@@ -172,7 +172,12 @@
    const all=allExercisesDone(record),quizOk=allQuestionsCorrect(record.quizAnswers||[]);
    const complete=all&&quizOk;
    if(markBtn)markBtn.disabled=!complete;
-   if(message&&markBtn)message.textContent=complete?"All requirements met. You can mark this content version complete.":"Complete every practice check and answer all knowledge-check questions correctly.";
+   if(!message||!markBtn)return;
+   if(record.status==="completed"){
+    message.textContent="Lesson completed. Your progress is saved.";
+   }else{
+    message.textContent=complete?"All requirements met. You can mark this content version complete.":"Complete every practice check and answer all knowledge-check questions correctly.";
+   }
   }
   function update(){
    const done=checks.map((x,i)=>x.checked?i:null).filter(x=>x!==null);
@@ -190,8 +195,8 @@
    const old=progressMap()[slug]||saved;
    const record={...old,status:old.status==="completed"?"in-progress":"completed",score:currentScore(),completedAt:old.status==="completed"?null:new Date().toISOString(),exerciseDone:checks.map((x,i)=>x.checked?i:null).filter(x=>x!==null),quizAnswers:[...answers],contentVersion:Number(versionOf(root)),lessonVersion:"part-2-v2",updatedAt:new Date().toISOString()};
    setRecord(slug,record);markBtn.textContent=record.status==="completed"?"Mark incomplete":"Complete lesson after all checks";
-   if(message)message.textContent=record.status==="completed"?"Lesson completed. Your progress is saved.":"Lesson reopened for review.";
    paint(root,record,record.exerciseDone.length,checks.length);refreshCompletion(record);syncRecord(slug,record,syncEl);
+   if(message&&record.status!=="completed")message.textContent="Lesson reopened for review.";
   });
   paint(root,saved,(saved.exerciseDone||[]).length,checks.length);
   refreshCompletion(saved);

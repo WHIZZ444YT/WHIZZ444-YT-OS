@@ -536,14 +536,19 @@ try {
       } finally { db.close(); }
     }, { id, status });
 
+    const message = lesson.locator('[data-progress-message]');
+    const savedMessage = 'Lesson completed. Your progress is saved.';
     await mark.click();
+    assert.equal(await message.textContent(), savedMessage);
     await waitForSavedStatus('completed');
     await mark.click();
+    assert.equal(await message.textContent(), 'Lesson reopened for review.');
     await waitForSavedStatus('in-progress');
     await mark.click();
     await waitForSavedStatus('completed');
     await completion.reload();
     await lesson.locator('[data-progress-status]').filter({ hasText: /^Completed$/ }).waitFor();
+    assert.equal(await message.textContent(), savedMessage);
     await waitForSavedStatus('completed');
 
     await completion.goto(site + '/academy/progress/');
