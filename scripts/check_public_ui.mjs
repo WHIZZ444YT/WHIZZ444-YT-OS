@@ -817,6 +817,34 @@ try {
   await notebook.goBack();
   await notebook.waitForURL(lessonUrl + '#lesson-drafts');
   await notebookContext.close();
+  const replayReset = await fixturePage({ viewport: { width: 1024, height: 900 } });
+  try {
+    await replayReset.goto(site + '/academy/practice/13/?chart=1&instrument=NQ');
+    const practice = replayReset.locator('[data-ict-practice="13"]');
+    const boundary = practice.locator('[data-visible-bars]');
+    const reason = practice.getByLabel('Evidence at the current candle');
+    const label = practice.getByLabel('Optional label');
+    const type = practice.getByLabel('Drawing type');
+    await reason.fill('Synthetic replay decision before resetting');
+    await practice.getByRole('button', { name: 'Save decision and step forward' }).click();
+    await practice.locator('[data-visible-bars="5"]').waitFor();
+    await type.selectOption('Range rectangle');
+    await label.fill('Unsaved rectangle');
+    await practice.getByLabel('End price').fill('20008');
+    await practice.getByRole('button', { name: 'Start another attempt' }).click();
+    assert.equal(await boundary.getAttribute('data-visible-bars'), '4');
+    assert.equal(await type.inputValue(), 'Horizontal level');
+    assert.equal(await label.inputValue(), '');
+    assert.equal(await practice.getByLabel('End price', { exact: true }).inputValue(), '');
+    await practice.getByText('Other saved attempts', { exact: true }).click();
+    await label.fill('Unsaved label on the new attempt');
+    await practice.getByRole('button', { name: /5 closed candles/ }).click();
+    assert.equal(await boundary.getAttribute('data-visible-bars'), '5');
+    assert.equal(await label.inputValue(), '');
+    assert.match(await practice.getByRole('listitem').filter({ hasText: 'Synthetic replay decision before resetting' }).textContent(), /Bar 4/);
+  } finally {
+    await replayReset.close();
+  }
   const assessment = await fixturePage({ viewport: { width: 320, height: 900 } });
   await assessment.goto(lessonUrl + '#study-section-18');
   await assessment.getByRole('link', { name: 'Open graded assessment', exact: true }).press('Enter');
