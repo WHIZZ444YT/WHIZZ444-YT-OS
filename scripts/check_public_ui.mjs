@@ -2525,7 +2525,8 @@ try {
     if (paletteRequests === 2) { await route.fulfill({status:503}); return; }
     await route.continue();
   });
-  await palettePage.goto(site+'/academy/learn/c17/');
+  const paletteOrigin = '/academy/learn/c01/';
+  await palettePage.goto(site + paletteOrigin);
   assert.equal(paletteRequests,0);
   const shellSearch = palettePage.locator('.os-global-search');
   await shellSearch.focus();
@@ -2570,11 +2571,13 @@ try {
   await paletteInput.press('ArrowDown');
   const paletteDestination = await palettePage.evaluate(() => document.activeElement.getAttribute('href'));
   assert.match(paletteDestination,/^\/academy\/learn\//);
+  assert.notEqual(paletteDestination, paletteOrigin);
   assert.ok(await palettePage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
     document.querySelector('.os-command-palette').scrollWidth<=document.querySelector('.os-command-palette').clientWidth+1));
   await palettePage.keyboard.press('Enter');
   await palettePage.waitForURL(site+paletteDestination);
   await palettePage.goBack();
+  await palettePage.waitForURL(site + paletteOrigin);
   await palettePage.setViewportSize({width:1440,height:900});
   await palettePage.evaluate(() => {
     localStorage.setItem('ictfos.journal.v1',JSON.stringify([{title:'Private fixture title'}]));
