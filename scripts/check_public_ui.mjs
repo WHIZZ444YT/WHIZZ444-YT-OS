@@ -2529,7 +2529,10 @@ try {
 
   await page.goto(site + '/search/?q=qa17-nonexistent-lesson-zxq');
   await page.getByText('No results. Try a symbol, a lesson ID or a different category.').waitFor();
-  assert.equal(await page.locator('[data-results] a').count(), 0);
+  const emptyResults = page.locator('[data-results]');
+  assert.equal(await emptyResults.locator('section a').count(), 0);
+  await emptyResults.getByRole('heading', {name:'Quick navigation', exact:true}).waitFor();
+  assert.ok(await emptyResults.getByRole('link', {name:'ICT Academy', exact:true}).isVisible());
 
   const reportPath = '/research/reports/#report-fomc';
   for (const method of ['mouse', 'keyboard']) {
