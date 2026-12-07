@@ -2525,7 +2525,8 @@ try {
     if (paletteRequests === 2) { await route.fulfill({status:503}); return; }
     await route.continue();
   });
-  await palettePage.goto(site+'/');
+  const paletteOrigin = '/academy/learn/c01/';
+  await palettePage.goto(site + paletteOrigin);
   assert.equal(paletteRequests,0);
   const shellSearch = palettePage.locator('.os-global-search');
   await shellSearch.focus();
@@ -2537,11 +2538,22 @@ try {
   await palettePage.keyboard.press('Escape');
   await palette.waitFor({state:'detached'});
   assert.ok(await shellSearch.evaluate(node=>node===document.activeElement));
+  const nextPaletteControl = palettePage.locator('#osThemeToggle');
+  const previousPaletteTheme = await nextPaletteControl.getAttribute('aria-pressed');
+  await palettePage.keyboard.press('Tab');
+  assert.ok(await nextPaletteControl.evaluate(node => node === document.activeElement));
+  await palettePage.keyboard.press('Enter');
+  assert.notEqual(await nextPaletteControl.getAttribute('aria-pressed'), previousPaletteTheme);
+  await shellSearch.focus();
   releasePalette();
   await palettePage.keyboard.press('Meta+k');
   await palette.getByText(/Search is unavailable/).waitFor();
-  await palette.getByRole('button',{name:'Retry search'}).press('Enter');
+  const retrySearch = palette.getByRole('button',{name:'Retry search'});
+  const paletteInput = palette.getByRole('searchbox',{name:'Search public content'});
+  await retrySearch.press('Enter');
+  assert.ok(await paletteInput.evaluate(node => node === document.activeElement));
   await palette.getByRole('heading',{name:'Quick navigation'}).waitFor();
+  assert.ok(await paletteInput.evaluate(node => node === document.activeElement));
   const paletteClose = palette.getByRole('button', {name:'Close', exact:true});
   const fullSearch = palette.getByRole('link', {name:'Open full search'});
   await fullSearch.focus();
@@ -2552,7 +2564,6 @@ try {
   await palettePage.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   assert.ok(await palette.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
   await palettePage.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
-  const paletteInput = palette.getByRole('searchbox',{name:'Search public content'});
   const paletteCategory = palette.getByLabel('Category');
   await paletteCategory.selectOption('concept');
   await paletteInput.fill('Inversion');
@@ -2560,11 +2571,13 @@ try {
   await paletteInput.press('ArrowDown');
   const paletteDestination = await palettePage.evaluate(() => document.activeElement.getAttribute('href'));
   assert.match(paletteDestination,/^\/academy\/learn\//);
+  assert.notEqual(paletteDestination, paletteOrigin);
   assert.ok(await palettePage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
     document.querySelector('.os-command-palette').scrollWidth<=document.querySelector('.os-command-palette').clientWidth+1));
   await palettePage.keyboard.press('Enter');
   await palettePage.waitForURL(site+paletteDestination);
   await palettePage.goBack();
+  await palettePage.waitForURL(site + paletteOrigin);
   await palettePage.setViewportSize({width:1440,height:900});
   await palettePage.evaluate(() => {
     localStorage.setItem('ictfos.journal.v1',JSON.stringify([{title:'Private fixture title'}]));
