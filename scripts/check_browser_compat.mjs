@@ -57,11 +57,14 @@ try {
       await opener.press('Enter');
       const palette = page.getByRole('dialog',{name:'Search the site'});
       await palette.waitFor();
-      await palette.getByRole('searchbox').fill('C17');
+      const field = palette.getByRole('searchbox');
+      await field.fill('C17');
       const result = palette.locator('a[href="/academy/learn/c17/"]');
       const failure = palette.getByText(/Search is unavailable/);
       await result.or(failure).first().waitFor();
       assert.ok(await result.isVisible(), engine + ' did not load command search without the optional AbortSignal helpers');
+      // Some engines handle Escape on a nonempty search field before the dialog sees it.
+      await field.clear();
       await page.keyboard.press('Escape');
       await palette.waitFor({state:'detached'});
       assert.ok(await opener.evaluate(node => node === document.activeElement));
