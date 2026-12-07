@@ -26,7 +26,7 @@ export function dashboardActivity(lessonRows, values) {
   const bookmarks = values.bookmarks.filter(row => row.value?.saved === true && typeof row.value.key === 'string');
   const recentBookmark = bookmarks.map(row => row.updatedAt).filter(at => Number.isFinite(Date.parse(at))).sort().at(-1);
   return { latestQuiz, drafts: drafts.size, goals, bookmarks: bookmarks.length, recentBookmark,
-    notes: values.notes.filter(row => typeof row.value?.body === 'string' && row.value.body.trim() && !row.value.deletedAt).length };
+    notes: values.notes.filter(row => !row.tombstone && row.value && !row.value.deletedAt).length };
 }
 
 export function dashboardState(lessons, tracks, rows, pointer) {

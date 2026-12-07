@@ -5,7 +5,13 @@ import {dashboardActivity, dashboardState} from '../assets/academy-dashboard.mjs
 test('dashboard counts saved device records and chooses the latest graded evidence', () => {
   const row = (value, updatedAt) => ({ value, updatedAt });
   const activity = dashboardActivity([{ score: 90, at: '2026-12-01T10:00:00Z' }], {
-    notes: [row({ body: 'A study note' }), row({ body: ' ' }), row({ body: 'Deleted', deletedAt: '2026-12-02' })],
+    notes: [
+      row({ title: '', body: 'A study note' }),
+      row({ title: 'Title only', body: '' }),
+      row({ title: '', body: '', tags: ['liquidity'] }),
+      row({ body: 'Deleted', deletedAt: '2026-12-02' }),
+      { ...row({ title: 'Removed', body: '' }), tombstone: true },
+    ],
     drafts: [row({ assignmentId: 'started', body: 'Work' }), row({ assignmentId: 'done', body: 'Submitted' })],
     submissions: [row({ assignmentId: 'done' })],
     goals: [row({ metric: 'learning-activities', daily: 2, weekly: 8 })],
@@ -14,7 +20,7 @@ test('dashboard counts saved device records and chooses the latest graded eviden
       row({ score: null, questionCount: 0, submittedAt: '2026-12-03T10:00:00Z' })],
   });
   assert.equal(activity.latestQuiz.score,72);
-  assert.equal(activity.notes,1);
+  assert.equal(activity.notes,3);
   assert.equal(activity.drafts,1);
   assert.equal(activity.bookmarks,1);
   assert.equal(activity.recentBookmark,'2026-12-02T10:00:00Z');
