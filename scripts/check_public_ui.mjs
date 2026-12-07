@@ -2513,6 +2513,39 @@ try {
   assert.equal(await publicCategory.inputValue(),'concept');
   await page.reload();
   assert.equal(await publicCategory.inputValue(),'concept');
+  const lessonPath = '/ict-futures/academy/ifvg-reversal-model.html';
+  for (const query of ['Inversion FVG (IFVG) Reversal Model', '  iNvErSiOn FvG (iFvG) rEvErSaL mOdEl  ']) {
+    await page.goto(site + '/search/?category=lesson&q=' + encodeURIComponent(query));
+    const result = page.locator(`[data-results] a[href="${lessonPath}"]`);
+    await result.waitFor();
+    assert.equal(await result.count(), 1);
+    await result.click();
+    await page.waitForURL(site + lessonPath);
+    assert.match(await page.locator('main h1').innerText(), /Reversal Model/i);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+    assert.equal(new URL(canonical).pathname, lessonPath);
+    assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), canonical);
+  }
+
+  await page.goto(site + '/search/?q=qa17-nonexistent-lesson-zxq');
+  await page.getByText('No results. Try a symbol, a lesson ID or a different category.').waitFor();
+  assert.equal(await page.locator('[data-results] a').count(), 0);
+
+  const reportPath = '/research/reports/#report-fomc';
+  for (const method of ['mouse', 'keyboard']) {
+    await page.goto(site + '/search/?category=report&q=FOMC');
+    const result = page.locator(`[data-results] a[href="${reportPath}"]`);
+    if (method === 'mouse') await result.click();
+    else await result.press('Enter');
+    await page.waitForURL(site + reportPath);
+    await page.reload();
+    assert.equal(page.url(), site + reportPath);
+    const target = page.locator('#report-fomc');
+    await target.waitFor();
+    assert.match(await target.innerText(), /FOMC statements and minutes/i);
+  }
+  console.log('Verified equivalent lesson queries, empty search recovery, and mouse and keyboard navigation to a report fragment.');
+
   const palettePage = await fixturePage({viewport:{width:320,height:844}});
   let paletteRequests = 0;
   let releasePalette;

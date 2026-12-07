@@ -2,6 +2,9 @@
 from __future__ import annotations
 import json, re, sys, subprocess, tempfile
 from pathlib import Path
+from html import unescape
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 ROOT=Path(__file__).resolve().parents[1]
 errors=[]; checks=[]
 def ok(name, condition, detail=''):
@@ -386,7 +389,24 @@ if dist.exists():
     ok('Sitemap excludes retired research, prediction and archive routes',
        all(x not in sitemap for x in ['/prediction-markets/','/research/</loc>','/legacy/']))
     ok('Public Sessions is included in the configured sitemap', (not __import__('os').getenv('SITE_URL')) or '/sessions/' in sitemap)
-    if __import__('os').getenv('SITE_URL'):
+    if getenv('SITE_URL'):
+        incomplete = []
+        for item in ElementTree.fromstring(sitemap).findall('.//{*}loc'):
+            url = item.text
+            location = urlsplit(url)
+            page = dist / location.path.lstrip('/')
+            if location.path.endswith('/'):
+                page /= 'index.html'
+            head = page.read_text(encoding='utf-8').partition('</head>')[0]
+            social = dict(re.findall(r'<meta property="(og:[^"]+)" content="([^"]*)">', head))
+            image = urlsplit(unescape(social.get('og:image', '')))
+            if (not social.get('og:title', '').strip() or not social.get('og:type', '').strip()
+                    or unescape(social.get('og:url', '')) != url
+                    or image.scheme not in {'https', 'http'} or not image.netloc
+                    or (image.netloc == location.netloc and not (dist / image.path.lstrip('/')).is_file())):
+                incomplete.append(location.path)
+        ok('All sitemap pages have complete Open Graph identity and image metadata',
+           not incomplete, f'{len(incomplete)} affected routes: {", ".join(incomplete[:8])}' if incomplete else '')
         ok('Part 1 canonical routes are discoverable in the indexable sitemap',
            all(x in sitemap for x in ['/contract-specs/','/risk/','/futures-intelligence/','/academy/']) and
            all(x not in sitemap for x in ['/tools/','/prediction-markets/','/legacy/']))

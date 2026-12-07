@@ -310,6 +310,27 @@ def card(title, desc, href, eyebrow='Explore', tag=''):
     tag_html = f"<span class='card-tag'>{escape(tag)}</span>" if tag else ''
     return f'<a class="module-card" href="{escape(href)}"><span class="card-eyebrow">{escape(eyebrow)}</span><h3>{escape(title)}</h3><p>{escape(desc)}</p><span class="card-cta">Open module →</span>{tag_html}</a>'
 
+def complete_public_open_graph(page, canonical_url):
+    markup = page.read_text(encoding='utf-8')
+    head, boundary, body = markup.partition('</head>')
+    if not boundary:
+        raise ValueError(f'Missing head in sitemap page: {page}')
+    title = re.search(r'<title>(.*?)</title>', head, re.S)
+    if not title:
+        raise ValueError(f'Missing title in sitemap page: {page}')
+    required = {
+        'og:title': unescape(title[1]),
+        'og:type': 'website',
+        'og:image': SITE_URL + '/assets/social-card.png',
+        'og:url': canonical_url,
+    }
+    existing = set(re.findall(r'<meta property="(og:[^"]+)"', head))
+    additions = ''.join(f'<meta property="{name}" content="{escape(value, quote=True)}">'
+                        for name, value in required.items() if name not in existing)
+    if additions:
+        write(page, head + additions + boundary + body)
+
+
 def redirect_page(title, target):
     absolute = SITE_URL + target if SITE_URL else target
     safe = escape(absolute, quote=True)
@@ -1277,7 +1298,13 @@ def build():
         urls.append('/ict-futures/academy/tutorials/')
         urls += [f'/ict-futures/academy/tutorials/{p.name}' for p in (DIST/'ict-futures/academy/tutorials').glob('*.html') if p.name != 'index.html']
         excluded = {'/account/', '/ict-futures/'}
-        xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{escape(SITE_URL+u)}</loc></url>' for u in sorted(set(urls)-excluded))+'</urlset>'
+        sitemap_routes = sorted(set(urls) - excluded)
+        for route in sitemap_routes:
+            page = DIST / route.lstrip('/')
+            if route.endswith('/'):
+                page /= 'index.html'
+            complete_public_open_graph(page, SITE_URL + route)
+        xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{escape(SITE_URL+u)}</loc></url>' for u in sitemap_routes)+'</urlset>'
         write(DIST/'sitemap.xml',xml)
         write(DIST/'robots.txt',f'User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n')
     else:
