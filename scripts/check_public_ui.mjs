@@ -3217,10 +3217,11 @@ try {
         document.body.classList.toggle('os-dark', value === 'dark');
         document.body.classList.toggle('os-light', value === 'light');
       }, theme);
-      const labels = await workspace.locator('#tab-journal .workspace-card label').evaluateAll(sampleTextContrast);
-      assert.ok(labels.length > 0);
-      for (const label of labels) {
-        assert.ok(label.ratio >= 4.5, `Journal ${theme} label "${label.label}" contrast ${label.ratio.toFixed(2)}`);
+      const samples = await workspace.locator(
+        '#tab-journal .workspace-card :is(label,.small-muted)').evaluateAll(sampleTextContrast);
+      assert.ok(samples.some(sample => sample.label.startsWith('Realized P&L')));
+      for (const sample of samples) {
+        assert.ok(sample.ratio >= 4.5, `Journal ${theme} text "${sample.label}" contrast ${sample.ratio.toFixed(2)}`);
       }
     }
   } finally {
