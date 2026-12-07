@@ -17,7 +17,9 @@
   line-height: 1.5;
 }
 
-#tab-journal .workspace-card > p { color: var(--os-muted); }
+#tab-journal .workspace-card > p,
+#tab-journal .workspace-card .small-muted { color: var(--os-muted); }
+#tab-journal .workspace-card label { color: var(--os-text); }
 #tab-journal .journal-workspace > div { min-inline-size: 0; }
 #tab-journal :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 2px; }
 #tab-journal .journal-calendar { inline-size: 100%; min-inline-size: 0; max-inline-size: 34rem; table-layout: fixed; text-align: center; }

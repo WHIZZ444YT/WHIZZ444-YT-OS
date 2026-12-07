@@ -3223,6 +3223,28 @@ try {
   assert.ok(await workspace.locator('#tab-alerts').isVisible());
   await workspace.goForward();
   await tradeTable.waitFor();
+  const journalCalendarSummary = workspace.getByText('Trade calendar (UTC)', { exact: true });
+  await journalCalendarSummary.click();
+  await workspace.locator('#journalCalendarMonth').waitFor();
+  const originalJournalTheme = await workspace.locator('body').getAttribute('class');
+  try {
+    for (const theme of ['dark', 'light']) {
+      await workspace.evaluate(async value => {
+        document.body.classList.toggle('os-dark', value === 'dark');
+        document.body.classList.toggle('os-light', value === 'light');
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, theme);
+      const samples = await workspace.locator(
+        '#tab-journal .workspace-card :is(label,.small-muted)').evaluateAll(sampleTextContrast);
+      assert.ok(samples.some(sample => sample.label.startsWith('Realized P&L')));
+      for (const sample of samples) {
+        assert.ok(sample.ratio >= 4.5, `Journal ${theme} text "${sample.label}" contrast ${sample.ratio.toFixed(2)}`);
+      }
+    }
+  } finally {
+    await workspace.locator('body').evaluate((body, classes) => body.className = classes, originalJournalTheme);
+    await journalCalendarSummary.click();
+  }
   assert.equal(await tradeTable.getByRole('button', { name: 'Edit', exact: true }).first().locator('svg').getAttribute('width'), '16');
   assert.equal(await tradeTable.locator('td').first().evaluate(node => getComputedStyle(node).fontVariantNumeric), 'tabular-nums');
   await assertNamedIcons(workspace, '.workspace-table-wrap');
