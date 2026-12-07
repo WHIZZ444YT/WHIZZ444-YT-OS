@@ -3126,15 +3126,32 @@ try {
   await workspace.getByRole('heading', { name: 'Performance overview' }).waitFor();
   assert.equal(await workspace.locator('#identity').innerText(), 'Signed in');
   await assertNamedIcons(workspace, '.workspace-tabs');
+  const accountTabState = async (tabId, action) => {
+    const label = `${tabId} after ${action}`;
+    const selected = workspace.locator(`[data-tab="${tabId}"][aria-current="true"]`);
+    const panel = workspace.locator(`#tab-${tabId}`);
+    await selected.waitFor();
+    await panel.waitFor();
+    assert.equal(await workspace.locator('.workspace-tab-panel:visible').count(), 1, label);
+    assert.ok((await panel.innerText()).trim(), label + ' has no panel content');
+    return {
+      title: await workspace.title(),
+      headings: await panel.getByRole('heading').allTextContents(),
+    };
+  };
   for (const tabId of ['journal','watchlists','research','alerts','account','overview']) {
-    const control = workspace.locator('[data-tab="' + tabId + '"]');
-    await control.press('Enter');
-    assert.equal(await control.getAttribute('aria-current'), 'true');
-    const panel = workspace.locator('#tab-' + tabId);
-    assert.ok(await panel.isVisible(), tabId);
-    assert.ok((await panel.innerText()).trim().length, tabId + ' is empty');
-    assert.equal(await workspace.locator('.workspace-tab-panel:visible').count(), 1);
+    const destination = site + '/account/' + (tabId === 'overview' ? '' : '#' + tabId);
+    await workspace.locator(`[data-tab="${tabId}"]`).click();
+    assert.equal(workspace.url(), destination, tabId + ' click destination');
+    const clicked = await accountTabState(tabId, 'click');
+    await workspace.goto('about:blank');
+    await workspace.goto(destination);
+    assert.deepEqual(await accountTabState(tabId, 'direct entry'), clicked, destination);
+    await workspace.reload();
+    assert.equal(workspace.url(), destination, tabId + ' reload destination');
+    assert.deepEqual(await accountTabState(tabId, 'reload'), clicked, destination);
   }
+  console.log('Verified click, direct entry and reload for all six Account tabs.');
   await workspace.getByRole('heading', { name: 'Daily realised P&L (UTC)', exact: true }).waitFor();
   assert.ok(await workspace.getByRole('img', { name: 'Daily realised P and L grouped by UTC date' }).isVisible());
   assert.ok(await workspace.getByText(/Recent trade timestamps use your device timezone/).isVisible());
