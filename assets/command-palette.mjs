@@ -64,7 +64,10 @@ export function openPalette(opener) {
   dialog.addEventListener('close', () => dispose(true), {once:true});
   dialog.addEventListener('cancel', event => { event.preventDefault(); dispose(true); });
   dialog.querySelector('[data-close]').addEventListener('click', () => dispose(true));
-  retry.addEventListener('click', load);
+  retry.addEventListener('click', () => {
+    field.focus();
+    load();
+  });
   form.addEventListener('input', render);
   form.addEventListener('submit', event => {
     event.preventDefault();
