@@ -3210,6 +3210,22 @@ try {
   assert.ok(await workspace.locator('#tab-alerts').isVisible());
   await workspace.goForward();
   await tradeTable.waitFor();
+  const originalJournalTheme = await workspace.locator('body').getAttribute('class');
+  try {
+    for (const theme of ['dark', 'light']) {
+      await workspace.evaluate(value => {
+        document.body.classList.toggle('os-dark', value === 'dark');
+        document.body.classList.toggle('os-light', value === 'light');
+      }, theme);
+      const labels = await workspace.locator('#tab-journal .workspace-card label').evaluateAll(sampleTextContrast);
+      assert.ok(labels.length > 0);
+      for (const label of labels) {
+        assert.ok(label.ratio >= 4.5, `Journal ${theme} label "${label.label}" contrast ${label.ratio.toFixed(2)}`);
+      }
+    }
+  } finally {
+    await workspace.locator('body').evaluate((body, classes) => body.className = classes, originalJournalTheme);
+  }
   assert.equal(await tradeTable.getByRole('button', { name: 'Edit', exact: true }).first().locator('svg').getAttribute('width'), '16');
   assert.equal(await tradeTable.locator('td').first().evaluate(node => getComputedStyle(node).fontVariantNumeric), 'tabular-nums');
   await assertNamedIcons(workspace, '.workspace-table-wrap');
