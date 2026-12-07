@@ -2525,7 +2525,7 @@ try {
     if (paletteRequests === 2) { await route.fulfill({status:503}); return; }
     await route.continue();
   });
-  await palettePage.goto(site+'/');
+  await palettePage.goto(site+'/academy/learn/c17/');
   assert.equal(paletteRequests,0);
   const shellSearch = palettePage.locator('.os-global-search');
   await shellSearch.focus();
@@ -2537,11 +2537,22 @@ try {
   await palettePage.keyboard.press('Escape');
   await palette.waitFor({state:'detached'});
   assert.ok(await shellSearch.evaluate(node=>node===document.activeElement));
+  const nextPaletteControl = palettePage.locator('#osThemeToggle');
+  const previousPaletteTheme = await nextPaletteControl.getAttribute('aria-pressed');
+  await palettePage.keyboard.press('Tab');
+  assert.ok(await nextPaletteControl.evaluate(node => node === document.activeElement));
+  await palettePage.keyboard.press('Enter');
+  assert.notEqual(await nextPaletteControl.getAttribute('aria-pressed'), previousPaletteTheme);
+  await shellSearch.focus();
   releasePalette();
   await palettePage.keyboard.press('Meta+k');
   await palette.getByText(/Search is unavailable/).waitFor();
-  await palette.getByRole('button',{name:'Retry search'}).press('Enter');
+  const retrySearch = palette.getByRole('button',{name:'Retry search'});
+  const paletteInput = palette.getByRole('searchbox',{name:'Search public content'});
+  await retrySearch.press('Enter');
+  assert.ok(await paletteInput.evaluate(node => node === document.activeElement));
   await palette.getByRole('heading',{name:'Quick navigation'}).waitFor();
+  assert.ok(await paletteInput.evaluate(node => node === document.activeElement));
   const paletteClose = palette.getByRole('button', {name:'Close', exact:true});
   const fullSearch = palette.getByRole('link', {name:'Open full search'});
   await fullSearch.focus();
@@ -2552,7 +2563,6 @@ try {
   await palettePage.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   assert.ok(await palette.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
   await palettePage.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
-  const paletteInput = palette.getByRole('searchbox',{name:'Search public content'});
   const paletteCategory = palette.getByLabel('Category');
   await paletteCategory.selectOption('concept');
   await paletteInput.fill('Inversion');
