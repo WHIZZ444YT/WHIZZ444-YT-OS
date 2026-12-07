@@ -21,7 +21,9 @@ if (screenshots) await mkdir(screenshots, { recursive: true });
 const browser = await playwright[engine].launch();
 try {
   for (const width of [320,1440]) {
-    const page = await browser.newPage({viewport:{width,height:900}, serviceWorkers:'block'});
+    const page = await browser.newPage({
+      viewport:{width,height:900}, locale:'en-US', timezoneId:'UTC', serviceWorkers:'block',
+    });
     evidence.track(page);
     try {
       await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
@@ -35,7 +37,7 @@ try {
       assert.equal(await es.getAttribute('aria-pressed'), 'true');
       assert.match(await page.locator('#fiSelectedTitle').innerText(), /S&P 500/);
       if (screenshots && width === 1440) {
-        await page.screenshot({ path: join(screenshots, 'dashboard-to-desk-cutover-' + cutover + '.png') });
+        await page.screenshot({ path: join(screenshots, engine + '-dashboard-to-desk-cutover-' + cutover + '.png') });
       }
       await page.goto(site + '/search/?q=C17');
       const concept = page.locator('[data-results] a[href="/academy/learn/c17/"]');
@@ -47,13 +49,49 @@ try {
       await concept.waitFor();
       await page.reload();
       await concept.waitFor();
+      await page.evaluate(() => {
+        Object.defineProperty(AbortSignal, 'any', { configurable:true, value:undefined });
+        Object.defineProperty(AbortSignal, 'timeout', { configurable:true, value:undefined });
+      });
       const opener = page.locator('.os-global-search');
       await opener.press('Enter');
-      await page.getByRole('dialog',{name:'Search the site'}).waitFor();
+      const palette = page.getByRole('dialog',{name:'Search the site'});
+      await palette.waitFor();
+      const field = palette.getByRole('searchbox');
+      await field.fill('C17');
+      const result = palette.locator('a[href="/academy/learn/c17/"]');
+      const failure = palette.getByText(/Search is unavailable/);
+      await result.or(failure).first().waitFor();
+      assert.ok(await result.isVisible(), engine + ' did not load command search without the optional AbortSignal helpers');
+      // Some engines handle Escape on a nonempty search field before the dialog sees it.
+      await field.clear();
       await page.keyboard.press('Escape');
-      await page.getByRole('dialog').waitFor({state:'detached'});
+      await palette.waitFor({state:'detached'});
       assert.ok(await opener.evaluate(node => node === document.activeElement));
-      console.log(engine + ' passed Dashboard-to-Desk and search at ' + width + 'px in cutover ' + cutover);
+      console.log(engine + ' passed Dashboard-to-Desk, C17 Back/reload and command search fallback at ' + width + 'px in cutover ' + cutover);
+    } finally { await page.close(); }
+  }
+  if (engine !== 'firefox' && cutover === 0) {
+    const page = await browser.newPage({
+      viewport:{width:390,height:844}, locale:'en-US', timezoneId:'UTC', hasTouch:true, serviceWorkers:'block',
+    });
+    evidence.track(page);
+    try {
+      await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
+      await page.goto(site + '/');
+      await page.getByRole('link', {name:/Open Futures Desk/}).tap();
+      await page.waitForURL(site + '/futures-intelligence/');
+      const firstTier = page.locator('#fiTierFilters [data-tier="T1"]');
+      const allTiers = page.locator('#fiTierFilters [data-tier="ALL"]');
+      await firstTier.tap();
+      assert.equal(await firstTier.getAttribute('aria-pressed'), 'true');
+      await page.setViewportSize({width:844,height:390});
+      await allTiers.tap();
+      assert.equal(await allTiers.getAttribute('aria-pressed'), 'true');
+      await page.setViewportSize({width:390,height:844});
+      assert.equal(await allTiers.getAttribute('aria-pressed'), 'true');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      console.log(engine + ' passed emulated touch navigation and filter selection after rotating');
     } finally { await page.close(); }
   }
 } finally { await browser.close(); }

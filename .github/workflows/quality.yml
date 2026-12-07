@@ -102,7 +102,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/public-ui" --no-audit --no-fund playwright@1.56.1
           engines=(chromium)
-          if [[ "$ICT_TERMINAL_CUTOVER" == '0' ]]; then engines+=(firefox); fi
+          if [[ "$ICT_TERMINAL_CUTOVER" == '0' ]]; then engines+=(firefox webkit); fi
           "$RUNNER_TEMP/public-ui/node_modules/.bin/playwright" install --with-deps "${engines[@]}"
           python3 scripts/serve_public_ui.py &
           for attempt in {1..20}; do
@@ -111,11 +111,14 @@ jobs:
           done
           if [[ "$ICT_TERMINAL_CUTOVER" == '0' ]]; then
             node scripts/check_public_ui.mjs "$RUNNER_TEMP/public-ui" "$RUNNER_TEMP/public-ui-screenshots"
-            engine=firefox
-          else
-            engine=chromium
           fi
-          node scripts/check_browser_compat.mjs "$RUNNER_TEMP/public-ui" "$engine" "$RUNNER_TEMP/public-ui-screenshots"
+          for engine in "${engines[@]}"; do
+            evidence="$QA_COMPAT_EVIDENCE"
+            if [[ "$ICT_TERMINAL_CUTOVER" == '0' && "$engine" != 'firefox' ]]; then
+              evidence="$RUNNER_TEMP/qa-browser-compat-$engine.json"
+            fi
+            QA_COMPAT_EVIDENCE="$evidence" node scripts/check_browser_compat.mjs "$RUNNER_TEMP/public-ui" "$engine" "$RUNNER_TEMP/public-ui-screenshots"
+          done
       - name: Archive desktop and phone screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -151,4 +154,5 @@ jobs:
             ${{ runner.temp }}/qa-cutover-content.json
             ${{ runner.temp }}/qa-chromium.json
             ${{ runner.temp }}/qa-browser-compat.json
+            ${{ runner.temp }}/qa-browser-compat-*.json
           if-no-files-found: error

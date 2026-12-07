@@ -34,19 +34,22 @@ export function openPalette(opener) {
     request = controller;
     retry.hidden = true;
     status.textContent = 'Loading public search…';
+    const deadline = setTimeout(() => controller.abort(), 8000);
     try {
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
-      const response = await fetch('/data/public-search.json', {signal});
+      const response = await fetch('/data/public-search.json', {signal:controller.signal});
       if (!response.ok) throw new Error('Search index unavailable');
       const records = prepareIndex(await response.json());
       if (!records.length) throw new Error('Search index is empty');
-      if (active !== state || request !== controller || controller.signal.aborted) return;
+      if (active !== state || request !== controller) return;
+      if (controller.signal.aborted) throw new Error('Search request timed out');
       index = records;
       render();
     } catch {
-      if (active !== state || request !== controller || controller.signal.aborted) return;
+      if (active !== state || request !== controller) return;
       status.textContent = 'Search is unavailable. Retry or open full search to browse the directory.';
       retry.hidden = false;
+    } finally {
+      clearTimeout(deadline);
     }
   }
   function dispose(restoreFocus) {
