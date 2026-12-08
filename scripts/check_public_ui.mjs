@@ -3502,6 +3502,30 @@ try {
   await contextForAccount.close();
 
   const strategy = await fixturePage();
+  const strategyStatuses = [];
+  await strategy.route('**/assets/runtime-config.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.FINANCE_OS_CONFIG = { supabaseUrl: '${site}/__strategy-fixture', supabaseAnonKey: 'fixture' };`,
+  }));
+  await strategy.addInitScript(() => {
+    sessionStorage.setItem('finance-os-supabase-session-v1', JSON.stringify({
+      access_token: 'strategy-fixture',
+      user: { id: '11111111-1111-4111-8111-111111111111' },
+    }));
+  });
+  await strategy.route(url => url.pathname.startsWith('/__strategy-fixture/'), async route => {
+    const request = route.request();
+    const table = new URL(request.url()).pathname.split('/').pop();
+    if (table === 'strategy_backtests' && request.method() === 'POST') {
+      return route.fulfill({ json: [{ id: 'fixture-run' }] });
+    }
+    if (table === 'strategy_backtests' && request.method() === 'PATCH') {
+      const status = request.postDataJSON().cloud_sync_status;
+      strategyStatuses.push(status);
+      return route.fulfill({ status: status === 'complete' ? 500 : 204 });
+    }
+    return route.fulfill({ json: [] });
+  });
   await strategy.goto(site + '/strategy-lab/');
   const resultsShortcut = strategy.getByRole('link', { name: '3. Results', exact: true });
   const resultSection = strategy.getByRole('region', { name: 'Strategy results', exact: true });
@@ -3546,6 +3570,10 @@ try {
   await strategy.waitForURL(site + '/strategy-lab/#strategyResults');
   assert.ok(await resultSection.getByRole('heading', { name: 'Out-of-sample holdout metrics' }).isVisible());
   assert.ok(await resultSection.evaluate(element => element === document.activeElement));
+  await strategy.locator('#strategyPersistRights').check();
+  await strategy.getByRole('button', { name: 'Run reproducible backtest' }).click();
+  await strategy.getByText('Cloud sync failed: Backtest finalization HTTP 500.', { exact: true }).waitFor();
+  assert.deepEqual(strategyStatuses, ['complete', 'partial']);
   const malformedCsv = csv.join('\n').replace(',100,101,99,100,', ',"10"0,101,99,100,');
   await strategy.locator('#strategyCsv').setInputFiles({
     name: 'malformed-price.csv', mimeType: 'text/csv', buffer: Buffer.from(malformedCsv),
