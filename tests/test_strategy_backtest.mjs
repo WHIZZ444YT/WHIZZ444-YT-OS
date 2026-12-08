@@ -59,7 +59,7 @@ function sampleCsv({signals = {3:"LONG",21:"SHORT",27:"LONG"}, count = 30} = {})
 }
 
 test("engine has a stable explicit version", () => {
-  assert.equal(ENGINE_VERSION, "p7.1.0");
+  assert.equal(ENGINE_VERSION, "p7.1.1");
 });
 
 test("CSV parser validates OHLC, timezone, sort order and one contract", () => {
@@ -181,6 +181,28 @@ test("next-bar entry and target fills use costs and return net expectancy", () =
   assert.equal(result.metrics.expectancyUsdPerTrade,246);
   assert.equal(result.metrics.profitFactorState,"no-losses");
   assert.ok(Math.abs(result.metrics.averageR-1.907)<0.000001);
+});
+
+test("decimal tick touches execute stops and targets on both sides", () => {
+  const opts = config({ tickSize: 0.01, tickValue: 5, stopTicks: 1, targetRR: 1,
+    maxContracts: 2, commissionPerSide: 1 });
+  const flat = (index, price, signal = 0) =>
+    makeBar(index, { open: price, high: price, low: price, close: price, signal });
+  const cases = [
+    { name: "long target", side: 1, entry: 100.01, high: 100.02, low: 100.01, reason: "target-limit", pnl: 10 },
+    { name: "short target", side: -1, entry: 100.02, high: 100.02, low: 100.01, reason: "target-limit", pnl: 10 },
+    { name: "long stop", side: 1, entry: 100.02, high: 100.02, low: 100.01, reason: "stop", pnl: -10 },
+    { name: "short stop", side: -1, entry: 100.01, high: 100.02, low: 100.01, reason: "stop", pnl: -10 }
+  ];
+  for (const { name, side, entry, high, low, reason, pnl } of cases) {
+    const bars = [flat(0, entry, side), flat(1, entry),
+      { ...flat(2, entry), high, low }, flat(3, entry)];
+    const { trades: [trade] } = runBacktest(bars, opts);
+    assert.equal(trade.exitReason, reason, name);
+    assert.equal(trade.exitAt, bars[2].timestamp, name);
+    assert.equal(trade.grossPnlUsd, pnl, name);
+    assert.equal(trade.netPnlUsd, pnl - 4, name);
+  }
 });
 
 test("ordered backtests repeat exactly and require three chronological bars", () => {

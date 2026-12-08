@@ -1,4 +1,4 @@
-export const ENGINE_VERSION = "p7.1.0";
+export const ENGINE_VERSION = "p7.1.1";
 export const MAX_BARS = 250000;
 
 const REQUIRED = ["timestamp", "open", "high", "low", "close", "signal", "contract", "expiry"];
@@ -314,6 +314,7 @@ export function runBacktest(bars, inputConfig, periodName = "full-sample") {
   if (!Array.isArray(bars) || bars.length < 3) throw new Error("A backtest period needs at least three bars.");
   const c = validateConfig(inputConfig);
   const dollarsPerPoint = c.tickValue / c.tickSize;
+  const tickIndex = price => Math.round(price / c.tickSize);
   let cash = c.startingCapital;
   let position = null;
   const trades = [];
@@ -414,8 +415,12 @@ export function runBacktest(bars, inputConfig, periodName = "full-sample") {
     if (!position) return false;
     const p = position, slip = c.slippageTicks * c.tickSize;
     const long = p.direction === 1;
-    const stopAtOpen = long ? bar.open <= p.stopPrice : bar.open >= p.stopPrice;
-    const targetAtOpen = long ? bar.open >= p.targetPrice : bar.open <= p.targetPrice;
+    // Compare tick indices so floating-point price arithmetic cannot miss an on-grid touch.
+    const openTick = tickIndex(bar.open);
+    const stopTick = tickIndex(p.stopPrice);
+    const targetTick = tickIndex(p.targetPrice);
+    const stopAtOpen = long ? openTick <= stopTick : openTick >= stopTick;
+    const targetAtOpen = long ? openTick >= targetTick : openTick <= targetTick;
     if (stopAtOpen) {
       closePosition(bar, barIndex, "stop-gap", bar.open, bar.open - p.direction * slip, c.slippageTicks);
       return true;
@@ -424,8 +429,10 @@ export function runBacktest(bars, inputConfig, periodName = "full-sample") {
       closePosition(bar, barIndex, "target-gap-limit", p.targetPrice, p.targetPrice, 0);
       return true;
     }
-    const stopHit = long ? bar.low <= p.stopPrice : bar.high >= p.stopPrice;
-    const targetHit = long ? bar.high >= p.targetPrice : bar.low <= p.targetPrice;
+    const lowTick = tickIndex(bar.low);
+    const highTick = tickIndex(bar.high);
+    const stopHit = long ? lowTick <= stopTick : highTick >= stopTick;
+    const targetHit = long ? highTick >= targetTick : lowTick <= targetTick;
     if (stopHit && targetHit) {
       ambiguousBars += 1;
       closePosition(bar, barIndex, "stop-first-same-bar", p.stopPrice, p.stopPrice - p.direction * slip, c.slippageTicks);

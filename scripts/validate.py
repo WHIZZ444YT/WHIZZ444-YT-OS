@@ -205,7 +205,7 @@ p7_engine=(ROOT/'assets/strategy-backtest-engine.mjs').read_text(encoding="utf-8
 p7_ui=(ROOT/'assets/strategy-lab.js').read_text(encoding="utf-8")
 p4_migration=ROOT/'supabase/migrations/20261108151112_add_strategy_backtest_runs_and_trades.sql'
 ok('P7 engine has deterministic next-bar signal execution and conservative exits',
-   'ENGINE_VERSION = "p7.1.0"' in p7_engine and 'source-bar-close' in p7_engine and 'next-bar-open' in p7_engine and 'stop-first-same-bar' in p7_engine and 'stop-gap' in p7_engine)
+   'ENGINE_VERSION = "p7.1.1"' in p7_engine and 'source-bar-close' in p7_engine and 'next-bar-open' in p7_engine and 'stop-first-same-bar' in p7_engine and 'stop-gap' in p7_engine)
 ok('P7 manifest records exact expiry, provenance, gaps and reproducible input fingerprints',
    'exactExpiryDate' in p7_engine and 'dataSource' in p7_engine and 'observedGapCount' in p7_engine and 'runFingerprint' in p7_engine)
 ok('P7 validates listed contract, tick grid and safe CSV columns',
