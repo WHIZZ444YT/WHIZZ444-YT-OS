@@ -496,8 +496,9 @@ export default {
    query.set("limit",String(limit));query.set("offset",String(offset));
    try{
     const rows=await supabaseRequest(env,"economic_observations","GET",query.toString());
-    const observations=fredScope&&Array.isArray(rows)?rows.filter(row=>fredScope.includes(row.series_id)):rows;
-    return json({schemaVersion:1,status:"fresh",provider,seriesId:seriesId||null,count:Array.isArray(observations)?observations.length:0,limit,offset,observations:Array.isArray(observations)?observations:[],source:"Supabase economic_observations",retrievedAt:new Date().toISOString()},200,{...cors,"Cache-Control":fredScope?"no-store":"public, max-age=60, s-maxage=120"});
+    if(!Array.isArray(rows))throw new Error("Economic history response must be an array.");
+    const observations=fredScope?rows.filter(row=>fredScope.includes(row.series_id)):rows;
+    return json({schemaVersion:1,status:"fresh",provider,seriesId:seriesId||null,count:observations.length,limit,offset,observations,source:"Supabase economic_observations",retrievedAt:new Date().toISOString()},200,{...cors,"Cache-Control":fredScope?"no-store":"public, max-age=60, s-maxage=120"});
    }catch{
     return json({status:"unavailable",provider,observations:[],error:"Historical data could not be retrieved."},502,{...cors,"Cache-Control":"no-store"});
    }

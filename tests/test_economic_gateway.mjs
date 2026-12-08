@@ -112,6 +112,21 @@ test("history hides upstream diagnostics while preserving bounded successful pag
   assert.equal(network.mock.callCount(),2);
 });
 
+test("history distinguishes malformed successful storage replies from an empty result", async t => {
+  const replies=["not JSON",'{"observations":[]}',"", "[]"];
+  t.mock.method(globalThis,"fetch",async ()=>new Response(replies.shift(),{status:200}));
+  const env={SUPABASE_URL:"https://storage.example",SUPABASE_SECRET_KEY:secret};
+  for(let i=0;i<3;i++){
+    const failed=await send("/api/v1/economic/history?provider=ecb",env);
+    assert.equal(failed.status,502);
+    assert.equal(failed.headers.get("Cache-Control"),"no-store");
+    assert.equal((await failed.json()).status,"unavailable");
+  }
+  const empty=await send("/api/v1/economic/history?provider=ecb",env);
+  assert.equal(empty.status,200);
+  assert.deepEqual((await empty.json()).observations,[]);
+});
+
 test("registered provider setup distinguishes missing, rejected and working keys", async t => {
   const storage = snapshotStore({
     "economic-provider:eia": { status:"fresh",lastSuccessAt:"2026-11-01T00:00:00Z" }
