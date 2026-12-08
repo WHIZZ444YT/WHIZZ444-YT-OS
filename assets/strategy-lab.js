@@ -335,10 +335,11 @@ import { studyCsv } from "./academy-tool-example.mjs";
         });
         if(!response.ok)throw new Error("Trade batch insert HTTP "+response.status+": "+(await response.text()).slice(0,250));
       }
-      await fetch(supabaseUrl+"/rest/v1/strategy_backtests?id=eq."+encodeURIComponent(backtestId),{
+      const finalized=await fetch(supabaseUrl+"/rest/v1/strategy_backtests?id=eq."+encodeURIComponent(backtestId),{
         method:"PATCH",headers:apiHeaders(session,{"Content-Type":"application/json","Prefer":"return=minimal"}),
         body:JSON.stringify({cloud_sync_status:"complete",updated_at:new Date().toISOString()})
       });
+      if(!finalized.ok)throw new Error("Backtest finalization HTTP "+finalized.status+".");
       setStatus("Run and "+trades.length+" split-scored trade rows synced to your private Supabase account. Re-run fingerprint is "+manifest.runFingerprint+".");
       await loadCloudHistory();
     }catch(error){
