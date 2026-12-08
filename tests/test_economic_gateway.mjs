@@ -256,6 +256,25 @@ test("EIA energy series keep native units and withheld data is null", async t =>
   assert.ok(records.every(row=>row.published_at===null&&!row.source_url.includes("fixture-key")));
 });
 
+test("EIA retains zero and missing observations without inventing values from empty formatting tokens", async t => {
+  t.mock.method(globalThis,"fetch",async ()=>Response.json({response:{data:[
+    {period:"2026-11-27",value:"0"},
+    {period:"2026-11-20"},
+    {period:"2026-11-13",value:"%"},
+    {period:"2026-11-06",value:","}
+  ]}}));
+  const env={SNAPSHOTS:snapshotStore(),INGEST_TOKEN:secret,EIA_API_KEY:"fixture-key"};
+  await send("/api/v1/ingest",env,{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:'{"provider":"eia"}'});
+  const response=await send("/api/v1/economic/eia",env);
+  assert.equal(response.status,200);
+  const {records}=await response.json();
+  const series=records.filter(row=>row.series_id==="PET.WCESTUS1.W");
+  assert.deepEqual(series.map(row=>[row.observation_date,row.value,row.unit]),[
+    ["2026-11-27",0,"Thousand barrels"],["2026-11-20",null,"Thousand barrels"],
+    ["2026-11-13",null,"Thousand barrels"],["2026-11-06",null,"Thousand barrels"]
+  ]);
+});
+
 test("World Bank snapshots enforce per-indicator approval on public reads", async ()=>{
   const env={SNAPSHOTS:snapshotStore({"economic:world-bank:v1":{
     status:"fresh",retrievedAt:new Date().toISOString(),records:[

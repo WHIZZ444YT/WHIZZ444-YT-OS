@@ -11,6 +11,7 @@ function finiteNumber(value) {
   const text = String(value).trim();
   if (!text || ["(NA)", "(D)", "(Z)", "(M)", "--", ".", "N/A"].includes(text.toUpperCase())) return null;
   const cleaned = text.replace(/,/g, "").replace(/%$/, "").trim();
+  if (!cleaned) return null;
   const number = Number(cleaned);
   return Number.isFinite(number) ? number : null;
 }
