@@ -5,6 +5,7 @@
   let pageData = {};
   let events = [];
   let snapshot = null;
+  let windowDatePinned = false;
   try { pageData = JSON.parse($("sessionsPageData")?.textContent || "{}"); } catch { pageData = {}; }
   const deviceZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"; } catch { return "Asia/Kolkata"; } })();
   const eastern = "America/New_York";
@@ -151,9 +152,10 @@
   function renderWindows() {
     if (!window.ICTSessionTime) return;
     const dateInput = $("sessionsWindowDate");
-    if (!dateInput.value) dateInput.value = todayIn("America/New_York");
+    const currentDate = todayIn(eastern);
+    if (!windowDatePinned || !dateInput.value) dateInput.value = currentDate;
     const date = dateInput.value;
-    const isCurrentDate = date === todayIn("America/New_York");
+    const isCurrentDate = date === currentDate;
     const now = Date.now();
     const root = $("sessionsWindowList"); root.replaceChildren();
     const rows = pageData.windows || [];
@@ -161,8 +163,8 @@
       const startTime = item.start_local || item.start;
       const endTime = item.end_local || item.end;
       const wraps = endTime <= startTime;
-      const startDate = wraps ? window.ICTSessionTime.addDays(date, -1) : date;
-      const endDate = date;
+      const startDate = date;
+      const endDate = wraps ? window.ICTSessionTime.addDays(date, 1) : date;
       const start = formatWindow(startDate, startTime, "earlier");
       const end = formatWindow(endDate, endTime, "later");
       const active = isCurrentDate && start.instant && end.instant && now >= start.instant.getTime() && now < end.instant.getTime();
@@ -271,7 +273,10 @@
   const preset = new URLSearchParams(location.search).get("market");
   if ([...family.options].some(option => option.value === preset)) family.value = preset;
   family.addEventListener("change", renderEvents);
-  $("sessionsWindowDate").addEventListener("change", renderWindows);
+  $("sessionsWindowDate").addEventListener("change", event => {
+    windowDatePinned = Boolean(event.target.value);
+    renderWindows();
+  });
   $("sessionsRefresh").addEventListener("click", loadCalendar);
   $("sessionsExport").addEventListener("click", exportVisible);
   updateClock(); renderWindows(); loadCalendar();

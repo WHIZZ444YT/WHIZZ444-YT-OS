@@ -2197,6 +2197,21 @@ try {
   assert.match(await meeting.innerText(),/Asia\/Kolkata:/);
   assert.match(await meeting.innerText(),/America\/New_York:/);
   assert.equal(await calendarPage.locator("#windows").count(),1);
+  await calendarPage.clock.install({ time: new Date("2026-11-28T01:30:00Z") });
+  await calendarPage.reload();
+  const asianRange = calendarPage.locator(".sessions-window-card").filter({ has: calendarPage.getByRole("heading", { name: "Asian Range", exact: true }) });
+  await calendarPage.locator("#sessionsTimezone").selectOption("Asia/Kolkata");
+  assert.match(await asianRange.innerText(), /06:30\s*[–-]\s*10:30/);
+  assert.match(await asianRange.innerText(), /Active reference window/);
+  assert.equal(await calendarPage.locator("#sessionsWindowDate").inputValue(), "2026-11-27");
+  await calendarPage.clock.setSystemTime(new Date("2026-11-28T05:00:00Z"));
+  await calendarPage.clock.runFor(30000);
+  assert.equal(await calendarPage.locator("#sessionsWindowDate").inputValue(), "2026-11-28");
+  assert.match(await asianRange.innerText(), /Upcoming reference window/);
+  await calendarPage.locator("#sessionsWindowDate").fill("2026-11-25");
+  await calendarPage.clock.runFor(30000);
+  assert.equal(await calendarPage.locator("#sessionsWindowDate").inputValue(), "2026-11-25");
+  assert.match(await asianRange.innerText(), /Reference date/);
   await calendarPage.close();
 
   const newsPage = await fixturePage({ viewport:{width:390,height:844} });
