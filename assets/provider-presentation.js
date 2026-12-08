@@ -36,12 +36,14 @@
       ? state?.retrievedAt ?? state?.retrieved_at ?? null : null);
     const attemptAt = state?.lastAttemptAt ?? state?.lastCheckedAt ?? null;
     const asOf = state?.dataAsOf ?? state?.data_as_of ?? null;
-    const suppliedSuccess = options.ttlSeconds > 0 ? Date.parse(successAt) : NaN;
-    const expired = Number.isFinite(suppliedSuccess)
-      && (options.now ?? Date.now()) - suppliedSuccess >= options.ttlSeconds * 1000;
+    const now = options.now ?? Date.now();
+    const fetchedAt = typeof successAt === 'string' && /T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(successAt)
+      ? Date.parse(successAt) : NaN;
+    const verified = Number.isFinite(fetchedAt) && fetchedAt <= now;
+    const expired = verified && options.ttlSeconds > 0 && now - fetchedAt >= options.ttlSeconds * 1000;
     const empty = ['eventCount', 'articleCount'].some(key => state?.[key] === 0);
     const freshness = ['fresh', 'partial', 'stale'].includes(status)
-      ? empty ? 'empty' : expired ? 'stale' : status
+      ? empty ? 'empty' : status === 'stale' || expired ? 'stale' : verified ? status : 'unknown'
       : status === 'empty' ? 'empty' : 'unknown';
     const configuration = status === 'not-configured' || options.credentialConfigured === false
       ? 'Not configured'
@@ -53,7 +55,7 @@
       : status === 'excluded' ? 'Excluded'
       : options.decision === 'review-required' ? 'Review required for reuse' : 'Not reported';
     const retry = Math.max(Date.parse(state?.retryAt ?? '') || 0, Date.parse(state?.circuitOpenUntil ?? '') || 0);
-    const retryAt = retry > (options.now ?? Date.now()) ? new Date(retry).toISOString() : null;
+    const retryAt = retry > now ? new Date(retry).toISOString() : null;
     const outcome = attemptAt
       ? state?.lastError ? 'Request failed' : ({
         fresh: 'Succeeded', partial: 'Partial coverage', empty: 'No observations',

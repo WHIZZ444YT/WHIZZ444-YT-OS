@@ -40,7 +40,7 @@ test('reports unavailable dataset health when all status APIs fail', async () =>
 test('labels a snapshot count as partial coverage when a status API fails', async () => {
   const nodes = await render({
     '/api/v1/economic/providers': {
-      providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh' } }]
+      providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh', retrievedAt: '2026-11-27T12:00:00Z' } }]
     }
   });
   assert.match(nodes.get('healthUpdated').textContent, /Partial coverage.*1 of 1 displayed datasets/);
@@ -50,7 +50,7 @@ test('labels a snapshot count as partial coverage when a status API fails', asyn
 
 test('keeps the complete snapshot summary when all status APIs respond', async () => {
   const nodes = await render({
-    '/api/v1/providers': { providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh' } }] },
+    '/api/v1/providers': { providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh', retrievedAt: '2026-11-27T12:00:00Z' } }] },
     '/api/v1/economic/providers': { providers: [] },
     '/api/v1/market-data/status': { status: 'not-configured' }
   });
@@ -89,7 +89,7 @@ test('does not infer configuration when the gateway is unavailable', async () =>
 test('reports free-only scope independently of snapshot freshness', async () => {
   const nodes = await render({
     '/api/v1/providers': {
-      providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh' } }],
+      providers: [{ id: 'bls', label: 'BLS', state: { status: 'fresh', retrievedAt: '2026-11-27T12:00:00Z' } }],
       registry: {
         interfaces: [{ id: 'bls', providerId: 'bls', type: 'provider' }],
         sources: [
@@ -117,7 +117,7 @@ test('uses economic status for catalog-only Treasury cards without conflating th
       { id: 'treasury', label: 'Treasury Fiscal Data', sourceUrl: 'https://fiscaldata.treasury.gov/' }
     ] } },
     '/api/v1/economic/providers': { providers: [
-      { id: 'treasury-yield', state: { status: 'fresh', datasetId: 'daily-yields', dataAsOf: '2026-11-27' } },
+      { id: 'treasury-yield', state: { status: 'fresh', datasetId: 'daily-yields', retrievedAt: '2026-11-27T12:00:00Z', dataAsOf: '2026-11-27' } },
       { id: 'us_treasury', state: { status: 'stale', datasetId: 'monthly-rates' } }
     ] },
     '/api/v1/market-data/status': { status: 'not-configured' },
@@ -132,4 +132,18 @@ test('uses economic status for catalog-only Treasury cards without conflating th
   assert.match(monthly, /Stale snapshot/);
   assert.match(monthly, /monthly-rates/);
   assert.match(monthly, /https:\/\/fiscaldata\.treasury\.gov\//);
+});
+
+test('a dated observation without a successful fetch does not display verified freshness', async () => {
+  const nodes = await render({
+    '/api/v1/economic/providers': {
+      providers: [{ id: 'treasury-yield', label: 'Daily Treasury yields', ttlSeconds: 3600,
+        state: { status: 'fresh', dataAsOf: '2026-11-27' } }]
+    }
+  });
+  const html = nodes.get('healthGrid').innerHTML;
+  assert.match(html, /Freshness<\/dt><dd>Unknown/);
+  assert.match(html, /2026-11-27/);
+  assert.match(html, /Last successful fetch<\/dt><dd>not supplied/);
+  assert.doesNotMatch(html, /Fresh snapshot/);
 });
