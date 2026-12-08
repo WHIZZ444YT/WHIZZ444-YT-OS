@@ -3163,6 +3163,15 @@ try {
   const importedTrades = new Map();
   const writes = [];
   let editedTrade;
+  let chartWindowFixture = false;
+  const windowedTrades = Array.from({ length: 91 }, (_, index) => ({
+    id: 'chart-day-' + index,
+    market_id: 'ESH6',
+    side: 'long',
+    fees: 0,
+    net_pnl: index === 0 ? 10000 : 10,
+    closed_at: new Date(Date.UTC(2026, 0, index + 1, 12)).toISOString(),
+  }));
   await contextForAccount.route(url => url.pathname.startsWith('/__workspace-fixture/'), route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
@@ -3190,6 +3199,7 @@ try {
         }
         return route.fulfill({ headers, json: added });
       }
+      if (chartWindowFixture) return route.fulfill({ headers, json: windowedTrades });
       return route.fulfill({ headers, json: [
         editedTrade || { id:fixtureTradeId, market_id:'ESH6', side:'short', expiry_date:'2027-03-19', quantity:1, fees:0, updated_at:fixtureRevision, closed_at:'2026-11-27T04:30:00Z', net_pnl:-40 },
         { id:'5d1eddc2-3320-42fd-a3be-ae4c23518972', market_id:'ESH6', side:'long', fees:0, closed_at:'2026-11-27T02:00:00+05:30', net_pnl:100 },
@@ -3246,6 +3256,20 @@ try {
   assert.ok(recentCloses.every(value => value.includes('Nov 27, 2026')));
   const total = workspace.getByText('Net realised P&L', { exact: true }).locator('..').locator('strong');
   assert.equal(await total.innerText(), '$60.00');
+  chartWindowFixture = true;
+  await workspace.evaluate(() => { window.accountChartLabels.length = 0; });
+  await workspace.locator('#syncNow').click();
+  await workspace.waitForFunction(() => window.accountChartLabels.length >= 7);
+  assert.deepEqual(await workspace.evaluate(() => window.accountChartLabels.slice(-7)),
+    ['10', '8', '5', '3', '0', '2026-01-02', '2026-04-01']);
+  assert.equal(await total.innerText(), '$10,900.00');
+  chartWindowFixture = false;
+  await workspace.locator('#syncNow').click();
+  await workspace.waitForFunction(() => {
+    const label = [...document.querySelectorAll('#tab-overview .workspace-metric span')]
+      .find(node => node.textContent === 'Net realised P&L');
+    return label?.nextElementSibling?.textContent === '$60.00';
+  });
   await workspace.evaluate(async () => {
     const { openLearningRecords } = await import('/assets/learning-records.mjs');
     const { RESUME } = await import('/assets/academy-dashboard.mjs');
