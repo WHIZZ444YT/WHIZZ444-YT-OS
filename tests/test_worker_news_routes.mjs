@@ -258,7 +258,8 @@ test('official CFTC and Federal Reserve schedule routes fetch and cache separate
   }
 });
 
-test('central-bank calendar routes are independently source-labelled, cached, and policy-gated', async () => {
+test('central-bank calendar routes are independently source-labelled, cached, and policy-gated', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-19T12:00:00.000Z') });
   const originalFetch = globalThis.fetch;
   const requested = [];
   const sources = new Map([
