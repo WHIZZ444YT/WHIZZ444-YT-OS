@@ -124,10 +124,35 @@ try {
   await status.getByText(/2 saved records/).waitFor();
   await target.section.getByText(/Offline. Device storage/).waitFor();
   assert.deepEqual(await snapshot(target.page), backup.records);
+  const notebook = await target.page.goto(site + notes);
+  assert.equal(notebook.fromServiceWorker(), true);
+  await target.page.getByRole('button', { name: 'New note', exact: true }).click();
+  await target.page.getByLabel('Title', { exact: true }).fill('Note written offline');
+  const offlineBody = target.page.getByLabel('Note body (Markdown)', { exact: true });
+  await offlineBody.fill('Body entered while the network was disabled.');
+  await target.page.getByRole('button', { name: 'Save note', exact: true }).click();
+  await target.page.locator('[data-note-save-status]').getByText('Saved on this device.', { exact: true }).waitFor();
+  const offlineId = new URL(target.page.url()).searchParams.get('note');
+  assert.ok(offlineId, 'The notebook opened the selected note URL');
+  const reopened = await target.page.reload();
+  assert.equal(reopened.fromServiceWorker(), true);
+  await target.page.locator('[data-note-save-status]').getByText('Saved on this device.', { exact: true }).waitFor();
+  assert.equal(new URL(target.page.url()).searchParams.get('note'), offlineId);
+  assert.equal(await offlineBody.inputValue(), 'Body entered while the network was disabled.');
+  assert.ok(!(await target.page.evaluate(async () => {
+    const keys = (await caches.keys()).filter(key => key.startsWith('fios-shell-'));
+    const requests = await Promise.all(keys.map(async key => (await caches.open(key)).keys()));
+    return requests.flat().some(request => new URL(request.url).search);
+  })), 'Selected-note URLs never become cache keys');
+
   await target.context.setOffline(false);
+  await target.page.goto(site + settings);
+  await status.getByText(/3 saved records/).waitFor();
   await target.section.getByText(/Online. Backups are handled/).waitFor();
-  assert.deepEqual(await snapshot(target.page), backup.records);
-  console.log('Offline backup fixture passed: JSON/CSV/Markdown, abandoned preview, schema rejection, round trip, duplicate and corrupt imports, offline reload, and reconnect.');
+  const reconnected = await snapshot(target.page);
+  assert.deepEqual(reconnected.filter(row => row.id !== offlineId), backup.records);
+  assert.equal(reconnected.find(row => row.id === offlineId)?.value.title, 'Note written offline');
+  console.log('Offline backup fixture passed: JSON/CSV/Markdown, abandoned preview, schema rejection, round trip, duplicate and corrupt imports, offline note save and selected-note reload, and reconnect.');
 } finally {
   await browser.close();
 }

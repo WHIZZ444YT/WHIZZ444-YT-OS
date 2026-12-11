@@ -54,3 +54,34 @@ test('public shell activation promotes the new cache and deletes only obsolete s
   assert.ok(!shell.get(active).has('/account/'));
   assert.ok(fetched.every(([, options]) => options.credentials === 'omit' && options.cache === 'reload'));
 });
+
+test('offline notebook navigation reuses the public shell for a selected note', async () => {
+  const handlers = new Map();
+  const opened = [];
+  const source = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+  vm.runInNewContext(source, {
+    URL,
+    self: {
+      registration: { scope: 'https://example.invalid/' },
+      location: { origin: 'https://example.invalid' },
+      addEventListener: (name, handler) => handlers.set(name, handler),
+    },
+    fetch: async () => { throw new TypeError('Fixture is offline'); },
+    caches: { open: async () => ({ async match(path) { opened.push(path); return 'public notes shell'; } }) },
+  });
+  function navigate(path, mode = 'navigate') {
+    let response;
+    handlers.get('fetch')({
+      request: { url: 'https://example.invalid' + path, method: 'GET', mode },
+      respondWith(work) { response = work; },
+    });
+    return response;
+  }
+
+  assert.equal(await navigate('/academy/notes/?note=79000000-0000-4000-8000-000000000001'), 'public notes shell');
+  assert.equal(await navigate('/academy/notes/?lesson=fixture&new=1'), 'public notes shell');
+  assert.equal(navigate('/academy/notes/?other=fixture'), undefined);
+  assert.equal(navigate('/academy/notes/?note=fixture', 'cors'), undefined);
+  assert.equal(navigate('/account/?note=fixture'), undefined);
+  assert.deepEqual(opened, ['/academy/notes/', '/academy/notes/']);
+});
