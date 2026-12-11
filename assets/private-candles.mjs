@@ -68,6 +68,8 @@ form.addEventListener("submit", async event => {
     status.textContent = "Choose a CSV file no larger than 5 MiB.";
     return;
   }
+  activeImport = new AbortController();
+  const { signal } = activeImport;
   status.textContent = "Validating local CSV…";
   try {
     const preview = await readPreview(file, signal);
