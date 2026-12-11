@@ -11,6 +11,9 @@ grant usage on schema auth to authenticated;
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean);
 create table storage.objects (bucket_id text, name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant select, insert, update, delete on storage.objects to authenticated;
 create function storage.foldername(text) returns text[] language sql immutable
 as $$ select string_to_array($1, '/') $$;
 
@@ -142,6 +145,20 @@ select public.fixture_assert((select count(*)=0 from public.futures_market_obser
 reset role;
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
+select public.fixture_assert(exists (
+  select 1 from storage.buckets where id='journal-attachments' and not public
+), 'journal attachment bucket is private');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';
+insert into storage.objects (bucket_id, name)
+values ('journal-attachments', '00000000-0000-4000-8000-000000000001/fixture.txt');
+select public.fixture_assert((select count(*)=1 from storage.objects),
+  'attachment owner can read their fixture object');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000002';
+select public.fixture_assert((select count(*)=0 from storage.objects),
+  'another authenticated owner sees no fixture objects');
+reset role;
+
 insert into public.journal_trades(user_id,market_id,side) values
  ('00000000-0000-4000-8000-000000000001','nq','long'),('00000000-0000-4000-8000-000000000002','es','short');
 
@@ -161,6 +178,19 @@ set local role anon;
 select public.fixture_assert((select count(provider)=0 from public.economic_observations where provider='fred'),'direct FRED reads bypass approval');
 select public.fixture_assert((select value=12 from public.economic_observations where provider='fixture'),'public normalized reads lost');
 reset role;
+select public.fixture_assert(exists (
+  select 1 from pg_constraint
+  where conrelid='public.learning_mutations'::regclass
+    and confrelid='public.learning_records'::regclass
+    and contype='f' and convalidated and confdeltype='c'
+    and conkey = array[
+      (select attnum from pg_attribute where attrelid=conrelid and attname='user_id'),
+      (select attnum from pg_attribute where attrelid=conrelid and attname='record_id')]
+    and confkey = array[
+      (select attnum from pg_attribute where attrelid=confrelid and attname='user_id'),
+      (select attnum from pg_attribute where attrelid=confrelid and attname='id')]
+), 'learning mutation references the record under the same owner and cascades on deletion');
+
 \ir learning_cloud_contracts.sql
 
 rollback;
