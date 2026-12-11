@@ -17,8 +17,8 @@ const manifest = await (await fetch(site + '/route-manifest.json')).json();
 assert.ok(manifest.routes['/account/'], 'Account route appears in the generated manifest');
 const browser = await chromium.launch();
 
-async function fixtureContext() {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+async function fixtureContext({ offlineShell = false } = {}) {
+  const context = await browser.newContext({ serviceWorkers: offlineShell ? 'allow' : 'block' });
   context.setDefaultTimeout(10000);
   const calls = { signup: 0, recover: 0, refresh: 0, logout: 0, privateReads: 0 };
   let refreshAllowed = true;
@@ -43,7 +43,9 @@ async function fixtureContext() {
     if (!url.pathname.startsWith(fixturePath + '/')) return route.continue();
 
     const path = url.pathname.slice(fixturePath.length);
-    const reply = (json, status = 200) => route.fulfill({ json, status });
+    const reply = (json, status = 200) => route.fulfill({
+      json, status, headers: { 'cache-control': 'private, no-store' },
+    });
     const bearer = request.headers().authorization;
     const owner = owners.find(user => bearer === 'Bearer ' + user.id ||
       bearer === 'Bearer ' + user.id + '-renewed');
@@ -88,6 +90,26 @@ async function fixtureContext() {
   return { context, calls, rejectRefresh: () => { refreshAllowed = false; } };
 }
 
+async function checkSharedCache(page) {
+  const shell = await page.evaluate(async () => {
+    const names = (await caches.keys()).filter(key => key.startsWith('fios-shell-'));
+    const entries = [];
+    for (const name of names) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        const response = await cache.match(request);
+        entries.push({ path: new URL(request.url).pathname, body: await response.text() });
+      }
+    }
+    return entries;
+  });
+  assert.ok(shell.some(entry => entry.path === '/'), 'The public offline shell is present');
+  assert.ok(shell.every(entry => entry.path !== '/account/' && !entry.path.startsWith(fixturePath + '/')),
+    'The shared shell excludes Account and its private API routes');
+  assert.ok(shell.every(entry => owners.every(owner => !entry.body.includes(owner.note) &&
+    !entry.body.includes(owner.email))), 'Shared cache bodies exclude the synthetic private markers');
+}
+
 const guestHeading = page => page.getByRole('heading', { name: 'Sign in to your private workspace' });
 async function signIn(page, owner, credential = password) {
   await page.locator('#authEmail').fill(owner.email);
@@ -109,7 +131,7 @@ async function expireSession(page) {
 }
 
 try {
-  const first = await fixtureContext();
+  const first = await fixtureContext({ offlineShell: true });
   const second = await fixtureContext();
   const firstPage = await first.context.newPage();
   const secondPage = await second.context.newPage();
@@ -117,6 +139,8 @@ try {
   await secondPage.goto(accountUrl);
   await guestHeading(firstPage).waitFor();
   await guestHeading(secondPage).waitFor();
+  await firstPage.evaluate(() => navigator.serviceWorker.register('/sw.js'));
+  await firstPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   assert.equal(first.calls.privateReads + second.calls.privateReads, 0);
 
   await firstPage.locator('[data-mode="signup"]').click();
@@ -158,6 +182,7 @@ try {
   const peerTab = await first.context.newPage();
   await peerTab.goto(accountUrl);
   await checkOwnerNote(peerTab, owners[0], owners[1]);
+  await checkSharedCache(firstPage);
   firstPage.once('dialog', dialog => dialog.accept());
   await firstPage.getByRole('button', { name: 'Sign out', exact: true }).click();
   await guestHeading(firstPage).waitFor();
@@ -165,10 +190,11 @@ try {
   assert.equal(first.calls.logout, 1);
   assert.equal(await firstPage.locator('.account-workspace').count(), 0);
   assert.equal(await peerTab.locator('.account-workspace').count(), 0);
+  await checkSharedCache(firstPage);
   assert.equal(await secondPage.locator('#tab-research').getByText(owners[1].note, { exact: true }).first().isVisible(), true);
   await signIn(firstPage, owners[1]);
   await checkOwnerNote(firstPage, owners[1], owners[0]);
-  console.log('Account authentication fixtures passed: guest, sign-up, reset request, invalid credentials, sign-in, session refresh, logout, account switch, and two profiles.');
+  console.log('Account authentication fixtures passed: guest, sign-up, reset request, invalid credentials, sign-in, session refresh, logout, shared cache privacy, account switch, and two profiles.');
 } finally {
   await browser.close();
 }
