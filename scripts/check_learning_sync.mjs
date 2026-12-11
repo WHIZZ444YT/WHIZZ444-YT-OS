@@ -23,6 +23,7 @@ const uploadAttempts = [];
 async function device(token) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
   context.setDefaultTimeout(15000);
+  let serveStale = false;
   await context.route('**/*', route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -39,7 +40,7 @@ async function device(token) {
     const path = url.pathname.slice(fixturePath.length);
     if (path === '/auth/v1/user') return route.fulfill({ json: { id: owner } });
     if (path === '/rest/v1/learning_records') {
-      const revision = token === 'older-read' ? firstRevision : cloudNote;
+      const revision = serveStale ? firstRevision : cloudNote;
       return route.fulfill({ json: revision && !url.searchParams.has('or') ? [revision] : [] });
     }
     if (path !== '/rest/v1/rpc/apply_learning_mutation') return route.fulfill({ status: 404, json: {} });
@@ -73,7 +74,7 @@ async function device(token) {
   }, [sessionKey, token, owner]);
   await page.reload();
   await panel.getByText(/^Synced/).waitFor();
-  return { context, page, panel };
+  return { page, panel, useStaleRead: () => { serveStale = true; } };
 }
 
 function state(page) {
@@ -139,11 +140,10 @@ try {
   await second.page.reload();
   await second.panel.getByText(/^Synced/).waitFor();
   assert.deepEqual(await state(second.page), { revision: 2, title: 'Accepted version', pending: [] });
-  await second.page.evaluate(key => {
-    const current = JSON.parse(localStorage.getItem(key));
-    localStorage.setItem(key, JSON.stringify({ ...current, access_token: 'older-read' }));
-  }, sessionKey);
+  second.useStaleRead();
+  const staleRead = second.page.waitForResponse(response => response.url().includes('/learning_records?'));
   await second.page.reload();
+  assert.equal((await (await staleRead).json())[0].revision, 1);
   await second.panel.getByText(/^Synced/).waitFor();
   assert.deepEqual(await state(second.page), { revision: 2, title: 'Accepted version', pending: [] });
   console.log('Learning sync fixture passed: acknowledgement loss, reload, replay, second device, conflict, and stale read.');
