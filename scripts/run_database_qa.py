@@ -1,4 +1,4 @@
-"""Run the disposable SQL contracts twice and record only fixed identifiers and locations."""
+"""Run fresh-install and pre-existing-data SQL contracts with sanitized evidence."""
 import argparse
 import json
 from pathlib import Path
@@ -9,6 +9,7 @@ import sys
 
 COMMAND = ["psql", "-v", "ON_ERROR_STOP=1", "-h", "localhost",
            "-U", "postgres", "-d", "postgres", "-f", "tests/database_contracts.sql"]
+CASES = (("fresh", "off"), ("upgrade", "on"))
 
 
 def main():
@@ -17,12 +18,15 @@ def main():
     args = parser.parse_args()
     checks = []
     exit_code = 0
-    for case in ("first", "repeat"):
+    for case, upgrade_fixture in CASES:
         if exit_code:
             checks.append({"case": case, "outcome": "skipped", "exitCode": None})
             continue
         try:
-            result = subprocess.run(COMMAND, stderr=subprocess.PIPE, text=True, errors="replace", check=False)
+            result = subprocess.run(
+                [*COMMAND, "-v", f"upgrade_fixture={upgrade_fixture}"],
+                stderr=subprocess.PIPE, text=True, errors="replace", check=False,
+            )
         except FileNotFoundError:
             exit_code = 127
             checks.append({"case": case, "outcome": "blocked", "exitCode": exit_code, "reason": "psql missing"})

@@ -56,6 +56,16 @@ select public.fixture_assert(
   public.apply_learning_mutation('72000000-0000-4000-8000-000000000010',gen_random_uuid(),2,'learning-note',1,'{"title":"Other owner","body":"","tags":[]}',false)
        = '{"status":"conflict","record":null}'::jsonb,'other user cannot learn record_key state via stale mutation');
 
+select public.fixture_assert(
+  public.apply_learning_mutation('72000000-0000-4000-8000-000000000012',
+    '72000000-0000-4000-8000-000000000023', 0, 'learning-note', 1,
+    '{"title":"Second owner note","body":"","tags":[]}', false)->>'revision' = '1',
+  'second owner can create their own record');
+select public.fixture_assert(
+  (select count(*) = 1 from public.learning_records
+   where payload #>> '{value,title}' = 'Second owner note'),
+  'second owner can read their own record');
+
 select set_config('request.jwt.claim.sub','',true);
 do $fixture$
 begin
@@ -68,5 +78,9 @@ reset role;
 select public.fixture_assert(not has_table_privilege('anon','public.learning_records','select'),'anonymous cannot read');
 select public.fixture_assert(not has_function_privilege('anon','public.apply_learning_mutation(uuid,uuid,bigint,text,integer,jsonb,boolean)','execute'),'anonymous cannot mutate');
 delete from auth.users where id='72000000-0000-4000-8000-000000000001';
-select public.fixture_assert((select count(*)=0 from public.learning_records),'account erasure removes records');
-select public.fixture_assert((select count(*)=0 from public.learning_mutations),'account erasure removes receipts');
+select public.fixture_assert((select count(*)=1 and count(*) filter (
+  where user_id='72000000-0000-4000-8000-000000000002')=1 from public.learning_records),
+  'account erasure removes only the deleted owner records');
+select public.fixture_assert((select count(*)=1 and count(*) filter (
+  where user_id='72000000-0000-4000-8000-000000000002')=1 from public.learning_mutations),
+  'account erasure removes only the deleted owner receipts');

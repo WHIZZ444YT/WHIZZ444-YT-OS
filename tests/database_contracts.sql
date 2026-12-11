@@ -4,7 +4,7 @@ create role anon;
 create role authenticated;
 create role service_role bypassrls;
 create schema auth;
-create table auth.users (id uuid primary key);
+create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to authenticated;
@@ -14,19 +14,64 @@ create table storage.objects (bucket_id text, name text);
 create function storage.foldername(text) returns text[] language sql immutable
 as $$ select string_to_array($1, '/') $$;
 
-\ir ../supabase/migrations/20261108072919_finance_intelligence_os_initial_schema.sql
-\ir ../supabase/migrations/20261108134935_add_economic_observations_and_ingestion_runs.sql
-\ir ../supabase/migrations/20261120110000_add_futures_market_observations.sql
-\ir ../supabase/migrations/20261127120000_require_futures_display_expiry.sql
-\ir ../supabase/migrations/20261126120000_preserve_economic_observation_revisions.sql
+\if :{?upgrade_fixture}
+\else
+\set upgrade_fixture off
+\endif
 
+\ir ../supabase/migrations/20261108072919_finance_intelligence_os_initial_schema.sql
+\ir ../supabase/migrations/20261108073059_create_profile_on_auth_signup.sql
+\ir ../supabase/migrations/20261108073153_seed_legacy_unverified_contract_specs.sql
+\ir ../supabase/migrations/20261108092458_restrict_profile_trigger_function_execution.sql
+\ir ../supabase/migrations/20261108094155_add_missing_foreign_key_indexes.sql
+\ir ../supabase/migrations/20261108134935_add_economic_observations_and_ingestion_runs.sql
+\ir ../supabase/migrations/20261108140821_deny_browser_access_to_ingestion_runs.sql
+\ir ../supabase/migrations/20261108144106_add_lesson_progress_data.sql
 \ir ../supabase/migrations/20261108151112_add_strategy_backtest_runs_and_trades.sql
 \ir ../supabase/migrations/20261108161355_add_cloud_workspace_notes_and_alert_events.sql
+\ir ../supabase/migrations/20261108162550_add_idempotent_legacy_trade_import.sql
+\ir ../supabase/migrations/20261108163000_add_workspace_composite_fk_indexes.sql
+\ir ../supabase/migrations/20261119125044_add_cot_report_observations.sql
 \ir ../supabase/migrations/20261119125110_complete_private_workspace_records.sql
+\ir ../supabase/migrations/20261120110000_add_futures_market_observations.sql
+\ir ../supabase/migrations/20261126120000_preserve_economic_observation_revisions.sql
+\ir ../supabase/migrations/20261126130000_gate_direct_fred_reads.sql
+\ir ../supabase/migrations/20261127120000_require_futures_display_expiry.sql
 \ir ../supabase/migrations/20261129123000_index_journal_trade_source_backtest.sql
 
 create function public.fixture_assert(ok boolean, label text) returns void language plpgsql
 as $$ begin if ok is distinct from true then raise exception '%', label; end if; end $$;
+
+\if :upgrade_fixture
+insert into auth.users(id, raw_user_meta_data)
+values ('73000000-0000-4000-8000-000000000001', '{"display_name":"Existing owner"}');
+insert into public.journal_trades(user_id, market_id, side)
+values ('73000000-0000-4000-8000-000000000001', 'nq', 'long');
+create temporary table pre_upgrade_trades as
+  select * from public.journal_trades;
+savepoint before_learning_sync;
+\ir ../supabase/migrations/20261204120000_add_private_learning_sync.sql
+select public.fixture_assert(to_regclass('public.learning_records') is not null,
+  'learning schema applies before rollback');
+rollback to savepoint before_learning_sync;
+select public.fixture_assert(
+  to_regclass('public.learning_records') is null
+  and to_regclass('public.learning_mutations') is null,
+  'rolling back the learning migration removes both new tables');
+\endif
+
+\ir ../supabase/migrations/20261204120000_add_private_learning_sync.sql
+\if :upgrade_fixture
+select public.fixture_assert(
+  (select jsonb_agg(to_jsonb(trade) order by id) from public.journal_trades as trade)
+  = (select jsonb_agg(to_jsonb(trade) order by id) from pre_upgrade_trades as trade),
+  'learning migration preserves the full pre-existing journal row');
+select public.fixture_assert(
+  (select display_name = 'Existing owner' from public.profiles
+   where id = '73000000-0000-4000-8000-000000000001'),
+  'learning migration preserves the signup profile');
+delete from auth.users where id = '73000000-0000-4000-8000-000000000001';
+\endif
 
 select public.fixture_assert(exists (
   select 1
@@ -109,7 +154,6 @@ select public.fixture_assert(not has_table_privilege(current_user,'public.ingest
 select public.fixture_assert(not has_table_privilege(current_user,'public.economic_observation_revisions','SELECT'),'revision archive exposed');
 select public.fixture_assert(not has_column_privilege(current_user,'public.economic_observations','raw_payload','SELECT'),'raw payload exposed');
 reset role;
-\ir ../supabase/migrations/20261126130000_gate_direct_fred_reads.sql
 insert into public.economic_observations
   (provider,dataset_id,series_id,series_name,frequency,observation_date,value,source_url)
 values ('fred','fred:series_observations','DFF','Fixture','daily','2026-11-01',1,'https://fred.stlouisfed.org/');
@@ -117,7 +161,6 @@ set local role anon;
 select public.fixture_assert((select count(provider)=0 from public.economic_observations where provider='fred'),'direct FRED reads bypass approval');
 select public.fixture_assert((select value=12 from public.economic_observations where provider='fixture'),'public normalized reads lost');
 reset role;
-\ir ../supabase/migrations/20261204120000_add_private_learning_sync.sql
 \ir learning_cloud_contracts.sql
 
 rollback;
