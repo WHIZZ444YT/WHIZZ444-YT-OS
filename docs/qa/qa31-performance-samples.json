@@ -1,0 +1,2231 @@
+{
+  "browser": "159.0.8154.58",
+  "os": "win32",
+  "cpu": "Intel(R) Core(TM) i3-9100 CPU @ 3.60GHz",
+  "profiles": {
+    "desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "cpu": 1,
+      "latency": 0,
+      "download": -1
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "cpu": 4,
+      "latency": 120,
+      "download": 200000
+    }
+  },
+  "fixture": {
+    "rows": 40000,
+    "bytes": 2440052
+  },
+  "revisions": {
+    "baseline": null,
+    "candidate": "0bba3774e485967a82ce54ead901b5373619002a"
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "iteration": 0,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 408.30000000074506,
+          "ttfb": 28.300000000745058,
+          "lcp": null,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2295892,
+          "scriptMs": 6.651
+        },
+        {
+          "cache": "warm",
+          "ready": 69.80000000074506,
+          "ttfb": 4,
+          "lcp": 56,
+          "cls": 0,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2987652,
+          "scriptMs": 8.992999999999999
+        }
+      ],
+      "chart": {
+        "importMs": 387.09999999962747,
+        "longestTaskMs": 370,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "iteration": 0,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 400.7999999988824,
+          "ttfb": 4.699999999254942,
+          "lcp": 320,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297452,
+          "scriptMs": 11.517
+        },
+        {
+          "cache": "warm",
+          "ready": 103,
+          "ttfb": 3.300000000745058,
+          "lcp": 60,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2999152,
+          "scriptMs": 16.78
+        }
+      ],
+      "chart": {
+        "importMs": 350.69999999925494,
+        "longestTaskMs": 53,
+        "maxObservedInteractionMs": 32,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "iteration": 1,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 253.69999999925494,
+          "ttfb": 2.599999999627471,
+          "lcp": 192,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297464,
+          "scriptMs": 6.904999999999999
+        },
+        {
+          "cache": "warm",
+          "ready": 88,
+          "ttfb": 4.299999998882413,
+          "lcp": 64,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3002868,
+          "scriptMs": 9.62
+        }
+      ],
+      "chart": {
+        "importMs": 359,
+        "longestTaskMs": 0,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "iteration": 1,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 268.30000000074506,
+          "ttfb": 3.900000000372529,
+          "lcp": 196,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297464,
+          "scriptMs": 6.498
+        },
+        {
+          "cache": "warm",
+          "ready": 74.90000000037253,
+          "ttfb": 4.400000000372529,
+          "lcp": 52,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3030632,
+          "scriptMs": 12.154
+        }
+      ],
+      "chart": {
+        "importMs": 350,
+        "longestTaskMs": 333,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "iteration": 2,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 303,
+          "ttfb": 9.900000000372529,
+          "lcp": 240,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297420,
+          "scriptMs": 15.632
+        },
+        {
+          "cache": "warm",
+          "ready": 86.09999999962747,
+          "ttfb": 3.900000000372529,
+          "lcp": 48,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3004972,
+          "scriptMs": 23.364
+        }
+      ],
+      "chart": {
+        "importMs": 321.2000000011176,
+        "longestTaskMs": 305,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "iteration": 2,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 261.2999999988824,
+          "ttfb": 2.799999998882413,
+          "lcp": 208,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297464,
+          "scriptMs": 8.61
+        },
+        {
+          "cache": "warm",
+          "ready": 102,
+          "ttfb": 5.799999998882413,
+          "lcp": 60,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2998144,
+          "scriptMs": 12.354000000000001
+        }
+      ],
+      "chart": {
+        "importMs": 272.30000000074506,
+        "longestTaskMs": 0,
+        "maxObservedInteractionMs": 32,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "iteration": 3,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 372.7000000011176,
+          "ttfb": 12.700000001117587,
+          "lcp": 288,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297464,
+          "scriptMs": 12.115
+        },
+        {
+          "cache": "warm",
+          "ready": 136.2999999988824,
+          "ttfb": 14,
+          "lcp": 88,
+          "cls": 0,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2993384,
+          "scriptMs": 15.011
+        }
+      ],
+      "chart": {
+        "importMs": 506.19999999925494,
+        "longestTaskMs": 0,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "iteration": 3,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 237.30000000074506,
+          "ttfb": 4.5,
+          "lcp": 196,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2298556,
+          "scriptMs": 6.479
+        },
+        {
+          "cache": "warm",
+          "ready": 63.30000000074506,
+          "ttfb": 2.699999999254942,
+          "lcp": 44,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3005840,
+          "scriptMs": 13.646
+        }
+      ],
+      "chart": {
+        "importMs": 275.5,
+        "longestTaskMs": 257,
+        "maxObservedInteractionMs": 32,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "iteration": 4,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 367.90000000037253,
+          "ttfb": 13,
+          "lcp": 272,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2296792,
+          "scriptMs": 11.497
+        },
+        {
+          "cache": "warm",
+          "ready": 100.40000000037253,
+          "ttfb": 4.199999999254942,
+          "lcp": 56,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2995064,
+          "scriptMs": 15.008000000000001
+        }
+      ],
+      "chart": {
+        "importMs": 354.90000000037253,
+        "longestTaskMs": 338,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      },
+      "retention": {
+        "revisits": 4,
+        "before": {
+          "heapBytes": 5678644,
+          "documents": 2,
+          "nodes": 1391,
+          "jsEventListeners": 68
+        },
+        "after": {
+          "heapBytes": 1590400,
+          "documents": 2,
+          "nodes": 1343,
+          "jsEventListeners": 34
+        }
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "iteration": 4,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 368,
+          "ttfb": 15.400000000372529,
+          "lcp": 276,
+          "cls": 0.015643118198222093,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297284,
+          "scriptMs": 7.24
+        },
+        {
+          "cache": "warm",
+          "ready": 94.40000000037253,
+          "ttfb": 3.200000001117587,
+          "lcp": 60,
+          "cls": 0,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 21114,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 1021,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2980780,
+          "scriptMs": 14.266
+        }
+      ],
+      "chart": {
+        "importMs": 361.5,
+        "longestTaskMs": 0,
+        "maxObservedInteractionMs": 32,
+        "chartLibraryBytes": 182223
+      },
+      "retention": {
+        "revisits": 4,
+        "before": {
+          "heapBytes": 3865548,
+          "documents": 2,
+          "nodes": 1391,
+          "jsEventListeners": 68
+        },
+        "after": {
+          "heapBytes": 1593304,
+          "documents": 2,
+          "nodes": 1343,
+          "jsEventListeners": 34
+        }
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "route": "home",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 329.7000000011176,
+          "ttfb": 5.700000001117587,
+          "lcp": 240,
+          "cls": 0.0024286511582111625,
+          "dom": 356,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 223583,
+          "decodedBytes": 220583,
+          "byType": {
+            "link": {
+              "transferBytes": 93594,
+              "decodedBytes": 93294
+            },
+            "script": {
+              "transferBytes": 30425,
+              "decodedBytes": 28925
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            },
+            "fetch": {
+              "transferBytes": 66141,
+              "decodedBytes": 65841
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 1,
+          "listeners": 33,
+          "heapBytes": 2416192,
+          "scriptMs": 35.094
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "route": "catalog",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 288.09999999962747,
+          "ttfb": 3.399999998509884,
+          "lcp": 228,
+          "cls": 0.04942081941832241,
+          "dom": 961,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 183431,
+          "decodedBytes": 180731,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 15958,
+              "decodedBytes": 14758
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 33,
+          "heapBytes": 2366076,
+          "scriptMs": 8.342
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "route": "search",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 297.6000000014901,
+          "ttfb": 11.400000000372529,
+          "lcp": 204,
+          "cls": 0.4264304879061642,
+          "dom": 389,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 286194,
+          "decodedBytes": 283194,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 17960,
+              "decodedBytes": 16460
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 35,
+          "heapBytes": 2580432,
+          "scriptMs": 14.755
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "profile": "desktop",
+      "route": "accountShell",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 387.7999999988824,
+          "ttfb": 9.799999998882413,
+          "lcp": 328,
+          "cls": 0.0024286511582111625,
+          "dom": 261,
+          "requests": 26,
+          "duplicateUrls": 0,
+          "transferBytes": 364875,
+          "decodedBytes": 356775,
+          "byType": {
+            "link": {
+              "transferBytes": 97911,
+              "decodedBytes": 96711
+            },
+            "script": {
+              "transferBytes": 237968,
+              "decodedBytes": 231968
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 4,
+          "listeners": 50,
+          "heapBytes": 2567204,
+          "scriptMs": 13.001999999999999
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "route": "home",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 352,
+          "ttfb": 2.699999999254942,
+          "lcp": 240,
+          "cls": 0.0024286511582111625,
+          "dom": 356,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 223583,
+          "decodedBytes": 220583,
+          "byType": {
+            "link": {
+              "transferBytes": 93594,
+              "decodedBytes": 93294
+            },
+            "script": {
+              "transferBytes": 30425,
+              "decodedBytes": 28925
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            },
+            "fetch": {
+              "transferBytes": 66141,
+              "decodedBytes": 65841
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 1,
+          "listeners": 33,
+          "heapBytes": 2416036,
+          "scriptMs": 35.337
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "route": "catalog",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 298.5,
+          "ttfb": 2.900000000372529,
+          "lcp": 240,
+          "cls": 0.04942081941832241,
+          "dom": 961,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 183431,
+          "decodedBytes": 180731,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 15958,
+              "decodedBytes": 14758
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 33,
+          "heapBytes": 2366096,
+          "scriptMs": 7.297
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "route": "search",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 315.2000000011176,
+          "ttfb": 8.400000000372529,
+          "lcp": 224,
+          "cls": 0.4264304879061642,
+          "dom": 389,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 286194,
+          "decodedBytes": 283194,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 17960,
+              "decodedBytes": 16460
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 35,
+          "heapBytes": 2592852,
+          "scriptMs": 17.155
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "desktop",
+      "route": "accountShell",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 409.5,
+          "ttfb": 3.700000001117587,
+          "lcp": 292,
+          "cls": 0.0024286511582111625,
+          "dom": 261,
+          "requests": 26,
+          "duplicateUrls": 0,
+          "transferBytes": 364875,
+          "decodedBytes": 356775,
+          "byType": {
+            "link": {
+              "transferBytes": 97911,
+              "decodedBytes": 96711
+            },
+            "script": {
+              "transferBytes": 237968,
+              "decodedBytes": 231968
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 4,
+          "listeners": 50,
+          "heapBytes": 2569504,
+          "scriptMs": 10.106
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "iteration": 0,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1304,
+          "ttfb": 121.59999999962747,
+          "lcp": 1176,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297360,
+          "scriptMs": 17.026
+        },
+        {
+          "cache": "warm",
+          "ready": 370.09999999962747,
+          "ttfb": 121.5,
+          "lcp": 228,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3002700,
+          "scriptMs": 26.563
+        }
+      ],
+      "chart": {
+        "importMs": 1275,
+        "longestTaskMs": 1252,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "iteration": 0,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1584.5,
+          "ttfb": 127,
+          "lcp": 1268,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2299980,
+          "scriptMs": 17.688
+        },
+        {
+          "cache": "warm",
+          "ready": 403.59999999962747,
+          "ttfb": 121.30000000074506,
+          "lcp": 232,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2992860,
+          "scriptMs": 26.776999999999997
+        }
+      ],
+      "chart": {
+        "importMs": 882.4000000003725,
+        "longestTaskMs": 213,
+        "maxObservedInteractionMs": 40,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "iteration": 1,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1467.699999999255,
+          "ttfb": 130.09999999962747,
+          "lcp": 1152,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297404,
+          "scriptMs": 23.977999999999998
+        },
+        {
+          "cache": "warm",
+          "ready": 413.2999999988824,
+          "ttfb": 121.69999999925494,
+          "lcp": 224,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2999812,
+          "scriptMs": 37.704
+        }
+      ],
+      "chart": {
+        "importMs": 878.1000000014901,
+        "longestTaskMs": 210,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "iteration": 1,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1453,
+          "ttfb": 125.30000000074506,
+          "lcp": 1144,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 9,
+          "duplicateUrls": 0,
+          "transferBytes": 155481,
+          "decodedBytes": 152481,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 13154,
+              "decodedBytes": 12554
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2298116,
+          "scriptMs": 12.029
+        },
+        {
+          "cache": "warm",
+          "ready": 371,
+          "ttfb": 121.40000000037253,
+          "lcp": 232,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2991780,
+          "scriptMs": 19.005000000000003
+        }
+      ],
+      "chart": {
+        "importMs": 1106.7999999988824,
+        "longestTaskMs": 1089,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "iteration": 2,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1458.4000000003725,
+          "ttfb": 122.5,
+          "lcp": 1236,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2296352,
+          "scriptMs": 41.806000000000004
+        },
+        {
+          "cache": "warm",
+          "ready": 386.90000000037253,
+          "ttfb": 124.20000000111759,
+          "lcp": 236,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2990584,
+          "scriptMs": 52.786
+        }
+      ],
+      "chart": {
+        "importMs": 1229.5999999996275,
+        "longestTaskMs": 1209,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "iteration": 2,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1349.4000000003725,
+          "ttfb": 122.10000000149012,
+          "lcp": 1104,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2296328,
+          "scriptMs": 18.717000000000002
+        },
+        {
+          "cache": "warm",
+          "ready": 382.2000000011176,
+          "ttfb": 123.70000000111759,
+          "lcp": 240,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3006620,
+          "scriptMs": 28.465
+        }
+      ],
+      "chart": {
+        "importMs": 825.2999999988824,
+        "longestTaskMs": 236,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "iteration": 3,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1561.300000000745,
+          "ttfb": 133.19999999925494,
+          "lcp": 1292,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2296316,
+          "scriptMs": 15.123
+        },
+        {
+          "cache": "warm",
+          "ready": 359.3999999985099,
+          "ttfb": 121.5,
+          "lcp": 220,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3000948,
+          "scriptMs": 24.42
+        }
+      ],
+      "chart": {
+        "importMs": 787,
+        "longestTaskMs": 236,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "iteration": 3,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1572.9000000003725,
+          "ttfb": 124.09999999962747,
+          "lcp": 1196,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2296328,
+          "scriptMs": 18.546
+        },
+        {
+          "cache": "warm",
+          "ready": 413.6000000014901,
+          "ttfb": 125.30000000074506,
+          "lcp": 252,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3001208,
+          "scriptMs": 25.404
+        }
+      ],
+      "chart": {
+        "importMs": 1116.3999999985099,
+        "longestTaskMs": 1095,
+        "maxObservedInteractionMs": 16,
+        "chartLibraryBytes": 182223
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "iteration": 4,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1452,
+          "ttfb": 121.60000000149012,
+          "lcp": 1012,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2296148,
+          "scriptMs": 21.065
+        },
+        {
+          "cache": "warm",
+          "ready": 415.80000000074506,
+          "ttfb": 121.5,
+          "lcp": 272,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 2996420,
+          "scriptMs": 32.247
+        }
+      ],
+      "chart": {
+        "importMs": 1469.7000000011176,
+        "longestTaskMs": 1448,
+        "maxObservedInteractionMs": 24,
+        "chartLibraryBytes": 182223
+      },
+      "retention": {
+        "revisits": 4,
+        "before": {
+          "heapBytes": 5643888,
+          "documents": 2,
+          "nodes": 1391,
+          "jsEventListeners": 68
+        },
+        "after": {
+          "heapBytes": 1589200,
+          "documents": 2,
+          "nodes": 1343,
+          "jsEventListeners": 34
+        }
+      }
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "iteration": 4,
+      "route": "charts",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1560.800000000745,
+          "ttfb": 121.5,
+          "lcp": 1224,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 154460,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 20402,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 34,
+          "heapBytes": 2297428,
+          "scriptMs": 26.557000000000002
+        },
+        {
+          "cache": "warm",
+          "ready": 406.80000000074506,
+          "ttfb": 121.40000000037253,
+          "lcp": 236,
+          "cls": 0.005066811667203723,
+          "dom": 311,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 20093,
+          "decodedBytes": 151760,
+          "byType": {
+            "link": {
+              "transferBytes": 0,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 300,
+              "decodedBytes": 18902
+            },
+            "other": {
+              "transferBytes": 0,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 0,
+          "renderBlocking": 2,
+          "listeners": 68,
+          "heapBytes": 3012956,
+          "scriptMs": 36.816
+        }
+      ],
+      "chart": {
+        "importMs": 770.2999999988824,
+        "longestTaskMs": 181,
+        "maxObservedInteractionMs": 32,
+        "chartLibraryBytes": 182223
+      },
+      "retention": {
+        "revisits": 4,
+        "before": {
+          "heapBytes": 3806332,
+          "documents": 2,
+          "nodes": 1391,
+          "jsEventListeners": 68
+        },
+        "after": {
+          "heapBytes": 1592820,
+          "documents": 2,
+          "nodes": 1343,
+          "jsEventListeners": 34
+        }
+      }
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "route": "home",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1975.7999999988824,
+          "ttfb": 122.40000000037253,
+          "lcp": 1664,
+          "cls": 0.005066811667203723,
+          "dom": 351,
+          "requests": 7,
+          "duplicateUrls": 0,
+          "transferBytes": 156421,
+          "decodedBytes": 154021,
+          "byType": {
+            "link": {
+              "transferBytes": 93594,
+              "decodedBytes": 93294
+            },
+            "script": {
+              "transferBytes": 30425,
+              "decodedBytes": 28925
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 2,
+          "renderBlocking": 1,
+          "listeners": 33,
+          "heapBytes": 2289076,
+          "scriptMs": 109.908
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "route": "catalog",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 2033.5999999996275,
+          "ttfb": 121.29999999888241,
+          "lcp": 1252,
+          "cls": 0.06855601557222132,
+          "dom": 961,
+          "requests": 7,
+          "duplicateUrls": 0,
+          "transferBytes": 182410,
+          "decodedBytes": 180010,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 15958,
+              "decodedBytes": 14758
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 33,
+          "heapBytes": 2367424,
+          "scriptMs": 48.677
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "route": "search",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 2120.699999999255,
+          "ttfb": 130.09999999962747,
+          "lcp": 1504,
+          "cls": 0.5654751237342835,
+          "dom": 389,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 285173,
+          "decodedBytes": 282473,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 17960,
+              "decodedBytes": 16460
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 2,
+          "renderBlocking": 2,
+          "listeners": 35,
+          "heapBytes": 2587976,
+          "scriptMs": 62.312
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "profile": "mobile",
+      "route": "accountShell",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 2747.5,
+          "ttfb": 123.29999999888241,
+          "lcp": 1636,
+          "cls": 0.005066811667203723,
+          "dom": 261,
+          "requests": 25,
+          "duplicateUrls": 0,
+          "transferBytes": 363854,
+          "decodedBytes": 356054,
+          "byType": {
+            "link": {
+              "transferBytes": 97911,
+              "decodedBytes": 96711
+            },
+            "script": {
+              "transferBytes": 237968,
+              "decodedBytes": 231968
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 4,
+          "listeners": 50,
+          "heapBytes": 2570768,
+          "scriptMs": 36.933
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "route": "home",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1995.2000000011176,
+          "ttfb": 126.20000000111759,
+          "lcp": 1648,
+          "cls": 0.005066811667203723,
+          "dom": 351,
+          "requests": 7,
+          "duplicateUrls": 0,
+          "transferBytes": 156421,
+          "decodedBytes": 154021,
+          "byType": {
+            "link": {
+              "transferBytes": 93594,
+              "decodedBytes": 93294
+            },
+            "script": {
+              "transferBytes": 30425,
+              "decodedBytes": 28925
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 2,
+          "renderBlocking": 1,
+          "listeners": 33,
+          "heapBytes": 2289100,
+          "scriptMs": 115.961
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "route": "catalog",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 1908.4000000003725,
+          "ttfb": 125.30000000074506,
+          "lcp": 1480,
+          "cls": 0.06855601557222132,
+          "dom": 961,
+          "requests": 7,
+          "duplicateUrls": 0,
+          "transferBytes": 182410,
+          "decodedBytes": 180010,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 15958,
+              "decodedBytes": 14758
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 2,
+          "listeners": 33,
+          "heapBytes": 2367424,
+          "scriptMs": 24.355999999999998
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "route": "search",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 2272.800000000745,
+          "ttfb": 138.7000000011176,
+          "lcp": 1628,
+          "cls": 0.5654751237342835,
+          "dom": 389,
+          "requests": 8,
+          "duplicateUrls": 0,
+          "transferBytes": 285173,
+          "decodedBytes": 282473,
+          "byType": {
+            "link": {
+              "transferBytes": 102132,
+              "decodedBytes": 101532
+            },
+            "script": {
+              "transferBytes": 17960,
+              "decodedBytes": 16460
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 2,
+          "renderBlocking": 2,
+          "listeners": 35,
+          "heapBytes": 2591048,
+          "scriptMs": 65.264
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "profile": "mobile",
+      "route": "accountShell",
+      "visits": [
+        {
+          "cache": "cold",
+          "ready": 2832.4000000003725,
+          "ttfb": 136.09999999962747,
+          "lcp": 1752,
+          "cls": 0.005066811667203723,
+          "dom": 261,
+          "requests": 25,
+          "duplicateUrls": 0,
+          "transferBytes": 363854,
+          "decodedBytes": 356054,
+          "byType": {
+            "link": {
+              "transferBytes": 97911,
+              "decodedBytes": 96711
+            },
+            "script": {
+              "transferBytes": 237968,
+              "decodedBytes": 231968
+            },
+            "other": {
+              "transferBytes": 12133,
+              "decodedBytes": 11833
+            }
+          },
+          "longTasks": 1,
+          "renderBlocking": 4,
+          "listeners": 50,
+          "heapBytes": 2570768,
+          "scriptMs": 28.335
+        }
+      ]
+    }
+  ]
+}

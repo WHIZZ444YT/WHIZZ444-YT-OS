@@ -1,13 +1,15 @@
-import { parseSignalCsv } from "./strategy-backtest-engine.mjs";
 import { CandlestickSeries, createChart } from "./vendor/lightweight-charts-5.0.9.mjs";
 
 const panel = document.querySelector("#private-candles");
 const form = panel.querySelector("form");
 const status = panel.querySelector("[role=status]");
 const range = form.elements.range;
-let chart, series, bars = null, generation = 0;
+const limit = Math.max(...Array.from(range.options, option => Number(option.value)));
+let chart, series, bars = null, activeImport;
 
 function clear() {
+  activeImport?.abort();
+  activeImport = null;
   chart?.remove();
   chart = null;
   bars = null;
@@ -20,8 +22,39 @@ function draw() {
   chart.timeScale().fitContent();
 }
 
+async function requestPreview(file, signal) {
+  const worker = new Worker(new URL('./private-candles-worker.mjs', import.meta.url), { type: 'module' });
+  try {
+    return await new Promise((resolve, reject) => {
+      signal.onabort = () => reject(signal.reason);
+      worker.onmessage = event => resolve(event.data);
+      worker.onerror = event => {
+        event.preventDefault();
+        reject(new Error('Chart worker could not start.'));
+      };
+      worker.postMessage({ file, limit });
+    });
+  } finally {
+    signal.onabort = null;
+    worker.terminate();
+  }
+}
+
+async function readPreview(file, signal) {
+  let reply;
+  try { reply = await requestPreview(file, signal); }
+  catch (error) {
+    if (signal.aborted) throw error;
+    const { parseCandlePreview } = await import('./private-candles-worker.mjs');
+    const text = await file.text();
+    if (signal.aborted) throw signal.reason;
+    return parseCandlePreview(text, limit);
+  }
+  if (reply.error) throw new Error(reply.error);
+  return reply.result;
+}
+
 form.elements.csv.addEventListener("change", () => {
-  generation++;
   clear();
   status.textContent = "File changed. Load the selected CSV to preview it.";
 });
@@ -29,31 +62,30 @@ range.addEventListener("change", draw);
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  const request = ++generation;
   clear();
   const file = form.elements.csv.files[0];
   if (!file || file.size > 5 * 1024 * 1024) {
     status.textContent = "Choose a CSV file no larger than 5 MiB.";
     return;
   }
+  activeImport = new AbortController();
+  const { signal } = activeImport;
   status.textContent = "Validating local CSV…";
   try {
-    const parsed = parseSignalCsv(await file.text());
-    if (request !== generation) return;
-    const rows = parsed.bars;
-    if (rows.some(row => row.epoch % 1000 !== 0)) throw new Error("Use timestamps with whole-second precision.");
+    const preview = await readPreview(file, signal);
+    if (signal.aborted) return;
     const precision = Number(form.elements.precision.value);
     chart = createChart(panel.querySelector("[data-private-chart]"), {
       autoSize:true, height:300, timeScale:{timeVisible:true, secondsVisible:true}
     });
     series = chart.addSeries(CandlestickSeries, {priceFormat:{type:"price", precision, minMove:10 ** -precision}});
-    bars = rows.map(({epoch,open,high,low,close}) => ({time:epoch/1000, open, high, low, close}));
+    bars = preview.bars;
     range.disabled = false;
     draw();
-    status.textContent = rows[0].contract + " · " + form.elements.unit.value.trim() + " · " +
-      rows.length + " imported bars · last bar " + rows.at(-1).timestamp + " · local snapshot";
+    status.textContent = preview.contract + " · " + form.elements.unit.value.trim() + " · " +
+      preview.count + " imported bars · last bar " + preview.lastTimestamp + " · local snapshot";
   } catch (error) {
-    if (request !== generation) return;
+    if (signal.aborted) return;
     clear();
     status.textContent = error.message || "Unable to preview this CSV.";
   }
