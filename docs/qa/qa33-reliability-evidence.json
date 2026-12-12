@@ -1,0 +1,58 @@
+{
+  "baseline": "a39690cff4724e6f699ae32c8b851d7bb090a47c",
+  "date": "2026-12-12",
+  "environment": {
+    "platform": "win32",
+    "python": "3.12.10",
+    "node": "26.13.1",
+    "chromium": "149.0.7827.55",
+    "newsViewport": { "width": 1280, "height": 900 },
+    "newsBrowserClock": "2026-12-12T12:00:00.000Z",
+    "workerFixtureClock": "2026-12-12T07:00:00.000Z"
+  },
+  "news": {
+    "route": "/news/",
+    "issue": 330,
+    "expectedInitialPollCount": 1,
+    "baselineInitialPollCount": 2,
+    "candidateInitialPollCount": 1,
+    "candidateDeadlineMs": 10000,
+    "candidateSuccessfulCyclePollCount": 2,
+    "candidateFailedCyclePollCount": 8,
+    "candidateAfterRecovery": "ready",
+    "candidateAfterExhaustion": "stale",
+    "officialFeedFixtureStatus": 503
+  },
+  "commands": [
+    { "revision": "baseline", "command": "python scripts/build_site.py", "cutover": 0, "exit": 0, "routes": 474 },
+    { "revision": "baseline", "command": "node --test tests/test_provider_http.mjs", "exit": 0, "passed": 7 },
+    { "revision": "baseline", "command": "python scripts/validate.py", "cutover": 0, "exit": 0, "passed": 187 },
+    { "revision": "baseline with regression fixture", "command": "node scripts/check_news_refresh.mjs <Playwright package directory>", "cutover": 0, "exit": 1, "output": "A pending snapshot poll must never overlap another poll; 2 !== 1" },
+    { "revision": "candidate", "command": "python scripts/build_site.py", "cutover": 0, "exit": 0, "routes": 474 },
+    { "revision": "candidate", "command": "python scripts/validate.py", "cutover": 0, "exit": 0, "passed": 187 },
+    { "revision": "candidate", "command": "node scripts/check_news_refresh.mjs <Playwright package directory>", "cutover": 0, "exit": 0, "output": "News refresh fixture passed: slow poll, request timeout, sequential recovery, independent feed failure, and eight-attempt limit." },
+    { "revision": "candidate", "command": "python scripts/build_site.py", "cutover": 1, "exit": 0, "routes": 474 },
+    { "revision": "candidate", "command": "python scripts/validate.py", "cutover": 1, "exit": 0, "passed": 187 },
+    { "revision": "candidate", "command": "node scripts/check_news_refresh.mjs <Playwright package directory>", "cutover": 1, "exit": 0, "output": "News refresh fixture passed: slow poll, request timeout, sequential recovery, independent feed failure, and eight-attempt limit." },
+    { "revision": "candidate", "command": "node --test tests/test_provider_http.mjs tests/sec-edgar.test.mjs tests/test_worker_news_routes.mjs tests/test_service_worker_lifecycle.mjs tests/test_learning_backup.mjs tests/test_trade_journal.mjs", "exit": 0, "passed": 44 },
+    { "revision": "baseline", "command": "node scripts/check_offline_backup.mjs <Playwright package directory> <evidence directory>", "exit": 0 },
+    { "revision": "baseline", "command": "node scripts/check_learning_sync.mjs <Playwright package directory>", "exit": 0 },
+    { "revision": "candidate", "command": "node work/qa33-faults.mjs", "exit": 0, "runner": "local one-off" },
+    { "revision": "candidate", "command": "node work/qa33-workspace.mjs <Playwright package directory>", "exit": 0, "runner": "local one-off" }
+  ],
+  "workerFixtures": [
+    { "fixture": "qa33-http500-v1", "sequence": [500, 200], "waitsMs": [250] },
+    { "fixture": "qa33-provider-invalid-v1", "failure": "invalid-json", "calls": 1 },
+    { "fixture": "qa33-provider-missing-v1", "failure": "invalid-json", "calls": 1 },
+    { "fixture": "qa33-bls-recovery-v1", "states": ["stale", "stale", "fresh", "fresh"], "retryAt": "2026-12-12T07:05:00.000Z", "providerCalls": 2, "freshObservations": 1 },
+    { "fixture": "qa33-discovery-expiry-v1", "boundaryHours": 72, "states": ["stale", "unavailable"], "articles": 0 },
+    { "fixture": "qa33-kv-read-failure-v1", "status": 503, "state": "unavailable", "filings": 0 }
+  ],
+  "workspaceFixture": [
+    "Account database failure displayed and a permitted repeat recovered.",
+    "Interrupted save and interrupted upload preserved one trade, removed the partial upload, then attached both files.",
+    "Expired authorization refreshed once when allowed and returned to sign-in when rejected.",
+    "Unavailable chart module exposed browser recovery and kept route parameters on reload."
+  ],
+  "caseCounts": { "PASS": 17, "FIXED": 1, "BLOCKED": 1 }
+}
