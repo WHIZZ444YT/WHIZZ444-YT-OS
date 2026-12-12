@@ -8,7 +8,6 @@
  const contract=byId('newsInstrument'), preset=new URLSearchParams(location.search).get('market');
  if(contract && [...contract.options].some(option=>option.value===preset)) contract.value=preset;
  const knownPublishers=new Map();
- let pollHandle=null;
  const presentation = window.FinanceProviderPresentation;
  const timeLabel = presentation.timestamp;
  let shownKey = null;
@@ -54,10 +53,23 @@
  }
  async function loadSnapshot(force=false){
   if(!base)throw new Error('API gateway is not configured.');
-  const response=await fetch(base+'/api/v1/news?'+queryParams(force),{headers:{Accept:'application/json'},cache:'no-store'});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw Object.assign(new Error(payload.error?.message||'News gateway HTTP '+response.status), {status: response.status});
-  return payload;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+   const response = await fetch(base+'/api/v1/news?'+queryParams(force), {
+    headers: {Accept: 'application/json'}, cache: 'no-store', signal: controller.signal,
+   });
+   if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    throw Object.assign(new Error(payload?.error?.message || 'News gateway HTTP '+response.status), {status: response.status});
+   }
+   return await response.json();
+  } catch (error) {
+   if (controller.signal.aborted) throw new Error('News gateway request timed out.');
+   throw error;
+  } finally {
+   clearTimeout(timeout);
+  }
  }
  async function loadSources(){
   const label=byId('newsSourceStatus');if(!label)return;
@@ -85,22 +97,56 @@
  }
 
  for(const id of ['newsInstrument','newsTopic','newsPublisher','newsTime'])byId(id)?.addEventListener('change',loadAndRender);
- btn?.addEventListener('click',async()=>{
-  if(btn.disabled)return;
-  btn.disabled=true;btn.textContent='Queuing refresh…';state.textContent='Requesting a controlled GDELT refresh; the saved snapshot remains visible.';
-  try{
-   const d=await loadSnapshot(true);
-   render(d,d.refresh?.status==='paused'
-    ? 'Discovery refresh paused to conserve capacity. Eligible saved headlines remain available.'
-    : 'refresh '+(d.refresh?.status||'unknown'));
-   btn.textContent=d.refresh?.status==='cooldown'?'Recently checked':'Refresh queued';
-   if(d.refresh?.status==='queued'||d.refresh?.status==='in-progress'){
-    let attempts=0;pollHandle=setInterval(async()=>{
-     attempts++;try{const next=await loadSnapshot(false);render(next);if(attempts>=8||next.lastCheckedAt!==d.lastCheckedAt){clearInterval(pollHandle);btn.disabled=false;btn.textContent='Refresh snapshot';loadSources();}}
-     catch{if(attempts>=8){clearInterval(pollHandle);btn.disabled=false;btn.textContent='Refresh snapshot';}}
-    },5000);
-   }else{btn.disabled=false;btn.textContent='Refresh snapshot';loadSources();}
-  }catch(error){state.textContent=error.message;btn.disabled=false;btn.textContent='Retry refresh';}
+ btn?.addEventListener('click', async () => {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = 'Queuing refresh…';
+  state.textContent = 'Requesting a controlled GDELT refresh; the saved snapshot remains visible.';
+  let retryLabel = 'Refresh snapshot';
+  try {
+   const key = selectionKey();
+   const snapshot = await loadSnapshot(true);
+   if (key === selectionKey()) {
+    render(snapshot, snapshot.refresh?.status === 'paused'
+     ? 'Discovery refresh paused to conserve capacity. Eligible saved headlines remain available.'
+     : 'refresh ' + (snapshot.refresh?.status || 'unknown'));
+    shownKey = key;
+   }
+   if (!['queued', 'in-progress'].includes(snapshot.refresh?.status)) {
+    loadSources();
+    return;
+   }
+   btn.textContent = 'Refresh queued';
+   for (let attempt = 0; attempt < 8; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    const pollKey = selectionKey();
+    try {
+     const next = await loadSnapshot();
+     if (pollKey === selectionKey()) {
+      render(next);
+      shownKey = pollKey;
+     }
+     if (next.lastCheckedAt !== snapshot.lastCheckedAt) {
+      loadSources();
+      return;
+     }
+    } catch {
+     // Preserve the displayed snapshot while the bounded refresh is pending.
+    }
+   }
+   const hasSnapshot = shownKey === selectionKey();
+   presentation.render(state, hasSnapshot ? 'stale' : 'unavailable', hasSnapshot
+    ? 'Refresh could not be confirmed. Showing the last successful snapshot.'
+    : 'Refresh could not be confirmed. Try again.');
+  } catch (error) {
+   const hasSnapshot = shownKey === selectionKey();
+   presentation.render(state, presentation.failed(error.status),
+    (hasSnapshot ? 'Showing the last successful snapshot. ' : '') + error.message);
+   retryLabel = 'Retry refresh';
+  } finally {
+   btn.disabled = false;
+   btn.textContent = retryLabel;
+  }
  });
  if(btn)btn.textContent='Refresh snapshot';
  async function loadOfficial(){
