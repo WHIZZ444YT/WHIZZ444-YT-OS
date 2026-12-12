@@ -9,7 +9,6 @@ const index = prepareIndex(JSON.parse(root.querySelector('script').textContent))
 
 addCategories(category);
 enableArrows(root, field, results);
-form.hidden = false;
 function render() {
   const params = new URLSearchParams(location.search);
   field.value = (params.get('q') || '').slice(0,100);
@@ -36,3 +35,4 @@ root.querySelector('[data-clear-search]').addEventListener('click', () => {
 });
 addEventListener('popstate', render);
 render();
+form.inert = false;
