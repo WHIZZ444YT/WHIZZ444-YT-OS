@@ -2317,11 +2317,14 @@ try {
   await staticNavigation.goto(site + '/macro/');
   assert.equal(await staticNavigation.locator('#sidebarToggle').isVisible(), false);
   await staticNavigation.getByRole('link', {name:'Browse public pages', exact:true}).click();
+  await staticNavigation.locator('#public-search summary').click();
   const publicFallback = staticNavigation.getByRole('navigation', {name:'Browse public pages'});
   await publicFallback.getByRole('link', {name:'Integration Setup', exact:true}).click();
   assert.equal(new URL(staticNavigation.url()).pathname, '/data-health/integrations/');
   await staticNavigation.goBack();
   assert.equal(new URL(staticNavigation.url()).pathname, '/search/');
+  const staticDirectory = staticNavigation.locator('#public-search details');
+  if (await staticDirectory.getAttribute('open') === null) await staticDirectory.locator('summary').click();
   await publicFallback.getByRole('link', {name:'Global Macro & Liquidity', exact:true}).waitFor();
   await staticNavigation.goBack();
   assert.equal(new URL(staticNavigation.url()).pathname, '/macro/');
@@ -2677,6 +2680,7 @@ try {
   await palettePage.close();
 
   await page.goto(site + '/search/');
+  await page.locator('#public-search summary').click();
   const directory = page.getByRole('navigation', { name: 'Browse public pages' });
   const directoryLinks = await directory.getByRole('link').evaluateAll(links => links.map(link => link.href));
   assert.equal(new Set(directoryLinks).size, directoryLinks.length);

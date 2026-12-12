@@ -78,7 +78,16 @@
 @media (max-width: 540px) { .ict-chart-controls {display: grid; align-items: stretch} }
 @media (prefers-reduced-motion: reduce) { .ict-public * { scroll-behavior: auto; transition: none; } }
 
+/* Keep the footer out of the initial viewport while results are populated. */
+#public-search {min-block-size: 100svh}
 #public-search .ict-hero {max-width: none}
+#public-search form[inert] {visibility: hidden}
+#public-search select {inline-size: min(100%, 13rem)}
+.ict-search-directory > summary {cursor: pointer; width: fit-content}
+.ict-search-directory nav {margin-block-start: .75rem}
+@media (scripting: none) {
+  #public-search form[inert] {display: none}
+}
 #public-search .ict-hero h1 {font-size: clamp(2rem, 5vw, 3.25rem)}
 #public-search .ict-card ul {margin: 0; padding-inline-start: 1.25rem}
 #public-search .ict-card li + li {margin-block-start: .4rem}
