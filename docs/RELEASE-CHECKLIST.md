@@ -2,6 +2,8 @@
 
 For the professional workspace rollout, use the [Task 30 acceptance report](TASK-30-FINAL-ACCEPTANCE.md) and the revision-bound record. A release owner uses `python3 scripts/check_release_acceptance.py docs/release-acceptance.json --require-ready` after recording the mandatory environment evidence for the proposed commit.
 
+Compare clean, separately built artifacts with `python3 scripts/check_content_identity.py <baseline-dist> <candidate-dist> <report.json>`. Review the report for both indexed and rendered lesson IDs and exact video placements. A display-title edit preserves identity when the lesson ID and route are retained. Review removed public lesson IDs before accepting the release.
+
 ## Code and release
 - [ ] Confirm the feature PR has been merged into main.
 - [ ] Confirm GitHub Actions quality gates are green on the merge commit.
