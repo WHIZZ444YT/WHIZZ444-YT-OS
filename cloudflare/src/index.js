@@ -513,7 +513,10 @@ export default {
    const result=await getEconomicData(provider,env);
    const status=result.status==="unavailable"?503:200;
    const cacheable=provider!=="fred"&&provider!=="world-bank"&&["fresh","partial"].includes(result.status);
-   return json(result,status,{...cors,"Cache-Control":cacheable?"public, max-age=300, s-maxage=300":"no-store"});
+   const expiresAt=Date.parse(result.retrievedAt)+ECONOMIC_PROVIDER_CONFIG[provider].ttlSeconds*1000;
+   const maxAge=cacheable?Math.min(300,Math.floor((expiresAt-Date.now())/1000)):0;
+   const cacheControl=maxAge>0?`public, max-age=${maxAge}, s-maxage=${maxAge}, must-revalidate`:"no-store";
+   return json(result,status,{...cors,"Cache-Control":cacheControl});
   }
   if(url.pathname.startsWith("/api/v1/prediction/")){
    const provider=url.pathname.split("/").pop();
