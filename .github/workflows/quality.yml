@@ -27,7 +27,9 @@ jobs:
           node --version
       - name: Build static routes
         id: build
-        run: python3 scripts/build_site.py
+        run: |
+          python3 scripts/build_site.py
+          cp dist/route-manifest.json "$RUNNER_TEMP/qa-route-manifest.json"
       - name: Unit tests
         id: python_tests
         run: python3 scripts/run_python_qa.py "$RUNNER_TEMP/qa-python.json"
@@ -125,11 +127,13 @@ jobs:
             QA_COMPAT_EVIDENCE="$evidence" node scripts/check_browser_compat.mjs "$RUNNER_TEMP/public-ui" "$engine" "$RUNNER_TEMP/public-ui-screenshots"
           done
       - name: Archive desktop and phone screenshots
+        id: screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ matrix.cutover == '0' && 'public-ui-screenshots' || 'public-ui-screenshots-cutover-1' }}
           path: ${{ runner.temp }}/public-ui-screenshots/
+          if-no-files-found: ${{ steps.browser.outcome == 'success' && 'error' || 'warn' }}
 
       - name: Compare clean standard and cutover route manifests
         id: parity
@@ -145,6 +149,7 @@ jobs:
         if: always()
         env:
           QA_STEP_RESULTS: ${{ toJSON(steps) }}
+          QA_SOURCE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python3 scripts/write_qa_evidence.py quality "$RUNNER_TEMP/qa-evidence.json"
       - name: Upload QA evidence
         if: always()
@@ -153,6 +158,7 @@ jobs:
           name: qa-evidence-cutover-${{ matrix.cutover }}
           path: |
             ${{ runner.temp }}/qa-evidence.json
+            ${{ runner.temp }}/qa-route-manifest.json
             ${{ runner.temp }}/qa-python.json
             ${{ runner.temp }}/qa-node.json
             ${{ runner.temp }}/qa-content.json
