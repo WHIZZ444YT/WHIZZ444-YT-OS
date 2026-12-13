@@ -18,6 +18,13 @@ function shell(path) {
     (controller ? '<script src="/assets/' + controller + '.js"></script>' : '');
 }
 
+function routingFixture(url) {
+  if (url.pathname === '/__finance-os-smoke-missing__/') return new Response(null, { status: 404 });
+  if (url.pathname === '/charts') {
+    return new Response(null, { status: 308, headers: { location: '/charts/' + url.search } });
+  }
+}
+
 function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedManifest, terminalCutover = false,
   missingAsset, wrongAssetType, emptyAsset, detachDeskScript, sourceCommit = expectedSha } = {}) {
   return runFrontendSmoke({
@@ -26,6 +33,8 @@ function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedMa
     canonicalOrigin,
     expectedManifest,
     fetchImpl: async url => {
+      const routing = routingFixture(url);
+      if (routing) return routing;
       const path = url.pathname;
       if (path === '/route-manifest.json') {
         return Response.json({
@@ -150,6 +159,8 @@ test('checks the generated build before and after a required Desk asset fault', 
       expectedSha: process.env.GITHUB_SHA,
       expectedManifest: reviewed,
       fetchImpl: async url => {
+        const routing = routingFixture(url);
+        if (routing) return routing;
         if (fault === 'missing-file' && url.pathname === deskScript) return new Response(null, { status: 404 });
         const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
         const type = { html: 'text/html', json: 'application/json', js: 'text/javascript', css: 'text/css' };
