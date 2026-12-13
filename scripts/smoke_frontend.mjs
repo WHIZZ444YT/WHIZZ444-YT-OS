@@ -68,16 +68,17 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
   if (canonical.protocol !== 'https:' || canonical.href !== canonical.origin + '/' ||
       canonical.port) throw new Error('Use an HTTPS canonical origin.');
   let routeParity = null;
-  async function get(path, classify) {
+  async function check(path, classify, redirect = 'error') {
     try {
       const response = await fetchImpl(new URL(path, base), {
-        redirect: 'error', signal: AbortSignal.timeout(12000)
+        redirect, signal: AbortSignal.timeout(12000)
       });
-      return { path, status: response.status, ok: response.status === 200 && await classify(response) === true };
+      return { path, status: response.status, ok: await classify(response) === true };
     } catch {
       return { path, status: null, ok: false };
     }
   }
+  const get = (path, classify) => check(path, response => response.status === 200 && classify(response));
   const expectedTerminalCutover = typeof expectedManifest?.terminalCutover === 'boolean'
     ? expectedManifest.terminalCutover : null;
   let terminalCutover = null;
@@ -133,8 +134,16 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
     });
     return { ...result, requiredBy };
   }));
+  const routing = await Promise.all([
+    check('/__finance-os-smoke-missing__/', response => response.status === 404, 'manual'),
+    check('/charts?market=es', response => {
+      const location = response.headers.get('location');
+      return response.status === 308 && Boolean(location) &&
+        URL.canParse(location, base) && new URL(location, base).href === new URL('/charts/?market=es', base).href;
+    }, 'manual'),
+  ]);
   const results = [manifest, ...shells.map(shell => missingAssetReferences.has(shell.path)
-    ? { ...shell, missingAssetReferences: missingAssetReferences.get(shell.path) } : shell), ...assets];
+    ? { ...shell, missingAssetReferences: missingAssetReferences.get(shell.path) } : shell), ...assets, ...routing];
   return {
     schemaVersion: 1, origin: base.origin, expectedSha, observedSha, terminalCutover, expectedTerminalCutover,
     manifestRouteCount, missingRequiredRoutes, routeParity, ok: results.every(result => result.ok), results,
