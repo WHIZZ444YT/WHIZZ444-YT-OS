@@ -128,7 +128,7 @@
     return matched;
   }
 
-  const newsUnavailable = 'Futures news is unavailable. Try Refresh snapshot later or check <a href="/data-health/">Data Health</a> for source status.';
+  const newsUnavailable = 'Futures news is unavailable: Try Refresh snapshot later or check <a href="/data-health/">Data Health</a> for source status.';
 
   async function loadNews(force = false) {
     const request = ++newsRequest;
