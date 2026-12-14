@@ -91,10 +91,17 @@ def evaluate(record):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", type=Path)
-    parser.add_argument("--require-ready", action="store_true", help="Fail if any mandatory gate is open")
+    parser.add_argument("--require-ready", action="store_true", help="Require all gates to pass for the built revision")
+    parser.add_argument("--manifest", type=Path, default=Path("dist/route-manifest.json"),
+                        help="Candidate route manifest for --require-ready (default: dist/route-manifest.json)")
     args = parser.parse_args()
     try:
-        statuses = evaluate(json.loads(args.record.read_text(encoding="utf-8")))
+        record = json.loads(args.record.read_text(encoding="utf-8"))
+        statuses = evaluate(record)
+        if args.require_ready:
+            manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+            require(manifest.get("sourceCommit") == record["sourceCommit"],
+                    "Acceptance record does not match the candidate artifact revision")
     except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
         parser.exit(2, f"Invalid acceptance record: {exc}\n")
     ready = all(status == "passed" for status in statuses.values())
