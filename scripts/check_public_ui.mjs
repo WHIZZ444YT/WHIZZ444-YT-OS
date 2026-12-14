@@ -676,8 +676,13 @@ try {
   assert.equal(await responses.nth(1).inputValue(), 'Practice observation B');
   assert.equal(await progress.getByRole('combobox', { name: 'Watch progress' }).inputValue(), 'complete');
   assert.ok(await progress.getByLabel('Bookmark for this lesson').isChecked());
-  await study.getByRole('link', { name: 'Continue to lesson practice' }).press('Enter');
-  await checkpoint.waitForURL(site + '/ict-futures/academy/liquidity.html#study-section-17');
+  const practiceUrl = site + '/ict-futures/academy/liquidity.html#study-section-17';
+  const practiceLink = study.getByRole('link', { name: 'Continue to lesson practice' });
+  const openPractice = () => Promise.all([
+    checkpoint.waitForURL(practiceUrl, { waitUntil: 'load' }),
+    practiceLink.press('Enter'),
+  ]);
+  await openPractice();
   assert.equal(await checkpoint.locator('[data-progress-status]').textContent(), 'Not started');
   const openLessonNotebook = () => checkpoint.getByRole('link', { name: 'Open notebook for this lesson', exact: true }).press('Enter');
   await openLessonNotebook();
@@ -696,7 +701,7 @@ try {
   await checkpoint.getByText('Saved on this device.', { exact: true }).waitFor();
   assert.equal(await checkpointNote.inputValue(), checkpointNoteBody);
   await checkpoint.goBack();
-  await checkpoint.waitForURL(site + '/ict-futures/academy/liquidity.html#study-section-17');
+  await checkpoint.waitForURL(practiceUrl);
   await checkpoint.goBack();
   await checkpoint.waitForURL(site + detailPath);
   await openStudy();
@@ -706,7 +711,7 @@ try {
     row.value.lesson === 'liquidity' && row.value.video === 'C_0Jh7HwCUI' && row.value.prompt === 'practice-observation');
   assert.equal(recordedCheckpoint.length, 1);
   assert.equal(recordedCheckpoint[0].value.response, 'Practice observation B');
-  await study.getByRole('link', { name: 'Continue to lesson practice' }).press('Enter');
+  await openPractice();
   await openLessonNotebook();
   await checkpoint.waitForURL('**/academy/notes/?lesson=liquidity*');
   const checkpointNoteButton = checkpoint.getByRole('button', { name: checkpointNoteTitle, exact: true });
