@@ -1,6 +1,6 @@
 # Release and production sign-off checklist
 
-For the professional workspace rollout, use the [Task 30 acceptance report](TASK-30-FINAL-ACCEPTANCE.md) and the revision-bound record. A release owner uses `python3 scripts/check_release_acceptance.py docs/release-acceptance.json --require-ready` after recording the mandatory environment evidence for the proposed commit.
+For the professional workspace rollout, use the [Task 30 acceptance report](TASK-30-FINAL-ACCEPTANCE.md) and the revision-bound record. Build the proposed commit and record its mandatory environment evidence. Run `python3 scripts/check_release_acceptance.py <candidate-record.json> --require-ready` from the repository root. The check compares the record with `dist/route-manifest.json`. Pass `--manifest <candidate-manifest.json>` to use the corresponding manifest from a separate artifact directory.
 
 Compare clean, separately built artifacts with `python3 scripts/check_content_identity.py <baseline-dist> <candidate-dist> <report.json>`. Review the report for both indexed and rendered lesson IDs and exact video placements. A display-title edit preserves identity when the lesson ID and route are retained. Review removed public lesson IDs before accepting the release.
 

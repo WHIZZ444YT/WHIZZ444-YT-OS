@@ -1,7 +1,9 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -28,6 +30,33 @@ class ReleaseAcceptanceTest(unittest.TestCase):
 
     def test_complete_revision_bound_record_passes(self):
         self.assertEqual(set(evaluate(self.record).values()), {"passed"})
+
+    def test_strict_cli_requires_evidence_for_the_built_revision(self):
+        checker = Path(__file__).resolve().parents[1] / "scripts" / "check_release_acceptance.py"
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "dist").mkdir()
+            record = root / "acceptance.json"
+            manifest = root / "dist" / "route-manifest.json"
+            record.write_text(json.dumps(self.record), encoding="utf-8")
+
+            def run(*flags):
+                return subprocess.run([sys.executable, str(checker), str(record), *flags],
+                                      cwd=root, capture_output=True, text=True)
+
+            self.assertEqual(run().returncode, 0)
+            manifest.write_text(json.dumps({"sourceCommit": "b" * 40}), encoding="utf-8")
+            stale = run("--require-ready")
+            self.assertEqual(stale.returncode, 2, stale.stdout)
+            self.assertIn("candidate artifact revision", stale.stderr)
+            self.assertEqual(run().returncode, 0)
+
+            manifest.unlink()
+            self.assertEqual(run("--require-ready").returncode, 2)
+            manifest.write_text(json.dumps({"sourceCommit": self.record["sourceCommit"]}), encoding="utf-8")
+            matching = run("--require-ready")
+            self.assertEqual(matching.returncode, 0, matching.stderr)
+            self.assertTrue(json.loads(matching.stdout)["ready"])
 
     def test_checked_in_record_has_all_mandatory_gates(self):
         path = Path(__file__).resolve().parents[1] / "docs" / "release-acceptance.json"

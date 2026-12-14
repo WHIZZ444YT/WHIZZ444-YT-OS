@@ -41,10 +41,10 @@ Use the [Task 30 commands](professional-workspace-improvements/delivery/30-FINAL
 
 ```sh
 python3 scripts/check_release_acceptance.py docs/release-acceptance.json
-python3 scripts/check_release_acceptance.py docs/release-acceptance.json --require-ready
+python3 scripts/check_release_acceptance.py <candidate-record.json> --require-ready
 ```
 
-The first command reports statuses and exits 0 for a valid record. The sign-off command exits 1 while a mandatory gate is open. Both exit 2 for invalid evidence or structure.
+The first command reads the historical record and exits 0 for a valid record. The sign-off command uses the manifest from the fresh candidate build in `dist/route-manifest.json`. Use `--manifest` for a manifest in another artifact directory. Sign-off exits 1 while a mandatory gate is open and 2 if the manifest is missing or its source commit does not match the record. Both commands exit 2 for invalid evidence or structure.
 
 ## Files, migrations and rollback
 
