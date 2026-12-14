@@ -128,6 +128,8 @@
     return matched;
   }
 
+  const newsUnavailable = 'Futures news is unavailable: Try Refresh snapshot later or check <a href="/data-health/">Data Health</a> for source status.';
+
   async function loadNews(force = false) {
     const request = ++newsRequest;
     setChip("overviewNewsBadge", "checking", force ? "REFRESHING" : "CHECKING");
@@ -141,8 +143,7 @@
       const state = data.status || "unknown";
       if (list) {
         if (state === "unavailable" && !latestArticles.length) {
-          list.innerHTML = '<div class="os-error-state">Futures news is unavailable: ' +
-            esc(data.lastError || data.error || "No usable GDELT snapshot was returned.") + '</div>';
+          list.innerHTML = '<div class="os-error-state">' + newsUnavailable + '</div>';
         } else if (state === "not-yet-fetched" && !latestArticles.length) {
           list.innerHTML = '<div class="os-empty-state">No futures news snapshot has been collected yet.</div>';
         } else if (!latestArticles.length) {
@@ -157,7 +158,7 @@
       setText("overviewNewsState", stateText(state));
       setText("overviewNewsStateDetail", "Retrieved: " + stamp(data.lastCheckedAt || data.retrievedAt) +
         " · articles in snapshot: " + latestArticles.length +
-        (data.lastError ? " · " + data.lastError : ""));
+        (data.lastError ? " · Latest refresh failed" : ""));
       setText("overviewNewsAttribution", "GDELT discovery index · " +
         (data.provider || "provider not supplied") + " · retrieved " +
         stamp(data.lastCheckedAt || data.retrievedAt) +
@@ -165,10 +166,10 @@
     } catch (error) {
       if (request !== newsRequest) return;
       latestArticles = [];
-      if (list) list.innerHTML = '<div class="os-error-state">Futures news is unavailable: ' + esc(error.message) + '</div>';
+      if (list) list.innerHTML = '<div class="os-error-state">' + newsUnavailable + '</div>';
       setChip("overviewNewsBadge", "unavailable");
       setText("overviewNewsState", "UNAVAILABLE");
-      setText("overviewNewsStateDetail", error.message);
+      setText("overviewNewsStateDetail", "The news request failed. Try again later.");
       setText("overviewNewsAttribution", "No usable snapshot returned. This error is isolated to the news widget.");
     }
   }
