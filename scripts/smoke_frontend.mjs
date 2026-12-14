@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const requiredRoutes = [
   '/', '/futures-intelligence/', '/charts/', '/macro/', '/sessions/', '/research/positioning/',
@@ -68,6 +69,7 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
   if (canonical.protocol !== 'https:' || canonical.href !== canonical.origin + '/' ||
       canonical.port) throw new Error('Use an HTTPS canonical origin.');
   let routeParity = null;
+  let manifestMetadataDifferences = null;
   async function check(path, classify, redirect = 'error') {
     try {
       const response = await fetchImpl(new URL(path, base), {
@@ -101,10 +103,19 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
         missing: Object.keys(expectedManifest.routes).filter(path => !Object.hasOwn(routes, path)).sort(),
         unexpected: Object.keys(routes).filter(path => !Object.hasOwn(expectedManifest.routes, path)).sort()
       };
+      manifestMetadataDifferences = {
+        fields: Object.keys(expectedManifest)
+          .filter(field => !['sourceCommit', 'terminalCutover', 'routes'].includes(field) &&
+            (!Object.hasOwn(data, field) || !isDeepStrictEqual(expectedManifest[field], data[field]))).sort(),
+        routes: Object.keys(expectedManifest.routes)
+          .filter(path => Object.hasOwn(routes, path) &&
+            !isDeepStrictEqual(expectedManifest.routes[path], routes[path])).sort(),
+      };
     }
     return observedSha === expectedSha && missingRequiredRoutes.length === 0 &&
       (expectedTerminalCutover === null || terminalCutover === expectedTerminalCutover) &&
-      (!routeParity || (!routeParity.missing.length && !routeParity.unexpected.length));
+      (!routeParity || (!routeParity.missing.length && !routeParity.unexpected.length &&
+        !manifestMetadataDifferences.fields.length && !manifestMetadataDifferences.routes.length));
   });
   const missingAssetReferences = new Map();
   const shells = await Promise.all(requiredRoutes.map(path => get(path, async response => {
@@ -146,7 +157,8 @@ export async function runFrontendSmoke({ baseUrl, expectedSha, expectedManifest,
     ? { ...shell, missingAssetReferences: missingAssetReferences.get(shell.path) } : shell), ...assets, ...routing];
   return {
     schemaVersion: 1, origin: base.origin, expectedSha, observedSha, terminalCutover, expectedTerminalCutover,
-    manifestRouteCount, missingRequiredRoutes, routeParity, ok: results.every(result => result.ok), results,
+    manifestRouteCount, missingRequiredRoutes, routeParity, manifestMetadataDifferences,
+    ok: results.every(result => result.ok), results,
   };
 }
 

@@ -14,6 +14,7 @@ Compare clean, separately built artifacts with `python3 scripts/check_content_id
 ## Vercel
 - [ ] Confirm latest production deployment is Ready and linked to the expected main commit.
 - [ ] Confirm the canonical `SITE_URL` and public production alias resolve to the intended deployment and record both values.
+- [ ] Run `npm run smoke:frontend -- <https-origin> <full-git-sha> <reviewed-route-manifest.json>` with the artifact built for that environment. Check missing and unexpected routes and all reported manifest metadata differences before accepting the deployed artifact.
 - [ ] Confirm Production is publicly accessible and Preview remains protected.
 - [ ] Open every primary route and check for missing assets, 404s and client-side errors.
 - [ ] After frontend deployment, verify Sessions & Calendar shows per-source freshness, partial/unavailable states, timezone conversion, date-only FOMC entries and official source links; confirm the route does not claim complete global coverage.

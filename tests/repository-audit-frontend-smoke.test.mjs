@@ -26,7 +26,7 @@ function routingFixture(url) {
 }
 
 function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedManifest, terminalCutover = false,
-  missingAsset, wrongAssetType, emptyAsset, detachDeskScript, sourceCommit = expectedSha } = {}) {
+  missingAsset, wrongAssetType, emptyAsset, detachDeskScript, sourceCommit = expectedSha, manifestOverrides = {} } = {}) {
   return runFrontendSmoke({
     baseUrl: 'https://frontend.example',
     expectedSha,
@@ -40,6 +40,7 @@ function check({ canonicalMismatch, canonicalOrigin, missing, broken, expectedMa
         return Response.json({
           sourceCommit, terminalCutover,
           routes: Object.fromEntries(auditRoutes.filter(route => route !== missing).map(route => [route, {}])),
+          ...manifestOverrides,
         });
       }
       if (path.startsWith('/assets/')) {
@@ -122,6 +123,29 @@ test('rejects a different deployed SHA even when every route serves', async () =
   assert.equal(report.ok, false);
   assert.equal(report.observedSha, 'b'.repeat(40));
   assert.deepEqual(report.missingRequiredRoutes, []);
+});
+
+test('rejects metadata drift with an unchanged revision and route inventory', async () => {
+  const routes = Object.fromEntries(auditRoutes.map(path => [path, {}]));
+  routes['/charts/'] = { indexable: true, anchors: ['market-controls'] };
+  const expectedManifest = { sourceCommit: expectedSha, terminalCutover: false, routes, sourceSha256: { charts: 'reviewed' } };
+  const reorderedRoutes = { ...routes, '/charts/': { anchors: ['market-controls'], indexable: true } };
+  const matching = await check({ expectedManifest, manifestOverrides: {
+    routes: reorderedRoutes, sourceSha256: { charts: 'reviewed' },
+  } });
+  assert.equal(matching.ok, true);
+  for (const [manifestOverrides, differences] of [
+    [{ routes: { ...routes, '/charts/': { indexable: true, anchors: [] } },
+      sourceSha256: { charts: 'reviewed' } }, { fields: [], routes: ['/charts/'] }],
+    [{ routes, sourceSha256: { charts: 'different' } }, { fields: ['sourceSha256'], routes: [] }],
+  ]) {
+    const report = await check({ expectedManifest, manifestOverrides });
+    assert.equal(report.ok, false);
+    assert.equal(report.observedSha, expectedSha);
+    assert.deepEqual(report.routeParity, { missing: [], unexpected: [] });
+    assert.deepEqual(report.manifestMetadataDifferences, differences);
+    assert.equal(report.results[0].ok, false);
+  }
 });
 
 test('reports both missing and unexpected routes compared with the reviewed build', async () => {
