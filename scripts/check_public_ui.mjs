@@ -1977,7 +1977,13 @@ try {
 
   const sourcesRail = page.getByRole('complementary', { name: 'Data sources' });
   const railWidth = (await sourcesRail.boundingBox()).width;
-  assert.ok(Math.abs((await sourcesRail.locator('section').boundingBox()).width - railWidth) <= 1);
+  const railCards = sourcesRail.locator(':scope > section');
+  assert.equal(await railCards.count(), 3, 'Expected clock, funding and source cards');
+  for (const card of await railCards.all()) {
+    assert.ok(await card.isVisible());
+    assert.ok(Math.abs((await card.boundingBox()).width - railWidth) <= 1,
+      'Each overview rail card should fill the available column');
+  }
   const sourceLibrary = sourcesRail.getByRole('link', { name: /Browse reviewed futures sources/ });
   await sourceLibrary.click();
   assert.equal(new URL(page.url()).pathname, '/sources/');
