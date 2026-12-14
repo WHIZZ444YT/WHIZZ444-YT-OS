@@ -3371,7 +3371,11 @@ try {
       const samples = await workspace.locator(
         '#tab-journal .workspace-card :is(label,.small-muted)').evaluateAll(sampleTextContrast);
       assert.ok(samples.some(sample => sample.label.startsWith('Realized P&L')));
-      for (const sample of samples) {
+      const headers = tradeTable.locator('thead th');
+      await headers.first().waitFor({ state: 'visible' });
+      const ledgerHeaders = await headers.evaluateAll(sampleTextContrast);
+      assert.equal(ledgerHeaders.length, 9, 'Measure all visible journal ledger column headers');
+      for (const sample of [...samples, ...ledgerHeaders]) {
         assert.ok(sample.ratio >= 4.5, `Journal ${theme} text "${sample.label}" contrast ${sample.ratio.toFixed(2)}`);
       }
     }
