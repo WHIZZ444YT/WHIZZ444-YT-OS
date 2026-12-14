@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "0d7fcfcbe21667c33fdc8f9c44f2fdc2cb6df601",
+  "environments": {
+    "candidate": {
+      "implementation": {
+        "status": "passed",
+        "result": "Generated routes and the relevant merged fixes were reviewed at this revision.",
+        "sourceCommit": "0d7fcfcbe21667c33fdc8f9c44f2fdc2cb6df601",
+        "reviewer": "Codex automated QA40",
+        "observedAt": "2026-12-14T07:56:40+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/commit/0d7fcfcbe21667c33fdc8f9c44f2fdc2cb6df601"
+      },
+      "quality": {
+        "status": "passed",
+        "result": "The standard and cutover Linux quality jobs passed at this revision.",
+        "sourceCommit": "0d7fcfcbe21667c33fdc8f9c44f2fdc2cb6df601",
+        "reviewer": "Codex automated QA40",
+        "observedAt": "2026-12-14T07:56:40+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/49238677439"
+      },
+      "release_parity": {
+        "status": "passed",
+        "result": "The build-mode comparison found 474 routes and the expected terminal entry difference.",
+        "sourceCommit": "0d7fcfcbe21667c33fdc8f9c44f2fdc2cb6df601",
+        "reviewer": "Codex automated QA40",
+        "observedAt": "2026-12-14T07:56:40+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/49238677439"
+      },
+      "database_contracts": {
+        "status": "passed",
+        "result": "The database contracts workflow passed at this revision on a disposable database.",
+        "sourceCommit": "0d7fcfcbe21667c33fdc8f9c44f2fdc2cb6df601",
+        "reviewer": "Codex automated QA40",
+        "observedAt": "2026-12-14T07:56:40+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/49238677394"
+      }
+    },
+    "staging": {
+      "isolation": {
+        "status": "blocked",
+        "result": "No isolated staging Worker, KV or frontend receipt was available. The staging database project was listed as inactive."
+      },
+      "artifact": {
+        "status": "blocked",
+        "result": "Public alias identity was inspected. Separate environment authorization and artifact sign-off have not been completed."
+      },
+      "owner_sessions": {
+        "status": "blocked",
+        "result": "No two authorized disposable staging owner sessions were available."
+      },
+      "public_journeys": {
+        "status": "blocked",
+        "result": "Required revision-bound hosted verification and prerequisites remain open."
+      },
+      "private_journeys": {
+        "status": "blocked",
+        "result": "Required revision-bound hosted verification and prerequisites remain open."
+      },
+      "provider_journeys": {
+        "status": "blocked",
+        "result": "Cloudflare control-plane deployment and KV were identified. Live health, provider journeys and source revision were unverified."
+      },
+      "accessibility": {
+        "status": "blocked",
+        "result": "Required revision-bound hosted verification and prerequisites remain open."
+      }
+    },
+    "production": {
+      "authorization": {
+        "status": "blocked",
+        "result": "An independent human release authorization was not recorded in this read-only QA."
+      },
+      "artifact": {
+        "status": "blocked",
+        "result": "Public alias identity was inspected. Separate environment authorization and artifact sign-off have not been completed."
+      },
+      "migration_parity": {
+        "status": "blocked",
+        "result": "Production migration-list metadata was rejected by the provider. No version/catalog parity conclusion is available."
+      },
+      "public_journeys": {
+        "status": "blocked",
+        "result": "Required revision-bound hosted verification and prerequisites remain open."
+      },
+      "private_journeys": {
+        "status": "blocked",
+        "result": "Required revision-bound hosted verification and prerequisites remain open."
+      },
+      "provider_journeys": {
+        "status": "blocked",
+        "result": "Cloudflare control-plane deployment and KV were identified. Live health, provider journeys and source revision were unverified."
+      },
+      "rollback_targets": {
+        "status": "blocked",
+        "result": "No independent, authorized set of rollback targets was verified."
+      }
+    }
+  }
+}
