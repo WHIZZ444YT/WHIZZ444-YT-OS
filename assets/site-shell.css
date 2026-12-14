@@ -1060,3 +1060,40 @@ body {font-size: var(--os-body-size)}
   .os-overview-grid .os-contract-focus { grid-template-columns: minmax(0, 1fr); }
   .os-overview-grid :is(.os-widget-actions a, .os-widget-actions button, .os-widget > a, .os-context-links a) { min-height: 44px; }
 }
+
+/* Keep verification labels and data limitations legible at the point of use. */
+.os-overview-grid .os-contract-focus {
+  grid-template-columns: minmax(0, 1fr);
+}
+.os-overview-grid .os-quote-placeholder {
+  min-width: 0;
+  text-align: start;
+}
+.os-overview-grid .os-quote-placeholder small {
+  margin: 0;
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: var(--os-muted);
+}
+.os-content :is(.os-sourced-value, .os-unverified-value, .os-spec-review-note,
+  .os-data-footnote, .os-source-link, .fine-print) {
+  font-size: .8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.os-content .os-spec-field strong { font-size: .9375rem; }
+.os-content :is(.os-spec-grid, .calc-grid) { min-width: 0; }
+.os-content :is(.page-hero, .content-section) > p:not(.kicker) {
+  font-size: max(.9375rem, 1em);
+  line-height: 1.55;
+}
+.os-content :is(.page-hero .kicker, .os-eyebrow, .data-pill) {
+  font-size: .75rem;
+  line-height: 1.45;
+}
+.os-content :is(.os-spec-field, .os-micro-spec) .os-state-chip {
+  font-size: .75rem;
+  white-space: normal;
+}
+.os-content .calc-grid :is(input, select) { font-size: 1rem; }
+.os-content #calculateRisk { font-size: .9375rem; min-height: 44px; }
