@@ -3371,7 +3371,9 @@ try {
       const samples = await workspace.locator(
         '#tab-journal .workspace-card :is(label,.small-muted)').evaluateAll(sampleTextContrast);
       assert.ok(samples.some(sample => sample.label.startsWith('Realized P&L')));
-      for (const sample of samples) {
+      const ledgerHeaders = await tradeTable.getByRole('columnheader').evaluateAll(sampleTextContrast);
+      assert.ok(ledgerHeaders.some(sample => sample.label === 'Market'));
+      for (const sample of [...samples, ...ledgerHeaders]) {
         assert.ok(sample.ratio >= 4.5, `Journal ${theme} text "${sample.label}" contrast ${sample.ratio.toFixed(2)}`);
       }
     }
