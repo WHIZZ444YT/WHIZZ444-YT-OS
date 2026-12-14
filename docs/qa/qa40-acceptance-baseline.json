@@ -88,8 +88,12 @@
         "result": "Required revision-bound hosted verification and prerequisites remain open."
       },
       "provider_journeys": {
-        "status": "blocked",
-        "result": "Cloudflare control-plane deployment and KV were identified. Live health, provider journeys and source revision were unverified."
+        "status": "failed",
+        "result": "The live Worker returned its 25-row default registry instead of the four-row versioned Integration Setup status projection. Five other status checks passed.",
+        "sourceCommit": "0d7fcfcbe21667c33fdc8f9c44f2fdc2cb6df601",
+        "reviewer": "Codex automated QA40",
+        "observedAt": "2026-12-14T08:00:33+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/issues/349"
       },
       "rollback_targets": {
         "status": "blocked",
