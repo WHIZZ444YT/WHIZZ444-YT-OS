@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "3b2dd9ec5cdc8072140266d2451419cf382b298f",
+  "environments": {
+    "candidate": {
+      "implementation": {
+        "status": "passed",
+        "sourceCommit": "3b2dd9ec5cdc8072140266d2451419cf382b298f",
+        "result": "The built candidate includes the merged Notebook synchronization fix and matched 474 public manifest routes.",
+        "reviewer": "Codex automated QA",
+        "observedAt": "2026-12-14T07:22:28+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/commit/3b2dd9ec5cdc8072140266d2451419cf382b298f"
+      },
+      "quality": {
+        "status": "passed",
+        "sourceCommit": "3b2dd9ec5cdc8072140266d2451419cf382b298f",
+        "result": "Both standard and cutover Linux quality jobs passed for this source revision.",
+        "reviewer": "Codex automated QA",
+        "observedAt": "2026-12-14T07:22:28+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/49232302934"
+      },
+      "release_parity": {
+        "status": "passed",
+        "sourceCommit": "3b2dd9ec5cdc8072140266d2451419cf382b298f",
+        "result": "Linux quality evidence compared 474 routes across the two build modes.",
+        "reviewer": "Codex automated QA",
+        "observedAt": "2026-12-14T07:22:28+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/49232302934/job/151458827488"
+      },
+      "database_contracts": {
+        "status": "passed",
+        "sourceCommit": "3b2dd9ec5cdc8072140266d2451419cf382b298f",
+        "result": "Database contracts workflow passed for this source revision.",
+        "reviewer": "Codex automated QA",
+        "observedAt": "2026-12-14T07:22:28+00:00",
+        "evidence": "https://github.com/WHIZZ444YT/WHIZZ444-YT-OS/actions/runs/49232302923"
+      }
+    },
+    "staging": {
+      "isolation": {
+        "status": "blocked",
+        "result": "Staging project is listed as INACTIVE. Isolated frontend, Worker and KV receipts were unavailable."
+      },
+      "artifact": {
+        "status": "blocked",
+        "result": "A public deployment manifest matched the revision. Required independent environment artifact sign-off and prerequisites were open."
+      },
+      "owner_sessions": {
+        "status": "blocked",
+        "result": "No approved two-user staging sign-in method or independently authorized owner sessions were available."
+      },
+      "public_journeys": {
+        "status": "blocked",
+        "result": "The required hosted observation and its prerequisite release evidence were not completed."
+      },
+      "private_journeys": {
+        "status": "blocked",
+        "result": "Hosted owner and RLS evidence was unavailable. Loopback fixtures were exercised separately."
+      },
+      "provider_journeys": {
+        "status": "blocked",
+        "result": "The required hosted observation and its prerequisite release evidence were not completed."
+      },
+      "accessibility": {
+        "status": "blocked",
+        "result": "The required hosted observation and its prerequisite release evidence were not completed."
+      }
+    },
+    "production": {
+      "authorization": {
+        "status": "blocked",
+        "result": "No human approval or production release authorization was recorded during QA39."
+      },
+      "artifact": {
+        "status": "blocked",
+        "result": "A public deployment manifest matched the revision. Required independent environment artifact sign-off and prerequisites were open."
+      },
+      "migration_parity": {
+        "status": "blocked",
+        "result": "This UAT did not run hosted migration parity verification."
+      },
+      "public_journeys": {
+        "status": "blocked",
+        "result": "The required hosted observation and its prerequisite release evidence were not completed."
+      },
+      "private_journeys": {
+        "status": "blocked",
+        "result": "Hosted owner and RLS evidence was unavailable. Loopback fixtures were exercised separately."
+      },
+      "provider_journeys": {
+        "status": "blocked",
+        "result": "The required hosted observation and its prerequisite release evidence were not completed."
+      },
+      "rollback_targets": {
+        "status": "blocked",
+        "result": "A release owner did not verify or authorize production rollback targets."
+      }
+    }
+  }
+}
