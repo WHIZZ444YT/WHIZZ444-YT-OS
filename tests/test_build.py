@@ -8,6 +8,10 @@ from build_academy import academy_video_coverage
 import build_site
 from build_site import TERMINAL_CUTOVER, futures_terminal_bundle
 class BuildTests(unittest.TestCase):
+    def test_terminal_news_focus_label(self):
+        template = (ROOT / "ict-futures/index.html").read_text(encoding="utf-8")
+        self.assertRegex(template, r'<label for="newsFocus">Search focus</label>\s*<select id="newsFocus"')
+
     def test_invalid_market_registry_preserves_previous_build(self):
         registry = Path('ict-futures/data/market-universe.json')
         cases = (None, '{invalid json', '{"markets": {}}')
