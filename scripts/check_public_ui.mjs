@@ -228,6 +228,13 @@ async function checkPrimaryNavigation() {
             return { overflow, elements };
           });
           assert.ok(layout.overflow <= 1, `Document overflows horizontally by ${layout.overflow}px (${layout.elements?.join(', ')})`);
+          // A field can spill into the next card without widening the document.
+          const clipped = await page.locator(
+            'main .os-spec-field, main .calc-grid, main .os-overview-grid .os-widget, main .os-home-shortcuts'
+          ).evaluateAll(nodes => nodes
+            .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+            .map(node => [node.className, node.scrollWidth - node.clientWidth]));
+          assert.deepEqual(clipped, [], 'Content exceeds its card or calculator grid');
         } catch (error) {
           failures.push(`${width}px ${path}: ${error.message.split('\n')[0]}`);
         }

@@ -48,7 +48,21 @@
 <div class="os-contract-focus"><div><label for="overviewContract">FUTURES FAMILY<select id="overviewContract"><option value="">Loading futures families…</option></select></label><strong id="overviewContractName">Futures universe is loading</strong><p id="overviewContractMeta">15-family registry · exchange and tier metadata only</p><p id="overviewContractRole">Family reference</p><div class="os-widget-actions"><a id="overviewContractSpecs" href="/contract-specs/">Contract specs &amp; expiry ↗</a><a id="overviewContractProfile" href="/markets/">All family profiles ↗</a></div></div><div class="os-quote-placeholder"><small id="overviewQuoteDetail">No licensed real-time or delayed quote feed is active here.</small></div></div>
 <div class="os-source-attribution">Registry: <a href="/contract-specs/">ICT Futures market universe</a> · Imported tick references remain unverified · Expiry is not supplied.</div>
 </section>
-<div class="os-widget-grid-2">
+<section class="os-widget" aria-labelledby="overviewCalendarTitle"><h2 id="overviewCalendarTitle">Economic releases</h2><p id="overviewCalendarState">Publisher releases have not been checked.</p><ul id="overviewEvents"></ul><a href="/sessions/#calendar">Open economic calendar</a></section>
+<section class="os-widget" aria-labelledby="overviewNewsTitle">
+<div class="os-widget-head"><div><h2 id="overviewNewsTitle">Futures news</h2><p>Contract/topic-matched articles from the available discovery snapshot.</p></div><span id="overviewNewsBadge" role="status" class="os-state-chip neutral">NOT CHECKED</span></div>
+<div id="overviewNewsList" class="os-news-list"><div class="os-loading-state">News snapshot has not been requested.</div></div>
+<div class="os-source-attribution" id="overviewNewsAttribution">Source: GDELT discovery index · Not a complete or licensed newswire.</div>
+<div class="os-widget-actions"><a href="/news/">Open Futures News →</a><button id="overviewNewsRefresh" type="button">Refresh snapshot</button></div>
+</section>
+<section class="os-widget" aria-labelledby="overviewCotTitle">
+<div class="os-widget-head"><div><h2 id="overviewCotTitle">COT positioning summary</h2><p>Futures-only CFTC report, with its weekly publication cadence.</p></div><span id="overviewCotBadge" class="os-state-chip neutral">NOT CHECKED</span></div>
+<div id="overviewCotSummary" class="os-cot-summary"><div><span>Report date</span><b>—</b></div><div><span>Report type</span><b>TFF</b></div><div><span>Rows returned</span><b>—</b></div></div>
+<div id="overviewCotAttribution" class="os-source-attribution">Source: CFTC Public Reporting Environment · Weekly report, not intraday positioning or volume.</div>
+<div class="os-widget-actions"><a href="/research/positioning/">Open COT &amp; Positioning →</a><a href="/volume-open-interest/">Weekly open interest →</a></div>
+</section>
+</div>
+<aside class="os-overview-rail" aria-label="Session clock, rates and data sources">
 <section class="os-widget" aria-labelledby="overviewClockTitle">
 <div class="os-widget-head"><div><h2 id="overviewClockTitle">Session clock</h2><p>New York ET and your selected timezone, converted with DST-aware rules.</p></div><span class="os-state-chip neutral">CLOCK ONLY</span></div>
 <div class="os-session-clock-grid">
@@ -58,23 +72,7 @@
 <div class="os-filter-line"><label class="os-field-compact" for="overviewTimezone">Display timezone<select class="os-timezone-select" id="overviewTimezone"></select></label></div>
 <div class="os-source-attribution">Session high / low and range: <span class="os-state-chip warn">INTRADAY DATA NOT CONNECTED</span></div>
 </section>
-<section class="os-widget" aria-labelledby="overviewCalendarTitle"><h2 id="overviewCalendarTitle">Economic releases</h2><p id="overviewCalendarState">Publisher releases have not been checked.</p><ul id="overviewEvents"></ul><a href="/sessions/#calendar">Open economic calendar</a></section>
-</div>
-<section class="os-widget" aria-labelledby="overviewNewsTitle">
-<div class="os-widget-head"><div><h2 id="overviewNewsTitle">Futures news</h2><p>Contract/topic-matched articles from the available discovery snapshot.</p></div><span id="overviewNewsBadge" role="status" class="os-state-chip neutral">NOT CHECKED</span></div>
-<div id="overviewNewsList" class="os-news-list"><div class="os-loading-state">News snapshot has not been requested.</div></div>
-<div class="os-source-attribution" id="overviewNewsAttribution">Source: GDELT discovery index · Not a complete or licensed newswire.</div>
-<div class="os-widget-actions"><a href="/news/">Open Futures News →</a><button id="overviewNewsRefresh" type="button">Refresh snapshot</button></div>
-</section>
 <section class="os-widget"><h2>US funding rates</h2><p id="overviewFunding">Funding snapshot has not been checked.</p><a href="/macro/">Open Macro</a></section>
-<section class="os-widget" aria-labelledby="overviewCotTitle">
-<div class="os-widget-head"><div><h2 id="overviewCotTitle">COT positioning summary</h2><p>Futures-only CFTC report, with its weekly publication cadence.</p></div><span id="overviewCotBadge" class="os-state-chip neutral">NOT CHECKED</span></div>
-<div id="overviewCotSummary" class="os-cot-summary"><div><span>Report date</span><b>—</b></div><div><span>Report type</span><b>TFF</b></div><div><span>Rows returned</span><b>—</b></div></div>
-<div id="overviewCotAttribution" class="os-source-attribution">Source: CFTC Public Reporting Environment · Weekly report, not intraday positioning or volume.</div>
-<div class="os-widget-actions"><a href="/research/positioning/">Open COT &amp; Positioning →</a><a href="/volume-open-interest/">Weekly open interest →</a></div>
-</section>
-</div>
-<aside class="os-overview-rail" aria-label="Data sources">
 
 
 <section class="os-widget"><div class="os-widget-head"><div><h2>Data Health &amp; Sources</h2><p>Inspect provider freshness and source conditions.</p></div></div><p id="overviewHealthDetail" class="os-source-attribution">Check source availability and retrieval times.</p><div class="os-context-links"><a href="/data-health/">Open independent provider checks ↗</a><a href="/sources/">Browse reviewed futures sources ↗</a></div></section>
