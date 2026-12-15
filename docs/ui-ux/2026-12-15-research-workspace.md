@@ -24,4 +24,8 @@ Production checks below are desktop DOM and computed-style smoke checks before c
 - UX-05 to UX-07 (medium) cover risk groups, long-page navigation and guest recovery. Python compilation and JavaScript syntax checks passed on changed sources.
 - UX-08 (medium) retains the public Futures Intelligence OS name. A product rename is outside this change.
 
+## Preview evidence
+
+On the first two revisions, 34/34 routes were checked for horizontal overflow at 320 and 1440 CSS px. Strategy Lab showed a transient 6 px difference on navigation at 320 and passed after load. Overview, Specs, News, Risk, Strategy Lab, Academy, Sessions and Account also passed at 360, 390, 768, 1024 and 1280. The Gold filter reduced the contract index from 15 links to one. Context used all 438 px of the measured grid. The News summary matched the unavailable gateway state. Both themes were sampled on Overview. This prompted a final adjustment moving funding beside the shorter data-source column, increasing strategy hint sizes and supporting the two Playbook sections.
+
 Baseline smoke coverage was 22/22 sidebar destinations plus 12 additional destinations. No authenticated records, real devices or exhaustive nested-route checks were exercised. Verify candidate layouts in both themes, keyboard navigation, zoom, narrow widths and real provider states before rollout. Use repository CI for full build, tests, link and release checks. Revert the PR to roll back. There is no schema change.

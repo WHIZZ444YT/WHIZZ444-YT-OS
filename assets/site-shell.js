@@ -77,7 +77,7 @@
   // Rebuild on open so the index follows the current catalogue filters.
   function sectionIndex(selector, label) {
     const sections = [...document.querySelectorAll(selector)];
-    if (sections.length < 3) return;
+    if (sections.length < 2) return;
     const index = document.createElement('details');
     index.className = 'os-page-index';
     const summary = document.createElement('summary');
@@ -108,8 +108,8 @@
   const pathname = window.location?.pathname;
   if (pathname === '/contract-specs/') {
     sectionIndex('main .os-contract-spec-card', 'Jump to a contract family');
-  } else if (['/academy/', '/academy/playbooks/', '/academy/roadmap/', '/academy/videos/'].includes(pathname)) {
-    sectionIndex('main .ict-group, main .academy-roadmap > section', 'Jump to a study section');
+  } else if (['/academy/', '/academy/playbooks/'].includes(pathname)) {
+    sectionIndex('main .ict-group', 'Jump to a study section');
   }
 
   const shell = document.querySelector('[data-os-shell]');

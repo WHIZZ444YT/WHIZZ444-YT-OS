@@ -1140,7 +1140,8 @@ body {font-size: var(--os-body-size)}
 .os-main-column .os-content :is(.card-cta, .card-eyebrow, .os-state-chip, .status-pill,
   .os-source-attribution, .os-overview-updated, .status-label, .status-panel p,
   .sessions-source-line, .sessions-result-count, .sessions-live-state, .ict-resource-meta,
-  .strategy-panel small, .strategy-form-grid label, .strategy-state, .fine-print,
+  .strategy-panel small, .strategy-form-grid label, .strategy-state, .strategy-state > span,
+  .strategy-help, .strategy-hero p, .strategy-actions a, .fine-print,
   .small-text, .muted, .voi-source-row, .news-meta, .os-spec-field > span,
   .os-quote-placeholder small, .model-study-detail, .economic-provider-card p,
   .module-card small, .os-primary-markets article > a, .data-pill) {
@@ -1193,7 +1194,7 @@ body {font-size: var(--os-body-size)}
   font-weight: 650;
   cursor: pointer;
 }
-.os-content :is(.os-contract-spec-card, .ict-group, h2, #calendar, #windows, #exchange-hours)[id] {
+.os-content :is(.os-contract-spec-card, .ict-group, .roadmap-path, h2, #calendar, #windows, #exchange-hours)[id] {
   scroll-margin-block-start: 6rem;
 }
 .os-content .calc-grid {
