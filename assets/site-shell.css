@@ -1660,7 +1660,7 @@ body {font-size: var(--os-body-size)}
 }
 
 /* Keep lesson sequences ordered and make each linked row a single touch target. */
-.os-content :is(:where(.ict-group) .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
   [data-assignment-links], [data-resource-card] > ul, .strategy-help):not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1670,11 +1670,10 @@ body {font-size: var(--os-body-size)}
   list-style: none;
   counter-reset: study-step;
 }
-.os-content :is(:where(.ict-group) .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
   [data-assignment-links], [data-resource-card] > ul, .strategy-help) > li {
   min-width: 0;
   margin: 0;
-  padding: 0;
   border: 1px solid var(--os-line);
   border-radius: .6rem;
   background: var(--os-surface-elevated);
@@ -1682,7 +1681,7 @@ body {font-size: var(--os-body-size)}
   line-height: 1.5;
   font-size: .9rem;
 }
-.os-content :is(:where(.ict-group) .ict-card > ol, [data-assignment-links], [data-resource-card] > ul) > li > a {
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-links], [data-resource-card] > ul) > li > a {
   display: flex;
   align-items: center;
   gap: .65rem;
@@ -1693,7 +1692,7 @@ body {font-size: var(--os-body-size)}
   font-weight: 600;
   text-decoration: none;
 }
-.os-content :is(:where(.ict-group) .ict-card > ol, [data-assignment-links], [data-resource-card] > ul) > li > a:is(:hover, :focus-visible) {
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-links], [data-resource-card] > ul) > li > a:is(:hover, :focus-visible) {
   background: var(--os-control-surface);
   text-decoration: underline;
   text-underline-offset: .2em;
@@ -1707,7 +1706,7 @@ body {font-size: var(--os-body-size)}
   padding-inline-start: 3.1rem;
   min-height: 3rem;
 }
-.os-content :is(:where(.ict-group) .ict-card > ol, [data-assignment-steps], [data-assignment-rubric]) > li {
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric]) > li {
   counter-increment: study-step;
 }
 .os-content :is([data-assignment-steps], [data-assignment-rubric]) > li::before,
