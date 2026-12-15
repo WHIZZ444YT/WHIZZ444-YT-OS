@@ -1987,10 +1987,10 @@ try {
   assert.ok(await fundingCard.isVisible());
   assert.ok(Math.abs((await fundingCard.boundingBox()).width - (await marketColumn.boundingBox()).width) <= 1,
     'Funding should fill the column below economic releases');
-  const research = page.locator('.os-overview-research');
-  assert.ok(await research.locator('#overviewNewsTitle').isVisible());
-  assert.ok(await research.locator('#overviewCotTitle').isVisible());
-  assert.ok(Math.abs((await research.boundingBox()).width - (await page.locator('.os-overview-grid').boundingBox()).width) <= 1,
+  const overviewResearchRow = page.locator('.os-overview-research');
+  assert.ok(await overviewResearchRow.locator('#overviewNewsTitle').isVisible());
+  assert.ok(await overviewResearchRow.locator('#overviewCotTitle').isVisible());
+  assert.ok(Math.abs((await overviewResearchRow.boundingBox()).width - (await page.locator('.os-overview-grid').boundingBox()).width) <= 1,
     'Lower research row should span the full dashboard');
   for (const card of await railCards.all()) {
     assert.ok(await card.isVisible());
