@@ -1097,3 +1097,123 @@ body {font-size: var(--os-body-size)}
 }
 .os-content .calc-grid :is(input, select) { font-size: 1rem; }
 .os-content #calculateRisk { font-size: .9375rem; min-height: 44px; }
+
+/* Let lower research cards use the whole workspace, including collapsed navigation. */
+.os-overview-research {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  min-width: 0;
+  gap: 16px;
+}
+.os-content .os-home-shortcuts { gap: 8px; }
+.os-home-shortcuts a, .os-section-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  min-height: 40px;
+  max-width: 100%;
+  background: var(--os-control-surface);
+  border: 1px solid var(--os-line);
+  border-radius: var(--os-radius-sm);
+  color: var(--os-ink);
+  font-size: .875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.os-content :is(.os-home-shortcuts, .os-section-links) a:is(:hover, :focus-visible) {
+  border-color: var(--os-teal);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.os-content .os-primary-markets article {
+  border-block-start: 3px solid var(--os-teal);
+}
+.os-content :is(.os-widget-head p, .os-widget > p, .os-overview-header p,
+  .module-card p, .strategy-panel p, .content-section > p, .ict-resource-title,
+  .os-contract-spec-head h3, .calc-grid label, .learning-cloud [role="status"]) {
+  font-size: .9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.os-main-column .os-content :is(.card-cta, .card-eyebrow, .os-state-chip, .status-pill,
+  .os-source-attribution, .os-overview-updated, .status-label, .status-panel p,
+  .sessions-source-line, .sessions-result-count, .sessions-live-state, .ict-resource-meta,
+  .strategy-panel small, .strategy-form-grid label, .strategy-state, .strategy-state > span,
+  .strategy-help, .strategy-hero p, .strategy-actions a, .fine-print,
+  .small-text, .muted, .voi-source-row, .news-meta, .os-spec-field > span,
+  .os-quote-placeholder small, .model-study-detail, .economic-provider-card p,
+  .module-card small, .os-primary-markets article > a, .data-pill) {
+  font-size: .8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.os-futures-desk :is(.fi-data-state, .fi-stat-card small, .fi-btn, .fi-live-indicator) {
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+.os-content .os-contract-spec-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.os-content .os-contract-spec-card {
+  background: var(--os-section-surface);
+  container-type: inline-size;
+}
+.os-contract-spec-card .os-contract-spec-head { flex-wrap: wrap; }
+.os-contract-spec-card .os-contract-spec-head h3 { color: var(--os-ink); font-size: 1.125rem; }
+.os-contract-spec-card .os-spec-field {
+  background: var(--os-card);
+  border-color: var(--os-line);
+  padding: 12px;
+}
+.os-contract-spec-card .os-spec-field strong { color: var(--os-ink); }
+.os-spec-grid .os-market-context { grid-column: 1 / -1; }
+.os-contract-spec-card .os-contract-spec-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  border-color: var(--os-line);
+}
+.os-contract-spec-source > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@container (max-width: 22rem) {
+  .os-content .os-contract-spec-card .os-spec-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.os-section-links { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px 20px; }
+.os-page-index, .account-help { margin-block: 16px; font-size: .9375rem; line-height: 1.55; }
+.os-page-index summary, .account-help summary {
+  padding: 10px 12px;
+  background: var(--os-card);
+  border: 1px solid var(--os-line);
+  border-radius: var(--os-radius-sm);
+  color: var(--os-ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+.os-content :is(.os-contract-spec-card, .ict-group, .roadmap-path, h2, #calendar, #windows, #exchange-hours)[id] {
+  scroll-margin-block-start: 6rem;
+}
+.os-content .calc-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.calc-grid .risk-step {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--os-line);
+  color: var(--os-ink);
+  font-size: 1rem;
+}
+.os-content #calculateRisk { grid-column: 1 / -1; justify-self: start; white-space: normal; }
+#riskResult { margin-block-start: 16px; overflow-wrap: anywhere; }
+.os-content :is(#newsSummaryTime, #newsSummaryState, .card-cta) { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .os-content :is(.os-home-shortcuts, .os-section-links) a { min-height: 44px; }
+  .os-content #calculateRisk { justify-self: stretch; }
+}
