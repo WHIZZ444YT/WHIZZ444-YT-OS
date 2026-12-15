@@ -228,6 +228,13 @@ async function checkPrimaryNavigation() {
             return { overflow, elements };
           });
           assert.ok(layout.overflow <= 1, `Document overflows horizontally by ${layout.overflow}px (${layout.elements?.join(', ')})`);
+          // A field can spill into the next card without widening the document.
+          const clipped = await page.locator(
+            'main .os-spec-field, main .calc-grid, main .os-overview-grid .os-widget, main .os-home-shortcuts'
+          ).evaluateAll(nodes => nodes
+            .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+            .map(node => [node.className, node.scrollWidth - node.clientWidth]));
+          assert.deepEqual(clipped, [], 'Content exceeds its card or calculator grid');
         } catch (error) {
           failures.push(`${width}px ${path}: ${error.message.split('\n')[0]}`);
         }
@@ -1970,7 +1977,13 @@ try {
 
   const sourcesRail = page.getByRole('complementary', { name: 'Data sources' });
   const railWidth = (await sourcesRail.boundingBox()).width;
-  assert.ok(Math.abs((await sourcesRail.locator('section').boundingBox()).width - railWidth) <= 1);
+  const railCards = sourcesRail.locator(':scope > section');
+  assert.equal(await railCards.count(), 3, 'Expected clock, funding and source cards');
+  for (const card of await railCards.all()) {
+    assert.ok(await card.isVisible());
+    assert.ok(Math.abs((await card.boundingBox()).width - railWidth) <= 1,
+      'Each overview rail card should fill the available column');
+  }
   const sourceLibrary = sourcesRail.getByRole('link', { name: /Browse reviewed futures sources/ });
   await sourceLibrary.click();
   assert.equal(new URL(page.url()).pathname, '/sources/');

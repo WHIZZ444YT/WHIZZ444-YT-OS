@@ -988,3 +988,112 @@ body {font-size: var(--os-body-size)}
   .os-market-launcher .os-primary-markets article { padding: 10px 12px; }
   .os-primary-markets article > a { min-height: 44px; }
 }
+
+/* Dashboard sections share a readable scale and follow their own content height. */
+.os-content .os-home-shortcuts {
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 16px;
+  background: var(--os-card);
+  border: 1px solid var(--os-line);
+  border-radius: 11px;
+  font-size: .9375rem;
+}
+#overviewStudyState { flex: 1 1 19rem; min-width: 0; }
+.os-content .os-overview-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 36%);
+  gap: 16px;
+}
+.os-overview-grid :is(.os-overview-main, .os-overview-rail) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.os-overview-grid .os-widget {
+  padding: 16px;
+  overflow-wrap: anywhere;
+  font-size: .9375rem;
+  line-height: 1.55;
+}
+.os-overview-grid .os-widget > h2 { margin: 0 0 10px; }
+.os-overview-grid .os-widget > p { margin: 0 0 12px; }
+.os-overview-grid :is(.os-widget-head, .os-widget-actions, .os-context-links) {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: flex-start;
+}
+.os-overview-grid .os-widget-head > div { flex: 1 1 13rem; min-width: 0; }
+.os-overview-grid :is(.os-widget-head p, .os-contract-focus p, .os-error-state,
+  .os-empty-state, .os-loading-state, .os-widget-actions a, .os-widget-actions button,
+  .os-context-links a, .os-widget > a, .os-field-compact, select, .os-cot-summary b) {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.os-overview-grid :is(.os-source-attribution, .os-clock-tile small, .os-clock-tile span,
+  .os-cot-summary span, .os-contract-focus label), .os-spec-field > span:first-child {
+  color: var(--os-muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+.os-overview-grid .os-state-chip { font-size: .6875rem; white-space: normal; max-width: 100%; }
+.os-overview-grid :is(.os-widget-actions a, .os-widget-actions button, .os-widget > a, .os-context-links a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.os-overview-grid .os-session-clock-grid,
+.os-overview-grid .os-cot-summary {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+.os-overview-grid :is(.os-field-compact, .os-contract-focus > div) { min-width: 0; max-width: 100%; }
+.os-spec-grid .os-spec-field { overflow-wrap: anywhere; }
+.calc-grid > label { min-width: 0; }
+@media (max-width: 1000px) {
+  .os-content .os-overview-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .os-content .os-spec-grid, .os-content .calc-grid { grid-template-columns: minmax(0, 1fr); }
+  .os-overview-grid .os-widget { padding: 12px; }
+  .os-overview-grid .os-contract-focus { grid-template-columns: minmax(0, 1fr); }
+  .os-overview-grid :is(.os-widget-actions a, .os-widget-actions button, .os-widget > a, .os-context-links a) { min-height: 44px; }
+}
+
+/* Keep verification labels and data limitations legible at the point of use. */
+.os-overview-grid .os-contract-focus {
+  grid-template-columns: minmax(0, 1fr);
+}
+.os-overview-grid .os-quote-placeholder {
+  min-width: 0;
+  text-align: start;
+}
+.os-overview-grid .os-quote-placeholder small {
+  margin: 0;
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: var(--os-muted);
+}
+.os-content :is(.os-sourced-value, .os-unverified-value, .os-spec-review-note,
+  .os-data-footnote, .os-source-link, .fine-print) {
+  font-size: .8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.os-content .os-spec-field strong { font-size: .9375rem; }
+.os-content :is(.os-spec-grid, .calc-grid) { min-width: 0; }
+.os-content :is(.page-hero, .content-section) > p:not(.kicker) {
+  font-size: max(.9375rem, 1em);
+  line-height: 1.55;
+}
+.os-content :is(.page-hero .kicker, .os-eyebrow, .data-pill) {
+  font-size: .75rem;
+  line-height: 1.45;
+}
+.os-content :is(.os-spec-field, .os-micro-spec) .os-state-chip {
+  font-size: .75rem;
+  white-space: normal;
+}
+.os-content .calc-grid :is(input, select) { font-size: 1rem; }
+.os-content #calculateRisk { font-size: .9375rem; min-height: 44px; }
