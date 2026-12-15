@@ -60,8 +60,10 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
     return el;
   }
   function form(box,label,setup,submit,studioSymbol){
-    const f=add(box,'form');f.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;max-width:46rem;margin:1rem 0';
-    setup(f);add(f,'button',label).type='submit';const out=add(box,'p');out.setAttribute('role','status');
+    const f=add(box,'form');
+    setup(f);
+    if(f.className!=='journal-form')f.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;max-width:46rem;margin:1rem 0';
+    add(f,'button',label).type='submit';const out=add(box,'p');out.setAttribute('role','status');
     f.onsubmit=async e=>{
       e.preventDefault();
       const button=f.querySelector('[type=submit]');
@@ -452,7 +454,6 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
   function journal(box){
     add(box,'p','Optional before and after chart images stay on this device. Use PNG, JPEG or WebP up to 512 KB each.');
     form(box,'Save journal entry',f=>{
-      f.removeAttribute('style');
       f.className='journal-form';
       const session=add(f,'fieldset');
       add(session,'legend','Session and setup');

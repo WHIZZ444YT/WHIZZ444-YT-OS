@@ -3066,6 +3066,11 @@ try {
     await card.getByText(/Endpoint quota, reset and history unverified/).waitFor();
   }
   await research.getByRole('heading', { name: 'Gateway responding' }).waitFor();
+  const providerFact = research.locator('#healthGrid .health-meta').first();
+  await providerFact.waitFor();
+  assert.equal(await providerFact.evaluate(row => getComputedStyle(row).display), 'grid');
+  assert.ok(await providerFact.evaluate(row => row.scrollWidth <= row.clientWidth + 1),
+    'A provider fact must fit inside the dataset card');
   assert.match(await research.locator('#healthLatency').innerText(),
     /Worker version: 2\.2\.0\. Snapshot KV: configured\. Database ingestion: not configured/);
   await research.route('**/api/v1/providers?view=setup', route => route.fulfill({json:{schemaVersion:1,providers:[
@@ -3652,6 +3657,11 @@ try {
   await advanced.click();
   assert.ok(await page.getByLabel('In-sample allocation (%)').isVisible());
   await page.goto(site + '/risk/');
+  assert.equal(await page.locator('.calc-grid > fieldset > legend').count(), 4);
+  for (const [index, field] of ['contract', 'balance', 'stopTicks', 'commission'].entries()) {
+    const group = page.locator('.calc-grid > fieldset').nth(index);
+    assert.ok(await group.locator('#' + field).isVisible(), field + ' must stay in its sizing group');
+  }
   assert.equal(await page.locator('#riskResult').getAttribute('aria-live'), 'polite');
   await page.locator('#contract').selectOption('nq');
   for (const [id, value] of Object.entries({
