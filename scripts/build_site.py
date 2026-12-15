@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build Finance Intelligence OS static routes from preserved source datasets."""
 from __future__ import annotations
+import hashlib
 import json, os, shutil, re
 from pathlib import Path
 from html import escape, unescape
@@ -1313,6 +1314,14 @@ def build():
     else:
         write(DIST/'robots.txt','User-agent: *\nDisallow: /\n')
         write(DIST/'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>')
+    # Cache-first assets need a new worker even when only the shared layout changed.
+    worker_path = DIST / 'sw.js'
+    worker_source = worker_path.read_text(encoding='utf-8')
+    shell_hash = hashlib.sha256()
+    for name in ('site-shell.css', 'site-shell.js'):
+        shell_hash.update((DIST / 'assets' / name).read_bytes())
+    write(worker_path, worker_source.replace('__SHELL_DIGEST__', shell_hash.hexdigest()[:16]))
+
     manifest = route_manifest(ROOT, DIST, cutover=TERMINAL_CUTOVER,
                               commit=os.getenv('VERCEL_GIT_COMMIT_SHA') or os.getenv('GITHUB_SHA'))
     for row in search_records:
