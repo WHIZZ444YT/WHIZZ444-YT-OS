@@ -3608,6 +3608,10 @@ try {
     return route.fulfill({ json: [] });
   });
   await strategy.goto(site + '/strategy-lab/');
+  assert.equal(await strategy.locator('ul.strategy-help').evaluate(el => getComputedStyle(el).display), 'grid');
+  assert.ok(await strategy.locator('p.strategy-help:has(a), p.strategy-help:has(code)').evaluateAll(rows =>
+    rows.length > 0 && rows.every(el => getComputedStyle(el).display !== 'grid')),
+  'Inline strategy references should stay in paragraph flow');
   const resultsShortcut = strategy.getByRole('link', { name: '3. Results', exact: true });
   const resultSection = strategy.getByRole('region', { name: 'Strategy results', exact: true });
   await resultsShortcut.press('Enter');

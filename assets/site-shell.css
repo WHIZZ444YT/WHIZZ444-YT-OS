@@ -1661,7 +1661,7 @@ body {font-size: var(--os-body-size)}
 
 /* Keep lesson sequences ordered and make each linked row a single touch target. */
 .os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
-  [data-assignment-links], [data-resource-card] > ul, .strategy-help):not([hidden]) {
+  [data-assignment-links], [data-resource-card] > ul, ul.strategy-help):not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: .5rem;
@@ -1671,7 +1671,7 @@ body {font-size: var(--os-body-size)}
   counter-reset: study-step;
 }
 .os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
-  [data-assignment-links], [data-resource-card] > ul, .strategy-help) > li {
+  [data-assignment-links], [data-resource-card] > ul, ul.strategy-help) > li {
   min-width: 0;
   margin: 0;
   border: 1px solid var(--os-line);
@@ -1697,7 +1697,7 @@ body {font-size: var(--os-body-size)}
   text-decoration: underline;
   text-underline-offset: .2em;
 }
-.os-content :is([data-assignment-steps], [data-assignment-rubric], .strategy-help) > li {
+.os-content :is([data-assignment-steps], [data-assignment-rubric], ul.strategy-help) > li {
   padding: .75rem .9rem;
   color: var(--os-ink);
 }
@@ -1729,7 +1729,7 @@ body {font-size: var(--os-body-size)}
   inset-inline-start: .65rem;
   top: .65rem;
 }
-.os-content .strategy-help > li { border-inline-start: 3px solid var(--os-teal); }
+.os-content ul.strategy-help > li { border-inline-start: 3px solid var(--os-teal); }
 .os-content :is(.strategy-panel, .ict-group, .ict-reading, .ict-resource-card, #study-plan) > details:not(.os-page-index) {
   margin-block: .75rem;
   border: 1px solid var(--os-line);
