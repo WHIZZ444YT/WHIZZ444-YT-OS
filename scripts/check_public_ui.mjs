@@ -912,8 +912,12 @@ try {
   await assignment.waitForURL('**/academy/assignments/?lesson=ifvg*');
   const step = assignment.locator('[data-assignment-steps] > li').first();
   await step.waitFor();
-  assert.ok(await step.evaluate(el => getComputedStyle(el).borderTopStyle === 'solid' &&
-    el.scrollWidth <= el.clientWidth + 1), 'Assignment steps should fit inside their cards');
+  assert.ok(await step.evaluate(el => {
+    const badge = getComputedStyle(el, '::before');
+    const row = getComputedStyle(el);
+    return row.borderTopStyle === 'solid' && el.scrollWidth <= el.clientWidth + 1 &&
+      parseFloat(row.paddingInlineStart) > parseFloat(badge.insetInlineStart) + parseFloat(badge.width);
+  }), 'Assignment text should clear the number badge and fit inside the card');
   const openExample = assignment.getByRole('button', { name: 'Open worked example', exact: true });
   const sendAssignment = assignment.getByRole('button', { name: 'Submit assignment', exact: true });
   const answer = assignment.getByLabel('Answer', { exact: true });
