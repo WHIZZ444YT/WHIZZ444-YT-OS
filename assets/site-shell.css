@@ -249,7 +249,7 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-main-column .content-section{margin:12px 0;padding:19px 20px;border:1px solid var(--os-line);border-radius:var(--os-card-radius);background:var(--os-section-surface);box-shadow:none}
 .os-main-column .content-section h2{font-size:16px;letter-spacing:-.02em;font-weight:820;color:var(--os-ink)}
 .os-main-column .content-section h3{color:var(--os-ink)}
-.os-main-column .content-section p{color:var(--os-muted);font-size:11px;line-height:1.7}
+.os-main-column .content-section p{color:var(--os-muted);font-size:.875rem;line-height:1.6}
 .os-main-column :is(#nyFedFunding,#treasuryCurves) > p{color:var(--os-text)}
 .os-main-column .section-top{margin-bottom:13px}
 .os-main-column .card-eyebrow{color:#76bcb3}
@@ -1288,7 +1288,15 @@ body {font-size: var(--os-body-size)}
 .os-content [data-market-profile] .module-card { flex: 1; height: auto; }
 .os-content .market-actions a { justify-content: center; text-align: center; }
 .os-content .learning-actions p { margin: 0; }
-.os-content [data-learning-evidence] dl { grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
+.os-content [data-learning-evidence] { container-type: inline-size; }
+.os-content [data-learning-evidence] dl { grid-template-columns: minmax(0,1fr); }
+@container (min-width: 32rem) and (width < 48rem) {
+  .os-content [data-learning-evidence] dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  [data-learning-evidence] dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container (min-width: 48rem) {
+  .os-content [data-learning-evidence] dl { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
 .os-content [data-learning-evidence] dt, .practice-workspace .practice-studio-brief dt {
   color: var(--os-muted);
   font-size: .875rem;
@@ -1304,7 +1312,7 @@ body {font-size: var(--os-body-size)}
 .os-content [data-learning-evidence] dl > div { border-inline-start: 3px solid var(--os-teal); }
 .os-content .learning-recap h3 { margin-top: 0; }
 .os-content .learning-recap ul { margin-bottom: 0; padding-inline-start: 1.2em; }
-.os-content .model-variants > details { margin-top: 10px; padding: 0; }
+.os-content .content-section.model-variants > details { margin-top: 10px; padding: 0; }
 .os-content .model-variants summary, .os-content .ict-search-directory > summary {
   font-weight: 650;
   font-size: .9375rem;
@@ -1451,8 +1459,8 @@ body {font-size: var(--os-body-size)}
 #daily-brief .card-grid :is(p, ul) { margin: 0; }
 #daily-brief .card-grid ul { padding-inline-start: 1.2em; }
 #daily-brief .card-grid > article > :is(a, p:has(a)):last-child { margin-top: auto; }
-.os-content [id="providerCredentials"] {
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr));
+.os-content ul#providerCredentials {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,max(18rem, 50% - 6px)),1fr));
 }
 .os-content [id="providerCredentials"] li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 [id="providerCredentials"] li p { flex-basis: 100%; margin: 4px 0; }
@@ -1555,7 +1563,11 @@ body {font-size: var(--os-body-size)}
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.os-content .risk-fields { align-items: end; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.os-content .calc-grid .risk-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.os-content .risk-fields > label { flex: 1 1 max(14rem, calc((100% - 42px) / 4)); }
+.os-content .risk-fields:has(> label:nth-child(5)) > label {
+  flex-basis: max(14rem, calc((100% - 28px) / 3));
+}
 .os-content .calc-grid .risk-fields label { min-width: 0; font-size: .875rem; line-height: 1.4; color: var(--os-ink); }
 .os-content .risk-fields :is(input,select) { min-height: 44px; }
 .os-content .practice-workspace { max-width: none; }
@@ -1581,10 +1593,9 @@ body {font-size: var(--os-body-size)}
 }
 
 .os-content #public-search .ict-search select { inline-size: 100%; }
-.os-content .calc-grid .risk-group:first-child .risk-fields {
-  grid-template-columns: repeat(auto-fit,minmax(min(100%, 19rem),1fr));
-}
+.os-content .risk-group:first-child .risk-fields > label { flex-basis: max(16rem, calc(50% - 7px)); }
 .os-content .journal-form { container-type: inline-size; }
+.os-content #local-journal .journal-form fieldset { grid-template-columns: minmax(0,1fr); }
 @container (min-width: 36rem) {
   .os-content #local-journal .journal-form fieldset { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -1594,4 +1605,53 @@ body {font-size: var(--os-body-size)}
   background: var(--os-control-surface);
   border-radius: 10px;
   font-size: .9375rem;
+}
+
+/* Keep compact labels readable inside the research panels in both themes. */
+.os-main-column .os-content :is(.learning-actions a, .model-study p, .model-study-detail p,
+  .section-top p, .os-data-footnote p, .content-section .fine-print, .source-notes a,
+  .health-summary p, .sessions-live-state, .sessions-controls label, .sessions-reference-toolbar label,
+  .sessions-window-list p, .sessions-window-list h3, .text-link, .health-summary button,
+  .sessions-controls button, .voi-controls button),
+.os-futures-desk .fi-main :is(.fi-filter, .fi-contract-role, .fi-contract-name,
+  .fi-contract-foot, .fi-source-link, .fi-inline-link, .fi-detail-box p, .fi-footnote,
+  .fi-small-btn, .fi-empty a, .fi-panel-head p, .fi-eyebrow, .fi-kicker) {
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.os-futures-desk .fi-main :is(.fi-contract-foot, .fi-filter-row, .fi-panel-head) { flex-wrap: wrap; }
+.os-futures-desk .fi-main :is(.fi-filter, .fi-small-btn) { min-height: 40px; white-space: normal; }
+.os-content .learning-actions .primary-button { min-height: 42px; }
+.os-content .health-summary > div { min-width: 0; }
+
+/* Match the number of columns to the controls, even when the sidebar collapses. */
+#personal-reminders, #daily-brief, .os-content .ict-public:has(> #public-chart-controls) {
+  container-type: inline-size;
+}
+#personal-reminders .ict-chart-controls:not([hidden]),
+#daily-brief .ict-chart-controls:not([hidden]),
+#public-chart-controls.ict-chart-controls {
+  grid-template-columns: minmax(0,1fr);
+}
+@container (min-width: 32rem) {
+  #personal-reminders .ict-chart-controls:not([hidden]),
+  #daily-brief .ict-chart-controls:not([hidden]),
+  #public-chart-controls.ict-chart-controls {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@container (min-width: 48rem) {
+  #personal-reminders .ict-chart-controls:not([hidden]) {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+}
+@container (min-width: 60rem) {
+  #daily-brief .ict-chart-controls:not([hidden]),
+  #public-chart-controls.ict-chart-controls {
+    grid-template-columns: minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);
+  }
+}
+@container (min-width: 58rem) {
+  #daily-brief .card-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
