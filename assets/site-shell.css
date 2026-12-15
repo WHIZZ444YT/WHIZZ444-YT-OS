@@ -1658,3 +1658,107 @@ body {font-size: var(--os-body-size)}
 @container (min-width: 58rem) {
   #daily-brief .card-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
+
+/* Keep lesson sequences ordered and make each linked row a single touch target. */
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
+  [data-assignment-links], [data-resource-card] > ul, ul.strategy-help):not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  padding: 0;
+  margin-block: .65rem 1rem;
+  list-style: none;
+  counter-reset: study-step;
+}
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric],
+  [data-assignment-links], [data-resource-card] > ul, ul.strategy-help) > li {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--os-line);
+  border-radius: .6rem;
+  background: var(--os-surface-elevated);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: .9rem;
+}
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-links], [data-resource-card] > ul) > li > a {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border-radius: inherit;
+  color: var(--os-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-links], [data-resource-card] > ul) > li > a:is(:hover, :focus-visible) {
+  background: var(--os-control-surface);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.os-content :is([data-assignment-steps], [data-assignment-rubric]) > li {
+  position: relative;
+  padding-block: .75rem;
+  padding-inline: 3.1rem .9rem;
+  color: var(--os-ink);
+  min-height: 3rem;
+}
+.os-content :is(.ict-group .ict-card > ol, [data-assignment-steps], [data-assignment-rubric]) > li {
+  counter-increment: study-step;
+}
+.os-content :is([data-assignment-steps], [data-assignment-rubric]) > li::before,
+.os-content .ict-group .ict-card > ol > li > a::before {
+  content: counter(study-step, decimal-leading-zero) / "";
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.85rem;
+  height: 1.6rem;
+  font-size: .8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--os-control-surface);
+  color: var(--os-action);
+  border-radius: .4rem;
+}
+.os-content :is([data-assignment-steps], [data-assignment-rubric]) > li::before {
+  position: absolute;
+  inset-inline-start: .65rem;
+  top: .65rem;
+}
+.os-content ul.strategy-help > li {
+  padding: .75rem .9rem;
+  color: var(--os-ink);
+  border-inline-start: 3px solid var(--os-teal);
+}
+.os-content :is(.strategy-panel, .ict-group, .ict-reading, .ict-resource-card, #study-plan) > details:not(.os-page-index) {
+  margin-block: .75rem;
+  border: 1px solid var(--os-line);
+  border-radius: .65rem;
+  background: var(--os-surface-elevated);
+  padding-inline: .85rem;
+  overflow-wrap: anywhere;
+}
+.os-content :is(.strategy-panel, .ict-group, .ict-reading, .ict-resource-card, #study-plan) > details:not(.os-page-index) > summary {
+  min-height: 44px;
+  margin-inline: -.85rem;
+  padding: .7rem .85rem;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--os-blue);
+  line-height: 1.5;
+}
+.os-content [data-analytics-data] :is(.analytics-bars, [data-analytics-review]) {
+  padding: 0;
+  list-style: none;
+}
+.os-content [data-analytics-data] :is(.analytics-bars, [data-analytics-review]) > li,
+.os-content [data-assignment-history] > li {
+  padding: .7rem .85rem;
+  margin-block: .5rem;
+  background: var(--os-surface-elevated);
+  border: 1px solid var(--os-line);
+  border-radius: .55rem;
+  overflow-wrap: anywhere;
+}

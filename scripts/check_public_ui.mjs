@@ -910,6 +910,14 @@ try {
   await assignment.goto(assignmentLesson);
   await assignment.getByRole('link', { name: 'Open practical assignment', exact: true }).press('Enter');
   await assignment.waitForURL('**/academy/assignments/?lesson=ifvg*');
+  const step = assignment.locator('[data-assignment-steps] > li').first();
+  await step.waitFor();
+  assert.ok(await step.evaluate(el => {
+    const badge = getComputedStyle(el, '::before');
+    const row = getComputedStyle(el);
+    return row.borderTopStyle === 'solid' && el.scrollWidth <= el.clientWidth + 1 &&
+      parseFloat(row.paddingInlineStart) > parseFloat(badge.insetInlineStart) + parseFloat(badge.width);
+  }), 'Assignment text should clear the number badge and fit inside the card');
   const openExample = assignment.getByRole('button', { name: 'Open worked example', exact: true });
   const sendAssignment = assignment.getByRole('button', { name: 'Submit assignment', exact: true });
   const answer = assignment.getByLabel('Answer', { exact: true });
@@ -2864,6 +2872,11 @@ try {
   console.log('Mobile lab metrics:', JSON.stringify(labResults));
   await perf.close();
   await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto(site + '/academy/');
+  const lessonLink = page.locator('.ict-group .ict-card > ol > li > a').first();
+  await lessonLink.waitFor();
+  assert.ok(await lessonLink.evaluate(el => el.getBoundingClientRect().height >= 44 &&
+    el.scrollWidth <= el.clientWidth + 1), 'Mobile lesson links should be full, tappable rows');
   await page.goto(site + '/academy/learn/c17/');
   const resource = page.locator('.ict-resource-card').first();
   await resource.waitFor({ state: 'visible' });
@@ -3595,6 +3608,10 @@ try {
     return route.fulfill({ json: [] });
   });
   await strategy.goto(site + '/strategy-lab/');
+  assert.equal(await strategy.locator('ul.strategy-help').evaluate(el => getComputedStyle(el).display), 'grid');
+  assert.ok(await strategy.locator('p.strategy-help:has(a), p.strategy-help:has(code)').evaluateAll(rows =>
+    rows.length > 0 && rows.every(el => getComputedStyle(el).display !== 'grid')),
+  'Inline strategy references should stay in paragraph flow');
   const resultsShortcut = strategy.getByRole('link', { name: '3. Results', exact: true });
   const resultSection = strategy.getByRole('region', { name: 'Strategy results', exact: true });
   await resultsShortcut.press('Enter');
