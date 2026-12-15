@@ -1571,7 +1571,6 @@ body {font-size: var(--os-body-size)}
   .os-content :is(.market-actions a,.learning-actions p a) { min-height: 44px; }
 }
 
-.os-content #public-search { min-block-size: auto; }
 .os-content #public-search .ict-search select { inline-size: 100%; }
 .os-content .calc-grid .risk-group:first-child .risk-fields {
   grid-template-columns: repeat(auto-fit,minmax(min(100%, 19rem),1fr));
