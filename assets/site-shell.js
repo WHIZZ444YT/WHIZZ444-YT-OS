@@ -105,9 +105,10 @@
     const observer = new MutationObserver(() => { if (index.open) update(); });
     sections.forEach(section => observer.observe(section, { attributeFilter: ['hidden'] }));
   }
-  if (location.pathname === '/contract-specs/') {
+  const pathname = window.location?.pathname;
+  if (pathname === '/contract-specs/') {
     sectionIndex('main .os-contract-spec-card', 'Jump to a contract family');
-  } else if (['/academy/', '/academy/playbooks/', '/academy/roadmap/', '/academy/videos/'].includes(location.pathname)) {
+  } else if (['/academy/', '/academy/playbooks/', '/academy/roadmap/', '/academy/videos/'].includes(pathname)) {
     sectionIndex('main .ict-group, main .academy-roadmap > section', 'Jump to a study section');
   }
 
