@@ -910,6 +910,10 @@ try {
   await assignment.goto(assignmentLesson);
   await assignment.getByRole('link', { name: 'Open practical assignment', exact: true }).press('Enter');
   await assignment.waitForURL('**/academy/assignments/?lesson=ifvg*');
+  const step = assignment.locator('[data-assignment-steps] > li').first();
+  await step.waitFor();
+  assert.ok(await step.evaluate(el => getComputedStyle(el).borderTopStyle === 'solid' &&
+    el.scrollWidth <= el.clientWidth + 1), 'Assignment steps should fit inside their cards');
   const openExample = assignment.getByRole('button', { name: 'Open worked example', exact: true });
   const sendAssignment = assignment.getByRole('button', { name: 'Submit assignment', exact: true });
   const answer = assignment.getByLabel('Answer', { exact: true });
@@ -2864,6 +2868,11 @@ try {
   console.log('Mobile lab metrics:', JSON.stringify(labResults));
   await perf.close();
   await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto(site + '/academy/');
+  const lessonLink = page.locator('.ict-group .ict-card > ol > li > a').first();
+  await lessonLink.waitFor();
+  assert.ok(await lessonLink.evaluate(el => el.getBoundingClientRect().height >= 44 &&
+    el.scrollWidth <= el.clientWidth + 1), 'Mobile lesson links should be full, tappable rows');
   await page.goto(site + '/academy/learn/c17/');
   const resource = page.locator('.ict-resource-card').first();
   await resource.waitFor({ state: 'visible' });
