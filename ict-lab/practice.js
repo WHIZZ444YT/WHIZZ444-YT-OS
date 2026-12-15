@@ -60,8 +60,10 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
     return el;
   }
   function form(box,label,setup,submit,studioSymbol){
-    const f=add(box,'form');f.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;max-width:46rem;margin:1rem 0';
-    setup(f);add(f,'button',label).type='submit';const out=add(box,'p');out.setAttribute('role','status');
+    const f=add(box,'form');
+    setup(f);
+    if(f.className!=='journal-form')f.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;max-width:46rem;margin:1rem 0';
+    add(f,'button',label).type='submit';const out=add(box,'p');out.setAttribute('role','status');
     f.onsubmit=async e=>{
       e.preventDefault();
       const button=f.querySelector('[type=submit]');
@@ -452,20 +454,27 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
   function journal(box){
     add(box,'p','Optional before and after chart images stay on this device. Use PNG, JPEG or WebP up to 512 KB each.');
     form(box,'Save journal entry',f=>{
-      field(f,'date','Session date','date',today());
-      field(f,'symbol','Contract',samples);
-      const action=field(f,'action','Action',['Trade','No trade']);
-      const primary=field(f,'primary','Primary playbook',['',...playbooks]);
-      field(f,'tags','Secondary concept tags','text','',{required:false});
-      field(f,'plan','Planned action');
-      field(f,'actual','Actual decision');
-      field(f,'quality','Decision quality',['Sound','Needs review','Poor']);
-      field(f,'adherence','Rule adherence',['Followed','Partial','Violated']);
-      const outcome=field(f,'outcome','Trade outcome',['','Win','Loss','Scratch']);
-      field(f,'emotion','Emotional state');
-      field(f,'review','Review note');
+      f.className='journal-form';
+      const session=add(f,'fieldset');
+      add(session,'legend','Session and setup');
+      field(session,'date','Session date','date',today());
+      field(session,'symbol','Contract',samples);
+      const action=field(session,'action','Action',['Trade','No trade']);
+      const primary=field(session,'primary','Primary playbook',['',...playbooks]);
+      field(session,'tags','Secondary concept tags','text','',{required:false});
+      const decisions=add(f,'fieldset');
+      add(decisions,'legend','Decision review');
+      field(decisions,'plan','Planned action');
+      field(decisions,'actual','Actual decision');
+      field(decisions,'quality','Decision quality',['Sound','Needs review','Poor']);
+      field(decisions,'adherence','Rule adherence',['Followed','Partial','Violated']);
+      const outcome=field(decisions,'outcome','Trade outcome',['','Win','Loss','Scratch']);
+      field(decisions,'emotion','Emotional state');
+      field(decisions,'review','Review note');
+      const charts=add(f,'fieldset');
+      add(charts,'legend','Chart attachments (optional)');
       for(const [name,label] of [['before','Before chart'],['after','After chart']]){
-        field(f,name,label,'file','',{required:false,accept:'image/png,image/jpeg,image/webp'});
+        field(charts,name,label,'file','',{required:false,accept:'image/png,image/jpeg,image/webp'});
       }
       action.onchange=()=>{
         const skipped=action.value==='No trade';

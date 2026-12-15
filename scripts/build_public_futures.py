@@ -119,28 +119,31 @@ def daily_brief(markets, json_script):
 <button class="secondary-button" type="button" data-export-brief>Export local research plan</button>
 </form>
 <p role="status">Snapshot status appears when the brief loads.</p>
-<p><a data-brief-chart href="/charts/">Charts</a> · <a data-brief-profile href="/markets/">Contract profile</a> · <a href="/data-health/">Data Health</a></p>
+<p class="brief-links"><a data-brief-chart href="/charts/">Charts</a><a data-brief-profile href="/markets/">Contract profile</a><a href="/data-health/">Data Health</a></p>
 <div class="card-grid"><article><h3>Contract context</h3><p data-brief-context>Read the <a href="/markets/">contract profiles</a>.</p></article>
 <article><h3>Matched headlines</h3><ul data-brief-news><li><a href="/news/">Browse futures news</a></li></ul><p><a href="/news/">Open full news</a> · <a href="/news/#official-releases">Official releases</a></p></article>
 <article><h3>Publisher events</h3><ul data-brief-events><li><a href="/sessions/#calendar">Check official schedules</a></li></ul><p><a href="/sessions/#calendar">Open full calendar</a></p></article>
 <article><h3>Funding rates</h3><p data-brief-funding>Funding snapshot has not been loaded.</p><a href="/macro/">Open Macro</a></article>
-<article><h3>COT positioning</h3><p data-brief-cot>Positioning snapshot has not been loaded.</p><a href="/research/positioning/">Open COT &amp; Positioning</a></article></div>
-<h3>Preparation checklist</h3><ul><li>Mark previous day, week and relevant session levels.</li><li>Check official release calendars and active contract expiry.</li><li>Record the conditions that would invalidate or cancel a setup.</li></ul>
+<article><h3>COT positioning</h3><p data-brief-cot>Positioning snapshot has not been loaded.</p><a href="/research/positioning/">Open COT &amp; Positioning</a></article>
+<article><h3>Preparation checklist</h3><ul><li>Mark previous day, week and relevant session levels.</li><li>Check official release calendars and active contract expiry.</li><li>Record the conditions that would invalidate or cancel a setup.</li></ul></article></div>
 <script type="application/json">{json_script(profiles)}</script></section>"""
 
 
 def session_heatmap(markets):
     labels = list(next(m["heat"] for m in markets if m.get("heat")))
     headers = "".join(f'<th scope="col">{escape(label)}</th>' for label in labels)
+    def rating_cell(value):
+        return f'<td><span data-fit="{escape(value, quote=True)}">{escape(value)}</span></td>'
+
     rows = "".join(
         f'<tr><th scope="row"><a href="/ict-futures/markets/{escape(m["id"])}.html">{escape(m["id"].upper())}</a></th>'
-        + "".join(f'<td>{escape(m.get("heat", {}).get(label, "—"))}</td>' for label in labels)
+        + "".join(rating_cell(m.get("heat", {}).get(label, "—")) for label in labels)
         + "</tr>" for m in markets
     )
-    return ('<section class="content-section"><h2>Contract session fit</h2>'
+    return ('<section class="content-section session-fit"><h2>Contract session fit</h2>'
             '<p>High, medium, low and avoid describe qualitative ICT playbook conventions. '
             'A dash means the playbook supplies no rating.</p>'
-            f'<div class="table-wrap"><table><thead><tr><th scope="col">Contract</th>{headers}</tr></thead>'
+            f'<div class="table-wrap" role="region" aria-label="Contract session fit" tabindex="0"><table><thead><tr><th scope="col">Contract</th>{headers}</tr></thead>'
             f'<tbody>{rows}</tbody></table></div></section>')
 
 
