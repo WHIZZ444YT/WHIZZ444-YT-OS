@@ -1,6 +1,6 @@
 /* Finance Intelligence OS - public offline application shell. */
 const CACHE_PREFIX = 'fios-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v1.1.0-public-shell-4';
+const CACHE_NAME = CACHE_PREFIX + 'v1.1.0-public-shell-5';
 const BASE_PATH = new URL('./', self.registration.scope).pathname;
 const HOME = BASE_PATH;
 const NOTEBOOK = BASE_PATH + 'academy/notes/';
