@@ -74,6 +74,43 @@
     });
   }
 
+  // Rebuild on open so the index follows the current catalogue filters.
+  function sectionIndex(selector, label) {
+    const sections = [...document.querySelectorAll(selector)];
+    if (sections.length < 3) return;
+    const index = document.createElement('details');
+    index.className = 'os-page-index';
+    const summary = document.createElement('summary');
+    summary.textContent = label;
+    const links = document.createElement('nav');
+    links.className = 'os-section-links';
+    links.setAttribute('aria-label', label);
+    index.append(summary, links);
+    const entries = sections.map((section, i) => {
+      const title = section.querySelector('h2, h3') || section;
+      if (!section.id) section.id = 'study-section-' + (i + 1);
+      const link = document.createElement('a');
+      link.href = '#' + section.id;
+      link.textContent = title.textContent.trim();
+      return { section, link };
+    });
+    function update() {
+      const visible = entries.filter(({section}) => !section.closest('[hidden]'));
+      links.replaceChildren(...visible.map(({link}) => link));
+      if (!visible.length) links.textContent = 'No matches. Try clearing the filters.';
+    }
+    index.addEventListener('toggle', update);
+    const target = sections[0].closest('.os-contract-spec-grid') || sections[0];
+    target.before(index);
+    const observer = new MutationObserver(() => { if (index.open) update(); });
+    sections.forEach(section => observer.observe(section, { attributeFilter: ['hidden'] }));
+  }
+  if (location.pathname === '/contract-specs/') {
+    sectionIndex('main .os-contract-spec-card', 'Jump to a contract family');
+  } else if (['/academy/', '/academy/playbooks/', '/academy/roadmap/', '/academy/videos/'].includes(location.pathname)) {
+    sectionIndex('main .ict-group, main .academy-roadmap > section', 'Jump to a study section');
+  }
+
   const shell = document.querySelector('[data-os-shell]');
   if (!shell) return;
   const sidebar = document.getElementById('appSidebar');

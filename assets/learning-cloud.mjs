@@ -238,7 +238,9 @@ function mount(panel) {
 
   async function run() {
     if (!config.learningCloudSync || !config.supabaseUrl || !config.supabaseAnonKey) {
-      tell('Saved on this device. Academy cloud sync is unavailable.');
+      const backup = panel.querySelector('[data-learning-backup-link]');
+      if (backup) backup.hidden = false;
+      tell('Academy cloud sync is unavailable. Use device backup to keep a copy of local records.');
       return;
     }
     const token = sessionRecord()?.access_token;

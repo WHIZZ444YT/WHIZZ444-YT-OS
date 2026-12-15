@@ -13,6 +13,13 @@
  let shownKey = null;
  let requestNumber = 0;
  const selectionKey = () => ['newsInstrument','newsTopic','newsPublisher','newsTime'].map(id => byId(id)?.value).join('|');
+ function summary(status, count, retrieved) {
+  presentation.render(byId('newsSummaryState'), status);
+  if (count === undefined) return; // Keep metadata for a retained selection.
+  const total = byId('newsSummaryCount'), time = byId('newsSummaryTime');
+  if (total) total.textContent = String(count);
+  if (time) time.textContent = retrieved ? timeLabel(retrieved) : '—';
+ }
  function fillPublishers(items){
   const select=byId('newsPublisher');if(!select)return;
   for(const item of items){const name=item.publisher||item.domain;if(name)knownPublishers.set(name.toLowerCase(),name);}
@@ -38,6 +45,10 @@
   }).join(''):'<p class="muted">No headlines match this filter in the current discovery snapshot. This does not mean there were no market events.</p>';
   const cache=data.cache_age_seconds===null||data.cache_age_seconds===undefined?'unknown':Math.floor(data.cache_age_seconds/60)+' min';
   const stateName = {fresh:'ready', cached:'stale', stale:'stale', partial:'partial'}[data.status] || 'unavailable';
+  summary(stateName, items.length, data.retrieved_at || data.lastCheckedAt);
+  if (!items.length && stateName === 'unavailable') {
+   grid.textContent = 'Headlines are unavailable. Try Refresh snapshot or use the source links below.';
+  }
   presentation.render(state, stateName, 'Returned '+items.length+' of '+(data.articleCount??items.length)+' record(s) · '+(data.status||'unknown')+' · fetched '+timeLabel(data.retrieved_at||data.lastCheckedAt)+' · cache age '+cache+(statusSuffix?' · '+statusSuffix:'')+' · sorted by GDELT seen time; publisher publication time is not supplied consistently.');
  }
  function queryParams(force=false){
@@ -82,6 +93,11 @@
  }
  async function loadAndRender(){
   const key = selectionKey(), number = ++requestNumber;
+  if (key !== shownKey) {
+   shownKey = null;
+   grid.textContent = '';
+   summary('loading', '—');
+  } else summary('loading');
   presentation.render(state, 'loading', 'Fetching the selected news snapshot.');
   try{
    const snapshot = await loadSnapshot();
@@ -92,6 +108,7 @@
    if(number !== requestNumber || key !== selectionKey()) return;
    const failure = presentation.failed(error.status);
    if(shownKey !== key) grid.textContent = 'No saved snapshot is available for this selection.';
+   summary(failure);
    presentation.render(state, failure, (shownKey === key ? 'Showing the last successful snapshot. ' : '') + error.message);
   }
  }
@@ -101,17 +118,18 @@
   if (btn.disabled) return;
   btn.disabled = true;
   btn.textContent = 'Queuing refresh…';
+  const key = selectionKey(), number = ++requestNumber;
+  const current = () => number === requestNumber && key === selectionKey();
+  summary('loading');
   state.textContent = 'Requesting a controlled GDELT refresh; the saved snapshot remains visible.';
   let retryLabel = 'Refresh snapshot';
   try {
-   const key = selectionKey();
    const snapshot = await loadSnapshot(true);
-   if (key === selectionKey()) {
-    render(snapshot, snapshot.refresh?.status === 'paused'
+   if (!current()) return;
+   render(snapshot, snapshot.refresh?.status === 'paused'
      ? 'Discovery refresh paused to conserve capacity. Eligible saved headlines remain available.'
      : 'refresh ' + (snapshot.refresh?.status || 'unknown'));
-    shownKey = key;
-   }
+   shownKey = key;
    if (!['queued', 'in-progress'].includes(snapshot.refresh?.status)) {
     loadSources();
     return;
@@ -119,13 +137,12 @@
    btn.textContent = 'Refresh queued';
    for (let attempt = 0; attempt < 8; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
-    const pollKey = selectionKey();
+    if (!current()) return;
     try {
      const next = await loadSnapshot();
-     if (pollKey === selectionKey()) {
-      render(next);
-      shownKey = pollKey;
-     }
+     if (!current()) return;
+     render(next);
+     shownKey = key;
      if (next.lastCheckedAt !== snapshot.lastCheckedAt) {
       loadSources();
       return;
@@ -135,11 +152,15 @@
     }
    }
    const hasSnapshot = shownKey === selectionKey();
+   if (!current()) return;
+   summary(hasSnapshot ? 'stale' : 'unavailable');
    presentation.render(state, hasSnapshot ? 'stale' : 'unavailable', hasSnapshot
     ? 'Refresh could not be confirmed. Showing the last successful snapshot.'
     : 'Refresh could not be confirmed. Try again.');
   } catch (error) {
    const hasSnapshot = shownKey === selectionKey();
+   if (!current()) return;
+   summary(presentation.failed(error.status));
    presentation.render(state, presentation.failed(error.status),
     (hasSnapshot ? 'Showing the last successful snapshot. ' : '') + error.message);
    retryLabel = 'Retry refresh';
