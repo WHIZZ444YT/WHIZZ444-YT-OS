@@ -1978,7 +1978,20 @@ try {
   const sourcesRail = page.getByRole('complementary', { name: 'Data sources' });
   const railWidth = (await sourcesRail.boundingBox()).width;
   const railCards = sourcesRail.locator(':scope > section');
-  assert.equal(await railCards.count(), 3, 'Expected clock, funding and source cards');
+  assert.equal(await railCards.count(), 2, 'Expected clock and source cards in the rail');
+  assert.ok(await sourcesRail.locator('#overviewClockTitle').isVisible());
+  assert.ok(await sourcesRail.locator('#overviewHealthDetail').isVisible());
+  const marketColumn = page.locator('.os-overview-main');
+  const fundingCard = marketColumn.locator(':scope > section:has(#overviewFunding)');
+  assert.equal(await fundingCard.count(), 1);
+  assert.ok(await fundingCard.isVisible());
+  assert.ok(Math.abs((await fundingCard.boundingBox()).width - (await marketColumn.boundingBox()).width) <= 1,
+    'Funding should fill the column below economic releases');
+  const research = page.locator('.os-overview-research');
+  assert.ok(await research.locator('#overviewNewsTitle').isVisible());
+  assert.ok(await research.locator('#overviewCotTitle').isVisible());
+  assert.ok(Math.abs((await research.boundingBox()).width - (await page.locator('.os-overview-grid').boundingBox()).width) <= 1,
+    'Lower research row should span the full dashboard');
   for (const card of await railCards.all()) {
     assert.ok(await card.isVisible());
     assert.ok(Math.abs((await card.boundingBox()).width - railWidth) <= 1,
