@@ -1225,8 +1225,11 @@ body {font-size: var(--os-body-size)}
   color: var(--os-ink);
   overflow-wrap: anywhere;
 }
-.os-content :is(.learning-recap, [data-learning-evidence] dl, .report-links ul,
-  [id="providerCredentials"], [id="public-search"] [data-results] ul, .risk-fields, .journal-form fieldset),
+.os-content .learning-recap,
+.os-content .report-links ul,
+.os-content #providerCredentials,
+#public-search [data-results] ul,
+.os-content .journal-form fieldset,
 #daily-brief .card-grid {
   display: grid;
   gap: 12px;
@@ -1289,7 +1292,7 @@ body {font-size: var(--os-body-size)}
 .os-content .market-actions a { justify-content: center; text-align: center; }
 .os-content .learning-actions p { margin: 0; }
 .os-content [data-learning-evidence] { container-type: inline-size; }
-.os-content [data-learning-evidence] dl { grid-template-columns: minmax(0,1fr); }
+.os-content [data-learning-evidence] dl { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr); }
 @container (min-width: 32rem) and (width < 48rem) {
   .os-content [data-learning-evidence] dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
   [data-learning-evidence] dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -1563,7 +1566,7 @@ body {font-size: var(--os-body-size)}
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.os-content .calc-grid .risk-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.os-content .calc-grid .risk-fields { min-width: 0; display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
 .os-content .risk-fields > label { flex: 1 1 max(14rem, calc((100% - 42px) / 4)); }
 .os-content .risk-fields:has(> label:nth-child(5)) > label {
   flex-basis: max(14rem, calc((100% - 28px) / 3));
