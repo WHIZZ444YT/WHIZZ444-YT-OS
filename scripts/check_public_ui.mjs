@@ -2176,7 +2176,7 @@ try {
   const localCsv = privatePanel.getByLabel('Authorized CSV');
   await localCsv.waitFor();
   assert.equal(vendorRequests.length, 1);
-  await privatePanel.getByLabel('Quote unit').fill('USD per index point');
+  const quoteUnit = privatePanel.getByLabel('Quote unit');
   const loadCandles = privatePanel.getByRole('button', {name:'Load local candles'});
   const csvHeader = 'timestamp,open,high,low,close,signal,contract,expiry';
   const candleRows = Array.from({length:30}, (_, i) =>
@@ -2185,6 +2185,11 @@ try {
     name:'private.csv', mimeType:'text/csv', buffer:Buffer.from([csvHeader,...rows].join('\n'))
   });
   await upload(candleRows);
+  await quoteUnit.fill('   ');
+  await loadCandles.click();
+  assert.ok(await quoteUnit.evaluate(input => input.validity.patternMismatch));
+  assert.equal(await privatePanel.locator('canvas').count(), 0);
+  await quoteUnit.fill('USD per index point');
   await loadCandles.click();
   await privatePanel.getByText(/ESH6 · USD per index point · 30 imported bars/).waitFor();
   await privatePanel.locator('canvas').first().waitFor();
