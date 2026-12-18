@@ -23,11 +23,16 @@ DARK = {
     "--os-warning": "#eed18a", "--os-negative": "#f1a3a0",
     "--os-info": "#b5d6ff", "--os-focus": "#7fc487",
     "--os-card-radius": "15px", "--os-card-padding": "16px",
+    "--collective-motion": "180ms", "--collective-dialog-radius": "18px",
+    "--collective-button-radius": "9px", "--collective-warning-fill": "#483b20",
+    "--collective-positive-fill": "#244536", "--collective-negative-fill": "#502d2a",
     "--os-card-motion": "150ms", "--os-radius-sm": "8px",
     "--os-radius-md": "12px", "--os-radius-lg": "15px",
 }
 LIGHT = {
     **DARK,
+    "--collective-warning-fill": "#fff4d9", "--collective-positive-fill": "#e6f1e9",
+    "--collective-negative-fill": "#fbecec",
     "--os-bg": "#f4f6f3", "--os-surface": "#fff",
     "--os-control-surface": "#f0f4f0", "--os-text": "#172923",
     "--os-muted": "#53675d", "--os-line": "#dbe5dd",

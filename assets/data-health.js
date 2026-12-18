@@ -164,7 +164,7 @@
   const grid = element("healthGrid");
   const button = element("healthRefresh");
   if (!api) {
-   window.FinanceResearchAutomation?.render();
+   window.FinanceResearchAutomation?.render({configured: false});
    window.FinanceResearchAutomation?.setChecking(false, false);
    headline.textContent = "Gateway not configured";
    meta.textContent = "Official links remain available.";

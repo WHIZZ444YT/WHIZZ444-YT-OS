@@ -17,3 +17,5 @@ Apply these instructions throughout this repository. Follow the owner's explicit
 4. Push a focused branch and open a PR for the owner to review and merge manually. Do not auto-merge or deploy production; do not weaken existing checks.
 
 For an approved design revision, update DESIGN.md, the implementation notes, CSS and regression tests together, record the owner's approval and before/after evidence in a focused design PR.
+
+For UI changes, also read the [portable Collective v1.0 reference](docs/automation/Collective-Design-System-v1.0.md). Apply the documented Finance OS adaptations in DESIGN.md. Include keyboard, reduced-motion, print and long-label checks when changing shared controls.

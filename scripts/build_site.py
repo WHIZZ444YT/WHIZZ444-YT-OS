@@ -1206,6 +1206,12 @@ def build():
       <div class="os-automation-metrics"><article><span>Gateway</span><strong id="automationGateway">Not checked</strong></article><article><span>Fresh or partial snapshots</span><strong id="automationCoverage">—</strong></article><article><span>Needs attention</span><strong id="automationAttention">—</strong></article></div>
       <p id="automationReportStatus" role="status">Waiting for provider checks.</p>
       <div class="os-automation-grid"><div><h3>Attention queue</h3><ul id="automationIssues"><li>Checking providers…</li></ul></div><div><h3>Monitor while working</h3><label class="os-automation-toggle"><input id="automationAutoCheck" type="checkbox"> Recheck every 15 minutes on this page</label><p id="automationMonitorState">Off · manually recheck providers any time.</p></div></div>
+      <details class="os-run-history">
+        <summary>Recent source checks</summary>
+        <p id="automationLastComplete">No complete check yet.</p>
+        <p>Latest 10 checks on this page. Reloading clears the history. A complete response does not guarantee fresh data.</p>
+        <ol id="automationRuns" aria-label="Source check history"></ol>
+      </details>
       <div class="os-workflow-guide">
         <h3>Daily n8n workflow</h3>
         <p>Download the inactive template to prepare a public source report. The checks above run without AI.</p>

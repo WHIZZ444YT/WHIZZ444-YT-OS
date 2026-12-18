@@ -101,3 +101,11 @@ For every frontend change:
 ## 9. Version history
 
 - **v1.0 (2026-12-18):** Adopts the Collective product family's forest-green/lime identity for Finance OS; records the semantic tokens, compatibility exceptions, component rules and automated palette guard. Design changes require a separate approved version update.
+
+## Collective v1.0 implementation and review
+
+The [portable Collective v1.0 reference](docs/automation/Collective-Design-System-v1.0.md) defines shared behavior. Its existing-product exception applies to this workspace. Keep the Finance OS palette, 15px body text, dark default, legacy compatibility and 850/1120px sidebar breakpoints documented above. Use the existing shell stylesheet and controller. Do not load the starter CSS as a second theme.
+
+Shared controls use 9px button and 18px dialog radii, with 180ms control transitions and the existing 150ms card motion. At mobile widths, allow 44px tap targets and wrapping labels. Check reduced motion and print in both themes. Printed pages should retain data and source labels while hiding navigation and interactive actions.
+
+Data Health lists up to ten public source checks in memory per page visit. A complete check requires a responding gateway and a nonempty set of results from all status endpoints. Report failures and partial responses separately from dataset freshness. These checks do not indicate that an external n8n workflow or an AI provider has run.

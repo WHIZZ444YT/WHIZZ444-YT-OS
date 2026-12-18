@@ -3098,6 +3098,20 @@ try {
   await research.waitForFunction(() => document.getElementById('automationGateway')?.textContent === 'Responding');
   assert.equal(await research.locator('#automationExport').isEnabled(), true);
   assert.ok(await research.locator('#automationCoverage').innerText());
+  await research.locator('.os-run-history summary').click();
+  const runs = research.locator('#automationRuns li');
+  assert.equal(await runs.count(), 1);
+  assert.match(await runs.first().innerText(), /Check 1 .*IST/);
+  await research.locator('#automationRun').click();
+  await research.waitForFunction(() => document.querySelectorAll('#automationRuns li').length === 2);
+  assert.match(await runs.first().innerText(), /Check 2 .*IST/);
+  await research.emulateMedia({media:'print', reducedMotion:'reduce'});
+  assert.equal(await research.locator('#appSidebar').isVisible(), false);
+  assert.equal(await research.locator('#automationRun').isVisible(), false);
+  assert.equal(await runs.first().isVisible(), true);
+  await research.emulateMedia({media:'screen', reducedMotion:'reduce'});
+  assert.equal(await research.locator('#automationRun').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+
   await research.locator('#automationAutoCheck').check();
   assert.match(await research.locator('#automationMonitorState').innerText(), /each 15 minutes/);
   await research.locator('#automationAutoCheck').uncheck();

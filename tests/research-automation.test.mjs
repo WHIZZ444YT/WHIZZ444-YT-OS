@@ -101,3 +101,39 @@ test("in-app monitor polls only when explicitly enabled, visible, and idle", () 
   assert.equal(monitor.disabled,true);
   assert.equal(get("automationRun").disabled,true);
 });
+
+test("source history distinguishes partial responses, failures and an unconfigured gateway", () => {
+  const nodes = new Map();
+  const createElement = () => ({
+    children: [], dataset: {}, addEventListener() {},
+    append(...items) { this.children.push(...items); },
+    prepend(item) { this.children.unshift(item); },
+    replaceChildren() { this.children = []; },
+    get childElementCount() { return this.children.length; },
+    get lastElementChild() { return {remove: () => this.children.pop()}; }
+  });
+  const getElementById = id => {
+    if (!nodes.has(id)) nodes.set(id, createElement());
+    return nodes.get(id);
+  };
+  const browser = vm.createContext({document:{createElement,getElementById},window:{addEventListener(){}}});
+  vm.runInContext(fs.readFileSync(path,"utf8"),browser);
+  const {render} = browser.window.FinanceResearchAutomation;
+  const runs = getElementById("automationRuns").children;
+  render({configured:false});
+  assert.equal(runs.length,0);
+  assert.equal(getElementById("automationExport").disabled,true);
+  const data = {edge:{ok:true},complete:true,datasets:[{id:"cftc",health:{status:"stale"}}]};
+  render(data);
+  assert.equal(runs[0].children[1].textContent,"Complete");
+  assert.match(runs[0].children[2].textContent,/1 flagged/);
+  const last = getElementById("automationLastComplete").textContent;
+  assert.match(last,/IST$/);
+  render({...data,complete:false});
+  assert.equal(runs[0].children[1].textContent,"Partial");
+  for (let i=0;i<10;i++) render();
+  assert.equal(runs.length,10);
+  assert.match(runs[0].children[0],/^Check 12 /);
+  assert.equal(runs[0].children[1].textContent,"Unavailable");
+  assert.equal(getElementById("automationLastComplete").textContent,last);
+});
