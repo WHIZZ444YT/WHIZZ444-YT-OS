@@ -68,6 +68,7 @@
   }
 
   filters.addEventListener('change', updateReports);
-  filters.hidden = false;
+  topic.disabled = false;
+  publisher.disabled = false;
   updateReports();
 })();
