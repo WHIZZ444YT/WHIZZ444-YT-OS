@@ -952,7 +952,7 @@ body {font-size: var(--os-body-size)}
 .os-command-palette header,.os-command-palette form,#public-search form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .os-command-palette header{justify-content:space-between}
 .os-command-palette header h2{margin:0;font-size:1.2rem}
-.os-command-palette label{display:grid;gap:4px;min-width:0;flex:1 1 11rem}
+.os-command-palette label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;flex:1 1 11rem}
 .os-command-palette :is(input,select,button),#public-search select{max-width:100%;min-height:38px;padding:6px 8px;border:1px solid var(--os-line);border-radius:6px;background:var(--os-bg);color:var(--os-text);font:inherit}
 .os-command-palette a{color:var(--os-blue);overflow-wrap:anywhere}
 .os-command-palette ul{padding-inline-start:20px}
