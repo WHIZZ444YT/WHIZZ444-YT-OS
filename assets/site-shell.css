@@ -1945,3 +1945,21 @@ body.os-ict-terminal:not(.dark) {
 .os-automation-toggle{display:flex;align-items:center;gap:8px;font-weight:650;color:var(--os-text)}
 .os-automation-toggle input{width:18px;height:18px;flex:none;accent-color:var(--os-action)}
 @media(max-width:650px){.os-automation-grid,.os-automation-panel .os-automation-metrics{grid-template-columns:minmax(0,1fr)}}
+
+/* The Desk and compatibility terminal have dedicated headers instead of the
+   generated topbar. Keep their controls in the same palette and hit targets. */
+body.os-futures-desk .site-head {
+  background:var(--os-surface);border-color:var(--os-line);color:var(--os-text);
+}
+body.os-futures-desk .site-head .brand {color:var(--os-text)}
+body.os-futures-desk .site-head .brand small {color:var(--os-muted)}
+body.os-futures-desk .site-head .brand-mark {background:var(--collective-lime);color:#15382a;box-shadow:none}
+body.os-futures-desk .site-head :is(.os-theme-toggle,.os-sidebar-toggle) {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;border:1px solid var(--os-line-strong);border-radius:9px;
+  color:var(--os-text);background:var(--os-control-surface);cursor:pointer;
+}
+body.os-futures-desk .site-head .fi-ict-link {color:var(--os-action)}
+body.os-futures-desk .site-head :focus-visible {outline:3px solid var(--os-focus);outline-offset:3px}
+body.os-ict-terminal .topbar {background:var(--collective-side);border-color:var(--collective-side-line)}
+body.os-ict-terminal .topbar .os-sidebar-toggle{background:var(--collective-side-active);color:var(--collective-side-ink);border-color:var(--collective-side-line)}
