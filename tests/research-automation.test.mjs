@@ -71,3 +71,33 @@ test("n8n template imports inactive with fixed, public GETs and disabled credent
   assert.equal(result.providerRecords,1);
   assert.doesNotMatch(JSON.stringify(result),/private raw|fake|<bad>/);
 });
+test("in-app monitor polls only when explicitly enabled, visible, and idle", () => {
+  let callbacks=[],intervalCleared=0,requests=0;
+  const nodes=new Map();
+  const get=id=>{
+    if(!nodes.has(id)) nodes.set(id,{handlers:{},checked:false,disabled:false,textContent:"",
+      addEventListener(t,fn){this.handlers[t]=fn;},click(){requests++;}});
+    return nodes.get(id);
+  };
+  const document={getElementById:get,visibilityState:"visible"};
+  const browser=vm.createContext({window:{addEventListener(){}},document,
+    setInterval(fn,ms){assert.equal(ms,15*60*1000);callbacks.push(fn);return callbacks.length;},
+    clearInterval(){intervalCleared++;}});
+  vm.runInContext(fs.readFileSync(path,"utf8"),browser);
+  const monitor=get("automationAutoCheck");
+  assert.equal(callbacks.length,0);
+  monitor.checked=true;monitor.handlers.change();
+  assert.equal(callbacks.length,1);
+  document.visibilityState="hidden";callbacks[0]();assert.equal(requests,0);
+  document.visibilityState="visible";get("healthRefresh").disabled=true;
+  callbacks[0]();assert.equal(requests,0);
+  get("healthRefresh").disabled=false;callbacks[0]();assert.equal(requests,1);
+  browser.window.FinanceResearchAutomation.setChecking(true);
+  assert.equal(get("automationRun").disabled,true);
+  browser.window.FinanceResearchAutomation.setChecking(false);
+  assert.equal(get("automationRun").disabled,false);
+  monitor.checked=false;monitor.handlers.change();assert.equal(intervalCleared,1);
+  browser.window.FinanceResearchAutomation.setChecking(false,false);
+  assert.equal(monitor.disabled,true);
+  assert.equal(get("automationRun").disabled,true);
+});

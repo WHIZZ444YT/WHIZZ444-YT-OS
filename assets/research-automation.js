@@ -40,6 +40,15 @@
   let timer = null;
   const panel = document.getElementById("researchAutomation");
   const get = id => document.getElementById(id);
+  function setChecking(checking, available = true) {
+    if (!panel) return;
+    get("automationRun").disabled = checking || !available;
+    get("automationAutoCheck").disabled = !available;
+    if (checking) get("automationReportStatus").textContent = latest
+      ? "Rechecking provider status; previous report remains available until the check completes."
+      : "Checking provider status…";
+    if (!available) get("automationMonitorState").textContent = "Unavailable · configure a public gateway first.";
+  }
   function render({ edge, complete, datasets } = {}) {
     if (!panel) return;
     latest = buildDigest({ edge, complete, datasets });
@@ -107,5 +116,5 @@
       state.textContent = "Off · manually recheck providers any time.";
     });
   }
-  window.FinanceResearchAutomation = Object.freeze({ buildDigest, render });
+  window.FinanceResearchAutomation = Object.freeze({ buildDigest, render, setChecking });
 })();

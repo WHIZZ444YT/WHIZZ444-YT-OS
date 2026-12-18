@@ -165,6 +165,7 @@
   const button = element("healthRefresh");
   if (!api) {
    window.FinanceResearchAutomation?.render();
+   window.FinanceResearchAutomation?.setChecking(false, false);
    headline.textContent = "Gateway not configured";
    meta.textContent = "Official links remain available.";
    element("healthUpdated").textContent = "Dataset health is unavailable in this deployment.";
@@ -173,6 +174,7 @@
    return;
   }
   button.disabled = true;
+  window.FinanceResearchAutomation?.setChecking(true);
   headline.textContent = "Checking gateway…";
   try {
    const results = await Promise.allSettled([
@@ -211,6 +213,7 @@
    element("healthUpdated").textContent = "Dataset health is unavailable.";
   } finally {
    button.disabled = false;
+   window.FinanceResearchAutomation?.setChecking(false);
   }
  }
  element("healthRefresh").addEventListener("click", refresh);
