@@ -638,7 +638,7 @@ body {font-size: var(--os-body-size)}
   outline-offset: 3px;
 }
 @media (max-width: 850px) {
-  .os-sidebar .os-drawer-close {display: block; margin: .5rem; min-height: 44px; align-self: start}
+  .os-sidebar .os-drawer-close {display: block; margin: .5rem; min-height: 44px; width: auto; align-self: stretch}
   .os-nav-link {min-block-size: 44px}
 }
 @media (max-width: 400px) {
