@@ -1,5 +1,7 @@
 # Collective Design System v1.0 · Finance OS
 
+The mandatory project-wide design and change-control standard is [DESIGN.md](../../DESIGN.md). Follow [AGENTS.md](../../AGENTS.md) for all future work; this document records the implementation-specific adaptation.
+
 Finance OS retains its own product name, finance-specific icons, route structure, local theme preference, authentication, and existing source/data models. The shared site shell translates the owner's Collective palette into the existing `--os-*` semantic variables; generated pages inherit these without a framework rewrite.
 
 | Role | Light | Dark |

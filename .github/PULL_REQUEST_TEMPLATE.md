@@ -7,7 +7,8 @@
 ## Verification
 
 - [ ] Build, tests and internal-link check
-- [ ] Desktop and phone screenshots in both themes for UI changes
+- [ ] Collective Design System v1.0 ([DESIGN.md](../DESIGN.md)) preserved; any design change has explicit owner approval and a versioned update
+- [ ] Design contract test and desktop/phone screenshots in both themes for UI changes
 - [ ] Keyboard focus, drawer return, reduced motion and narrow-width reflow
 - [ ] Deployment SHA and acceptance evidence recorded for release
 

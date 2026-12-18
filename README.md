@@ -35,7 +35,7 @@ Finance Intelligence OS brings contract reference data, macroeconomic releases, 
 
 ## Collective UI and source-monitoring workflow
 
-The shared Finance OS shell uses Collective Design System v1.0 with light/dark themes. [Design adaptation](docs/automation/COLLECTIVE-DESIGN.md) · [Read-only research automation and n8n setup](docs/automation/RESEARCH-AUTOMATION.md). The default report is deterministic; AI drafting requires explicit owner activation and credentials.
+The shared Finance OS shell uses Collective Design System v1.0 with light/dark themes. [Design System v1.0 — mandatory UI/UX standard](DESIGN.md) · [Agent instructions](AGENTS.md) · [Design adaptation](docs/automation/COLLECTIVE-DESIGN.md) · [Read-only research automation and n8n setup](docs/automation/RESEARCH-AUTOMATION.md). The default report is deterministic; AI drafting requires explicit owner activation and credentials.
 
 ## Contents
 
