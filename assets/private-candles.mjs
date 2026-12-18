@@ -76,6 +76,7 @@ form.addEventListener("submit", async event => {
     if (signal.aborted) return;
     const precision = Number(form.elements.precision.value);
     chart = createChart(panel.querySelector("[data-private-chart]"), {
+      localization: { locale: new Intl.DateTimeFormat().resolvedOptions().locale },
       autoSize:true, height:300, timeScale:{timeVisible:true, secondsVisible:true}
     });
     series = chart.addSeries(CandlestickSeries, {priceFormat:{type:"price", precision, minMove:10 ** -precision}});

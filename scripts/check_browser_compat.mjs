@@ -71,6 +71,20 @@ try {
       console.log(engine + ' passed Dashboard-to-Desk, C17 Back/reload and command search fallback at ' + width + 'px in cutover ' + cutover);
     } finally { await page.close(); }
   }
+  if (engine === 'chromium' && cutover === 0) {
+    const page = await browser.newPage({ viewport:{width:320,height:850}, locale:'en-US', serviceWorkers:'block' });
+    evidence.track(page);
+    try {
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
+      await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value:'en-US@posix' }));
+      await page.goto(site + '/academy/practice/scenarios/');
+      await page.locator('canvas').first().waitFor({state:'attached'});
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.deepEqual(errors, [], 'Scenario chart must format ticks with a valid locale');
+    } finally { await page.close(); }
+  }
   if (engine !== 'firefox' && cutover === 0) {
     const page = await browser.newPage({
       viewport:{width:390,height:844}, locale:'en-US', timezoneId:'UTC', hasTouch:true, serviceWorkers:'block',
