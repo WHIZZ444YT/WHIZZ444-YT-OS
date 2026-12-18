@@ -2689,6 +2689,7 @@ try {
   assert.ok(await fullSearch.evaluate(node=>node===document.activeElement));
   await palettePage.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   assert.ok(await palette.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+  assert.ok(await paletteInput.evaluate(node => node.getBoundingClientRect().right <= node.closest("label").getBoundingClientRect().right + 1), "Zoomed search stays inside its label");
   await palettePage.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
   const paletteCategory = palette.getByLabel('Category');
   await paletteCategory.selectOption('concept');
