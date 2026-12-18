@@ -627,3 +627,51 @@ test("capacity pause serves eligible news without starting or writing a refresh"
     assert.equal(payload.articles.length,count);
   }
 });
+
+test('discovery persists only successful observations and keeps cached news during backoff', async t => {
+  const key = 'snapshot:gdelt:news:v1';
+  const writes = [];
+  let attempts = 0;
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    if (new URL(input).hostname === 'api.gdeltproject.org') {
+      attempts++;
+      if (attempts === 1) return Response.json({ articles: [
+        { title: 'Synthetic CPI release', url: 'https://publisher.example/cpi' }
+      ] });
+      if (attempts === 2) throw new DOMException('Synthetic timeout', 'TimeoutError');
+      return new Response(null, { status: 429, headers: { 'Retry-After': '3600' } });
+    }
+    assert.equal(new URL(input).pathname, '/rest/v1/news_items');
+    writes.push(JSON.parse(init.body));
+    return new Response(null, { status: 201 });
+  });
+  const env = makeEnv({ __env: {
+    NEWS_DISCOVERY_PERSISTENCE_APPROVED: 'true', SUPABASE_URL: 'https://storage.example',
+    SUPABASE_SERVICE_ROLE_KEY: 'synthetic'
+  } });
+  async function refresh() {
+    const pending = [];
+    await worker.fetch(new Request('https://edge.example/api/v1/news?refresh=1'), env, {
+      waitUntil(job) { pending.push(job); }
+    });
+    await Promise.all(pending);
+    return env.SNAPSHOTS.get(key, 'json');
+  }
+  const first = await refresh();
+  assert.equal(first.status, 'fresh');
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0][0].url, first.articles[0].url);
+  const earlier = new Date(Date.now() - 7200000).toISOString();
+  for (const attempt of [2, 3]) {
+    await env.SNAPSHOTS.put(key, JSON.stringify({ ...first, generatedAt: earlier, lastCheckedAt: earlier }));
+    const stale = await refresh();
+    assert.equal(attempts, attempt);
+    assert.equal(stale.status, 'stale');
+    assert.equal(stale.generatedAt, earlier);
+    assert.deepEqual(stale.articles, first.articles);
+    assert.equal(writes.length, 1, 'A failed check must not re-date cached rows');
+    if (attempt === 3) assert.equal(Date.parse(stale.retryAt) - Date.parse(stale.lastCheckedAt), 3600000);
+  }
+  await refresh();
+  assert.equal(attempts, 3);
+});
