@@ -3564,6 +3564,22 @@ try {
   await workspace.locator('#tradeMarket').fill('NQH27');
   await workspace.locator('#tradeExpiry').fill('2027-03-19');
   const quantity = workspace.locator('#tradeQty');
+  await workspace.locator('#tradeClassification').selectOption('simulated');
+  for (const [id, value, message] of [
+    ['tradeQty', '1.5', /whole number/],
+    ['tradeQty', '9007199254740992', /whole number/],
+    ['tradeTickSize', '0', /Tick size must be positive/],
+    ['tradeTickValue', '-1', /Tick value must be positive/],
+  ]) {
+    const input = workspace.locator('#' + id);
+    await input.fill(value);
+    await workspace.getByRole('button', { name: 'Save cloud trade' }).press('Enter');
+    assert.equal(await input.inputValue(), value);
+    assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    assert.ok(await input.evaluate(node => document.activeElement === node));
+    assert.match(await workspace.locator('#tradeFormError').innerText(), message);
+    await input.fill('1');
+  }
   await quantity.fill('-1');
   await workspace.getByRole('button', { name: 'Save cloud trade' }).press('Enter');
   assert.equal(await quantity.inputValue(), '-1');
