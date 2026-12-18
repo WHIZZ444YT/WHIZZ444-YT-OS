@@ -9,6 +9,29 @@ const svg = (tag, values) => {
 const palette = { 'Entry': '#16a981', 'Stop': '#d45e55', 'Target': '#3385da',
   'Fair value gap': '#6b8be0', 'Order block': '#b379db', 'Liquidity': '#c48724' };
 
+// The last closed candle can sit only a few pixels from the replay boundary.
+function fitLabel(label, right) {
+  const available = Math.max(0, right - 4);
+  const full = label.textContent;
+  if (label.getComputedTextLength() > available) {
+    const chars = Array.from(full);
+    let low = 0, high = chars.length;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      label.textContent = chars.slice(0, mid).join('') + '…';
+      if (label.getComputedTextLength() <= available) low = mid;
+      else high = mid - 1;
+    }
+    label.textContent = chars.slice(0, low).join('') + '…';
+    label.setAttribute('aria-label', full);
+    const title = svg('title', {});
+    title.textContent = full;
+    label.append(title);
+  }
+  const width = label.getComputedTextLength();
+  label.setAttribute('x', Math.max(2, Math.min(Number(label.getAttribute('x')), right - width - 2)));
+}
+
 export function mountChartViewport(element, overlay, onAnchor) {
   const theme = getComputedStyle(element);
   const chart = createChart(element, {
@@ -16,7 +39,7 @@ export function mountChartViewport(element, overlay, onAnchor) {
     layout: { background: { color: theme.getPropertyValue('--os-bg').trim() || '#fff' },
       textColor: theme.getPropertyValue('--os-text').trim() || '#253347', attributionLogo: true },
     grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-    timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 0, fixLeftEdge: true, fixRightEdge: true },
+    timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 0, lockVisibleTimeRangeOnResize: true, fixLeftEdge: true, fixRightEdge: true },
     crosshair: { mode: CrosshairMode.Normal },
   });
   const series = chart.addSeries(CandlestickSeries);
@@ -59,6 +82,7 @@ export function mountChartViewport(element, overlay, onAnchor) {
           fill: color, 'font-size': 13 });
         label.textContent = mark.label || mark.type;
         overlay.append(label);
+        fitLabel(label, right);
       }
     }
   }

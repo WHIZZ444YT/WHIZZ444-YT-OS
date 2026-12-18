@@ -40,6 +40,42 @@ try {
       await panel.locator('canvas').first().waitFor();
     } finally { await page.close(); }
   }
+  if (cutover === 0) {
+    const page = await browser.newPage({ viewport:{width:390,height:844}, locale:'en-US', serviceWorkers:'block' });
+    evidence.track(page);
+    try {
+      await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
+      await page.goto(site + '/academy/practice/13/?chart=1&instrument=NQ');
+      const lab = page.locator('[data-ict-practice="13"]');
+      const labels = lab.locator('svg text[data-drawing-type="Text label"]');
+      async function draw(text) {
+        await lab.getByLabel('Drawing type').selectOption('Text label');
+        await lab.getByLabel('Anchor candle').selectOption({index:3});
+        await lab.getByLabel('Optional label').fill(text);
+        await lab.getByRole('button', {name:'Add drawing', exact:true}).press('Enter');
+        await lab.getByText('Saved on this device.', {exact:true}).waitFor();
+      }
+      async function checkBounds(label) {
+        await label.waitFor();
+        assert.ok(await label.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          const chart = node.ownerSVGElement.getBoundingClientRect();
+          return box.width > 0 && box.left >= chart.left - 1 && box.right <= chart.right + 1;
+        }), 'Replay annotation must fit inside the plot');
+      }
+      await draw('NQ liquidity sweep');
+      await checkBounds(labels.first());
+      await page.reload();
+      await checkBounds(labels.first());
+      assert.equal(await labels.first().textContent(), 'NQ liquidity sweep');
+      await page.setViewportSize({width:320,height:844});
+      const long = 'W'.repeat(100);
+      await draw(long);
+      await labels.last().locator('title').waitFor({state:'attached'});
+      await checkBounds(labels.last());
+      assert.equal(await labels.last().locator('title').textContent(), long);
+    } finally { await page.close(); }
+  }
   for (const width of [320,1440]) {
     const page = await browser.newPage({
       viewport:{width,height:900}, locale:'en-US', timezoneId:'UTC', serviceWorkers:'block',
