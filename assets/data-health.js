@@ -153,12 +153,18 @@
   const configuration = value => value === true ? "configured" : value === false ? "not configured" : "not reported";
   return `Worker version: ${version}. Snapshot KV: ${configuration(health.storageConfigured)}. Database ingestion: ${configuration(health.databaseConfigured)}. This check reports configuration only. Database migrations and access policies require separate verification.`;
  }
- async function refresh() {
+ let running = null;
+ function refresh() {
+  if (!running) running = performRefresh().finally(() => { running = null; });
+  return running;
+ }
+ async function performRefresh() {
   const headline = element("healthHeadline");
   const meta = element("healthLatency");
   const grid = element("healthGrid");
   const button = element("healthRefresh");
   if (!api) {
+   window.FinanceResearchAutomation?.render();
    headline.textContent = "Gateway not configured";
    meta.textContent = "Official links remain available.";
    element("healthUpdated").textContent = "Dataset health is unavailable in this deployment.";
@@ -182,6 +188,7 @@
     ? `Registry loaded.${economic ? "" : " Economic configuration status unavailable."}${market ? "" : " Exchange status unavailable."}`
     : "Provider registry unavailable. Use the official source directory.";
    const datasets = rows(registration, economic, market);
+   window.FinanceResearchAutomation?.render({edge, complete: Boolean(registration && economic && market), datasets});
    const summary = element("healthUpdated");
    if (!datasets.length) {
     grid.textContent = "No dataset status could be displayed. Use the official source directory.";
@@ -197,6 +204,7 @@
    const prefix = complete ? "" : "Partial coverage. ";
    summary.textContent = `${prefix}${snapshots} of ${datasets.length} ${coverage} report a fresh or partial snapshot. Gateway availability and upstream attempts are checked independently.`;
   } catch {
+   window.FinanceResearchAutomation?.render();
    headline.textContent = "Health check unavailable";
    meta.textContent = deploymentSummary(null);
    grid.textContent = "Provider status could not be displayed.";
