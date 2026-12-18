@@ -57,7 +57,10 @@ try {
       }
       async function checkBounds(label) {
         await label.waitFor();
-        assert.ok(await label.evaluate(node => {
+        // Repaint replaces SVG children. Resolve and measure in one browser task.
+        assert.ok(await label.evaluateAll(nodes => {
+          if (nodes.length !== 1) return false;
+          const [node] = nodes;
           const box = node.getBoundingClientRect();
           const chart = node.ownerSVGElement.getBoundingClientRect();
           return box.width > 0 && box.left >= chart.left - 1 && box.right <= chart.right + 1;
