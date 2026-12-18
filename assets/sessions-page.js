@@ -144,7 +144,7 @@
 
   function formatWindow(date, time, disambiguation) {
     const result = window.ICTSessionTime.resolveWallTime(date, time, "America/New_York", disambiguation);
-    if (!result.epochMs) return { result, local: "Time unresolved", ny: `${date} ${time} ET` };
+    if (result.epochMs === null) return { result, local: "Time unresolved", ny: `${date} ${time} ET` };
     const instant = new Date(result.epochMs);
     return { result, local: clockLabel(instant, zone()), ny: `${clockLabel(instant, "America/New_York")} ET`, instant };
   }
@@ -168,7 +168,11 @@
       const start = formatWindow(startDate, startTime, "earlier");
       const end = formatWindow(endDate, endTime, "later");
       const active = isCurrentDate && start.instant && end.instant && now >= start.instant.getTime() && now < end.instant.getTime();
-      const state = !isCurrentDate ? "Reference date" : active ? "Active reference window" : start.instant && now < start.instant.getTime() ? "Upcoming reference window" : "Reference window passed";
+      const gap = start.result.status === "nonexistent" || end.result.status === "nonexistent";
+      const state = gap ? "DST gap in New York"
+        : !isCurrentDate ? "Reference date"
+        : active ? "Active reference window"
+        : now < start.instant.getTime() ? "Upcoming reference window" : "Reference window passed";
       const card = addClass("article", "sessions-window-card");
       const text = document.createElement("div");
       text.append(addClass("h3", "", item.display_name || item.name));

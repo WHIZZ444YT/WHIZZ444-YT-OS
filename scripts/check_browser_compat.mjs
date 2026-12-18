@@ -79,6 +79,24 @@ try {
       assert.equal(await labels.last().locator('title').textContent(), long);
     } finally { await page.close(); }
   }
+  if (cutover === 0) {
+    const page = await browser.newPage({ viewport:{width:390,height:844}, locale:'en-US', serviceWorkers:'block' });
+    evidence.track(page);
+    try {
+      await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
+      // At 00:30 in New York the upcoming spring gap skips the 02:00 start.
+      await page.clock.setFixedTime(new Date('2026-03-08T05:30:00Z'));
+      await page.goto(site + '/sessions/');
+      await page.locator('#sessionsTimezone').selectOption('Asia/Kolkata');
+      const london = page.locator('.sessions-window-card').filter({ hasText:'London Killzone' });
+      const state = london.locator('.sessions-window-state b');
+      assert.equal(await state.innerText(), 'DST gap in New York');
+      assert.match(await london.innerText(), /Time unresolved/);
+      await page.locator('#sessionsWindowDate').fill('2026-03-09');
+      assert.equal(await state.innerText(), 'Reference date');
+      assert.match(await london.innerText(), /11:30\s*–\s*14:30/);
+    } finally { await page.close(); }
+  }
   for (const width of [320,1440]) {
     const page = await browser.newPage({
       viewport:{width,height:900}, locale:'en-US', timezoneId:'UTC', serviceWorkers:'block',
