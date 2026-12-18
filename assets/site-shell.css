@@ -1920,7 +1920,7 @@ body.os-ict-terminal:not(.dark) {
   .os-app-shell:not(.sidebar-collapsed){grid-template-columns:246px minmax(0,1fr)}
   .os-content{padding-inline:clamp(20px,2.3vw,32px)}
 }
-@media(min-width:851px) and (max-width:1100px) {
+@media(min-width:851px) and (max-width:1120px) {
   .os-app-shell:not(.sidebar-collapsed){grid-template-columns:220px minmax(0,1fr)}
 }
 @media(max-width:600px) {
@@ -1963,3 +1963,14 @@ body.os-futures-desk .site-head .fi-ict-link {color:var(--os-action)}
 body.os-futures-desk .site-head :focus-visible {outline:3px solid var(--os-focus);outline-offset:3px}
 body.os-ict-terminal .topbar {background:var(--collective-side);border-color:var(--collective-side-line)}
 body.os-ict-terminal .topbar .os-sidebar-toggle{background:var(--collective-side-active);color:var(--collective-side-ink);border-color:var(--collective-side-line)}
+
+/* At intermediate desktop widths the legacy terminal has less available
+   space than the viewport because of the application sidebar. Its standalone
+   nav previously wrapped only at 1100px; let it wrap in the narrower column. */
+@media (min-width:851px) and (max-width:1280px) {
+  body.os-ict-terminal .topbar-inner {flex-wrap:wrap;gap:7px;padding-block:8px;min-width:0}
+  body.os-ict-terminal .topbar-inner .nav {
+    display:flex;flex:1 0 100%;order:3;max-width:100%;min-width:0;overflow-x:auto;
+  }
+  body.os-ict-terminal .topbar-inner .top-actions {min-width:0;flex-wrap:wrap;max-width:100%}
+}
