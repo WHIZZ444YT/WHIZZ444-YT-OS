@@ -53,6 +53,10 @@ class BuildTests(unittest.TestCase):
         reports = json.loads((ROOT/'resources.json').read_text(encoding='utf-8'))['reports']
         markup = reports_markup(reports)
         self.assertEqual(markup.count('data-report-topic='), len(reports))
+        self.assertNotIn('id="reportFilters" hidden', markup)
+        for field in ('reportTopic', 'reportPublisher'):
+            self.assertIn(f'id="{field}" disabled', markup)
+        self.assertIn(f'{len(reports)} of {len(reports)} sources', markup)
         self.assertIn('Release dates on publisher site', markup)
         self.assertIn('href="/data-health/#provider-registry"', markup)
         for url in ('http://www.federalreserve.gov/report', 'https://www.federalreserve.gov.example.org/',
