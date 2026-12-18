@@ -43,3 +43,23 @@ test('transient retry grows exponentially with capped jitter', () => {
   assert.equal(syncBackoff(30,1),60000);
   assert.equal(syncBackoff(30,0),30000);
 });
+
+test('restore rejects calendar rollover without losing valid leap-day timestamps', () => {
+  const backup = exportBackup(owner, [note]);
+  const rowsAt = updatedAt => ({ ...backup, records: [{ ...note, updatedAt }] });
+  for (const date of ['2025-02-29T10:30:00Z', '2024-02-30T12:00:00.000Z', '2026-04-31T00:00:00+00:00']) {
+    assert.throws(() => validateBackup({ ...backup, exportedAt: date }, owner), /corrupt/);
+    const plan = planRestore(rowsAt(date), owner, [note]);
+    assert.equal(plan.counts.rejected, 1);
+    assert.deepEqual(plan.conflicts, []);
+    assert.deepEqual(planRestore(rowsAt(date), owner, []).additions, []);
+  }
+  const reflection = { ...note, kind: 'learning-reflection', value: { studyDate: '2024-02-29', timeZone: 'UTC' } };
+  const journal = exportBackup(owner, [reflection]);
+  assert.deepEqual(planRestore(journal, owner, []).additions, [reflection]);
+  journal.records[0].value.studyDate = '2025-02-29';
+  assert.equal(planRestore(journal, owner, []).counts.rejected, 1);
+  const valid = rowsAt('2024-02-29T23:59:59.123456+00:00');
+  assert.deepEqual(planRestore(valid, owner, []).additions, valid.records);
+  assert.equal(planRestore(valid, owner, [note]).counts.conflicting, 1);
+});
