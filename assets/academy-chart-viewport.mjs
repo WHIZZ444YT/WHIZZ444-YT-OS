@@ -12,6 +12,7 @@ const palette = { 'Entry': '#16a981', 'Stop': '#d45e55', 'Target': '#3385da',
 export function mountChartViewport(element, overlay, onAnchor) {
   const theme = getComputedStyle(element);
   const chart = createChart(element, {
+    localization: { locale: new Intl.DateTimeFormat().resolvedOptions().locale },
     layout: { background: { color: theme.getPropertyValue('--os-bg').trim() || '#fff' },
       textColor: theme.getPropertyValue('--os-text').trim() || '#253347', attributionLogo: true },
     grid: { vertLines: { visible: false }, horzLines: { visible: false } },
