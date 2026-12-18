@@ -117,3 +117,16 @@ test("midpoint ranks handle ties, gaps, duplicate revisions and variant isolatio
   assert.equal(observations.find(r=>r.reportVariant==="combined").netPercentile.count,1);
   assert.equal(observations.find(r=>!r.contractMarketCode).netPercentile,null);
 });
+
+test('malformed COT counts stay unknown without suppressing explicit zero positions', () => {
+  for (const value of [false, true, [42], '0x10', '0b11', '  ', {}, null]) {
+    const [row] = normalizeCotRows([{
+      lev_money_positions_long: value, lev_money_positions_short: '0',
+      lev_money_positions_spread: value, open_interest_all: value
+    }], { report: 'tff' });
+    assert.equal(row.short, 0);
+    for (const key of ['long', 'spread', 'openInterest', 'net', 'netPercentOfOpenInterest']) {
+      assert.equal(row[key], null, key);
+    }
+  }
+});
