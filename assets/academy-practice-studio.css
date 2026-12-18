@@ -49,8 +49,9 @@
   border: 1px solid var(--os-muted);
 }
 .chart-practice-canvas { position: relative; block-size: clamp(220px, 48vw, 420px); }
-.chart-practice-canvas > div { inline-size: 100%; block-size: 100%; }
+.chart-practice-canvas > div { isolation: isolate; inline-size: 100%; block-size: 100%; }
 .chart-practice-canvas > svg { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: hidden; }
+.chart-practice-canvas > svg text { paint-order: stroke; stroke: var(--os-bg); stroke-width: 3px; stroke-linejoin: round; fill: var(--os-text); }
 .chart-practice details { max-inline-size: 100%; overflow-x: auto; }
 .chart-practice :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 3px; }
 .scenario-lab fieldset {
