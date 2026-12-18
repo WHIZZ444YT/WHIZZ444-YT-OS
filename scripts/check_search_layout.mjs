@@ -37,6 +37,31 @@ const profiles = [
 ];
 
 try {
+  const mobile = await browser.newContext({
+    viewport: { width: 320, height: 500 }, serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: true,
+  });
+  try {
+    await useBuiltSite(mobile);
+    const page = await mobile.newPage();
+    await page.goto(origin + '/search/');
+    const toggle = page.getByRole('button', { name: 'Open navigation' });
+    for (const size of ['100%', '200%']) {
+      await page.evaluate(value => { document.documentElement.style.fontSize = value; }, size);
+      await toggle.press('Enter');
+      const close = page.getByRole('dialog').getByRole('button', { name: 'Close navigation', exact: true });
+      assert.ok(await close.evaluate(button => {
+        const bounds = button.getBoundingClientRect();
+        const drawer = button.closest('[role="dialog"]').getBoundingClientRect();
+        // Leave room for the 3px focus outline and its 3px offset.
+        return bounds.left >= drawer.left + 6 && bounds.right <= drawer.right - 6 &&
+          bounds.height >= 44 && button.scrollWidth <= button.clientWidth;
+      }), 'Close button and focus ring must fit inside the drawer at ' + size);
+      await close.tap();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    }
+  } finally {
+    await mobile.close();
+  }
   const runs = [];
   for (const { name, viewport, cpu } of profiles) {
     for (let sample = 0; sample < 3; sample++) {
