@@ -9,6 +9,10 @@ Thanks for improving Finance Intelligence OS.
 - Mark legal/jurisdiction status conservatively and link the primary rule or provider's eligibility policy.
 - Do not add stolen credential dumps, hacked databases, doxxing materials or instructions for bypassing legal/platform restrictions.
 
+## Design consistency
+
+Read the [mandatory Collective Design System v1.0](DESIGN.md) and [repository agent instructions](AGENTS.md) before frontend work. Preserve the visual baseline, require explicit maintainer approval for redesigns, run the design contract test and both-theme responsive checks, and record screenshots and any approved exceptions in the PR.
+
 ## Code changes
 - Keep the core page dependency-light and resilient when external providers fail.
 - Use textContent or safe DOM construction for external/untrusted article titles; do not inject feed HTML.

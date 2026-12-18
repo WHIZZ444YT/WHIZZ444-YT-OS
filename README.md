@@ -33,6 +33,10 @@ Finance Intelligence OS brings contract reference data, macroeconomic releases, 
 | Practice a concept | [Academy](https://finance-intelligence-os-alpha.vercel.app/academy/) → [Practice](https://finance-intelligence-os-alpha.vercel.app/academy/practice/) | Concept, example, invalidation, and lesson source |
 | Test a research idea | [Strategy Lab](https://finance-intelligence-os-alpha.vercel.app/strategy-lab/) → [Risk tools](https://finance-intelligence-os-alpha.vercel.app/risk/) | CSV provenance, costs, held-out data, and position limits |
 
+## Collective UI and source-monitoring workflow
+
+The shared Finance OS shell uses Collective Design System v1.0 with light/dark themes. [Design System v1.0 — mandatory UI/UX standard](DESIGN.md) · [Agent instructions](AGENTS.md) · [Design adaptation](docs/automation/COLLECTIVE-DESIGN.md) · [Read-only research automation and n8n setup](docs/automation/RESEARCH-AUTOMATION.md). The default report is deterministic; AI drafting requires explicit owner activation and credentials.
+
 ## Contents
 
 [Product](#product-directory) · [Markets](#markets) · [ICT curriculum](#ict-curriculum) · [Architecture](#architecture) · [Technology](#technology-inventory) · [Data](#financial-data) · [Development](#build-and-verify) · [Deployment](#deployment-and-security) · [Roadmap](#documentation-and-roadmap) · [Disclaimer](#financial-disclaimer)

@@ -115,8 +115,8 @@ async function checkAcademyContrast() {
     await page.waitForFunction(({ theme, light }) => {
       const card = document.querySelector('.lesson-section, .tutorial-grid .module-card');
       const heading = card?.querySelector('h2, h3');
-      const surface = light ? 'rgb(255, 255, 255)' : 'rgb(17, 30, 44)';
-      const ink = light ? 'rgb(18, 37, 57)' : 'rgb(236, 243, 250)';
+      const surface = light ? 'rgb(255, 255, 255)' : 'rgb(25, 49, 41)';
+      const ink = light ? 'rgb(23, 41, 35)' : 'rgb(229, 240, 230)';
       return document.body.classList.contains('os-' + theme) && heading &&
         getComputedStyle(card).backgroundColor === surface && getComputedStyle(heading).color === ink;
     }, { theme, light });
@@ -1387,8 +1387,9 @@ try {
       await page.reload();
       await page.waitForFunction(value => document.body.classList.contains('os-' + value), theme);
       assert.equal(await control.evaluate(node => getComputedStyle(node).backgroundColor),
-        theme === 'dark' ? 'rgb(24, 50, 67)' :
-          path === '/research/positioning/' ? 'rgb(242, 247, 250)' : 'rgb(232, 245, 243)',
+        path === '/research/positioning/'
+          ? (theme === 'dark' ? 'rgb(34, 60, 49)' : 'rgb(240, 244, 240)')
+          : (theme === 'dark' ? 'rgb(36, 69, 54)' : 'rgb(230, 241, 233)'),
         path + ' ' + theme);
       await page.keyboard.press('Tab');
       await control.focus();
@@ -1481,8 +1482,8 @@ try {
     await page.locator('main a[href="/ict-futures/markets/' + market + '.html"]').first().click();
     await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
     await page.waitForFunction(() => document.body.classList.contains('os-dark'));
-    assert.equal(await page.locator('.market-profile .hero').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(20, 36, 55)');
-    assert.equal(await page.locator('.market-profile .links a').first().evaluate(el => getComputedStyle(el).color), 'rgb(99, 220, 201)');
+    assert.equal(await page.locator('.market-profile .hero').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(25, 49, 41)');
+    assert.equal(await page.locator('.market-profile .links a').first().evaluate(el => getComputedStyle(el).color), 'rgb(165, 235, 173)');
     assert.equal(await page.locator('#appSidebar [aria-current="location"]').getAttribute('href'), '/markets/');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     const toggle = page.getByRole('button', { name: 'Switch to light theme' });
@@ -1606,7 +1607,7 @@ try {
       const style = getComputedStyle(el);
       return [style.padding, style.borderRadius, style.backgroundColor, style.transitionProperty];
     });
-    assert.deepEqual(base.slice(0, 3), ['13px', '12px', 'rgb(20, 36, 55)'], path);
+    assert.deepEqual(base.slice(0, 3), ['16px', '15px', 'rgb(25, 49, 41)'], path);
     assert.ok(!base[3].split(',').map(value => value.trim()).includes('all'), path);
     await card.hover();
     assert.equal(await card.evaluate(el => el.matches(':hover')), true, path);
@@ -1617,7 +1618,7 @@ try {
     if (path === '/futures-intelligence/') {
       await target.press('Enter');
       assert.equal(await target.getAttribute('aria-pressed'), 'true');
-      await cardPage.waitForFunction(() => getComputedStyle(document.querySelector('.fi-contract-card.selected')).backgroundColor === 'rgb(24, 50, 67)');
+      await cardPage.waitForFunction(() => getComputedStyle(document.querySelector('.fi-contract-card.selected')).backgroundColor === 'rgb(36, 69, 54)');
     }
     await cardPage.emulateMedia({ reducedMotion: 'reduce' });
     const motion = await card.evaluate(el => getComputedStyle(el).transitionDuration);
@@ -2055,7 +2056,7 @@ try {
         assert.ok(await current.isVisible(), path);
         await page.waitForFunction(() => {
           const link = document.querySelector('#appSidebar .os-nav-child[aria-current="page"]');
-          return link && getComputedStyle(link).backgroundColor === 'rgb(35, 68, 90)';
+          return link && getComputedStyle(link).backgroundColor === 'rgb(48, 79, 64)';
         });
         await page.goto(site + '/');
       }
@@ -3085,6 +3086,34 @@ try {
     await card.getByText(/Endpoint quota, reset and history unverified/).waitFor();
   }
   await research.getByRole('heading', { name: 'Gateway responding' }).waitFor();
+  await research.waitForFunction(() => document.getElementById('automationGateway')?.textContent === 'Responding');
+  assert.equal(await research.locator('#automationExport').isEnabled(), true);
+  assert.ok(await research.locator('#automationCoverage').innerText());
+  await research.locator('#automationAutoCheck').check();
+  assert.match(await research.locator('#automationMonitorState').innerText(), /each 15 minutes/);
+  await research.locator('#automationAutoCheck').uncheck();
+  assert.match(await research.locator('#automationMonitorState').innerText(), /^Off/);
+  const n8nTemplate = await (await research.request.get(site + '/assets/finance-health-n8n.json')).json();
+  assert.equal(n8nTemplate.active, false);
+  assert.equal(n8nTemplate.nodes.find(node => node.name.startsWith('Optional AI draft')).disabled, true);
+  for (const theme of ['light','dark']) {
+    await research.evaluate(theme => localStorage.setItem('fios.theme.preference.v1', theme), theme);
+    await research.reload({waitUntil:'domcontentloaded'});
+    await research.waitForFunction(theme => document.body.classList.contains('os-' + theme), theme);
+    for (const width of [390, 1440]) {
+      await research.setViewportSize({width,height:900});
+      const colors = await research.evaluate(() => ({
+        background: getComputedStyle(document.body).backgroundColor,
+        sidebar: getComputedStyle(document.querySelector('#appSidebar')).backgroundColor,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }));
+      assert.equal(colors.background, theme === 'dark' ? 'rgb(16, 34, 27)' : 'rgb(244, 246, 243)');
+      assert.equal(colors.sidebar, 'rgb(23, 45, 38)');
+      assert.ok(colors.overflow <= 1, 'Research automation page fits viewport');
+    }
+  }
+  await research.waitForFunction(() => document.getElementById('automationGateway')?.textContent === 'Responding');
+
   const providerFact = research.locator('#healthGrid .health-meta').first();
   await providerFact.waitFor();
   assert.equal(await providerFact.evaluate(row => getComputedStyle(row).display), 'grid');
@@ -3215,7 +3244,7 @@ try {
     await workspace.waitForFunction(expected => {
       const active = document.querySelector('.account-auth-tabs button.active');
       return active && getComputedStyle(active).backgroundColor===expected;
-    }, theme === 'dark' ? 'rgb(24, 50, 67)' : 'rgb(232, 245, 243)');
+    }, theme === 'dark' ? 'rgb(36, 69, 54)' : 'rgb(230, 241, 233)');
   }
   const fixtureTradeId = 'a1dde6b6-1265-4111-9109-b6672f6a1fb3';
   const fixtureRevision = '2026-11-27T05:00:00.000Z';
