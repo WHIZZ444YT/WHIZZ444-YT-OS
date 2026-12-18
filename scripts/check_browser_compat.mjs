@@ -20,6 +20,26 @@ const cutover = Number(manifest.terminalCutover);
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const browser = await playwright[engine].launch();
 try {
+  if (engine === 'webkit' && cutover === 0) {
+    const page = await browser.newPage({ locale:'en-US', serviceWorkers:'block' });
+    evidence.track(page);
+    try {
+      await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
+      await page.goto(site + '/charts/');
+      const panel = page.locator('#private-candles');
+      await panel.getByRole('button', {name:'Enable private preview'}).click();
+      const rows = Array.from({length:30}, (_, i) =>
+        [new Date(Date.UTC(2026, 2, 2, 14, i)).toISOString(),100,101,99,100,'FLAT','ESH6','2026-03-20'].join(','));
+      await panel.getByLabel('Authorized CSV').setInputFiles({
+        name:'synthetic.csv', mimeType:'text/csv',
+        buffer:Buffer.from(['timestamp,open,high,low,close,signal,contract,expiry', ...rows].join('\n')),
+      });
+      await panel.getByLabel('Quote unit').fill('USD per index point');
+      await panel.getByRole('button', {name:'Load local candles'}).click();
+      await panel.getByText(/ESH6 · USD per index point · 30 imported bars/).waitFor();
+      await panel.locator('canvas').first().waitFor();
+    } finally { await page.close(); }
+  }
   for (const width of [320,1440]) {
     const page = await browser.newPage({
       viewport:{width,height:900}, locale:'en-US', timezoneId:'UTC', serviceWorkers:'block',

@@ -66,7 +66,7 @@ def chart_page(markets):
 <p role="status">No local snapshot loaded.</p>
 <form hidden>
 <label>Authorized CSV <input type="file" name="csv" accept=".csv,text/csv" required></label>
-<label>Quote unit <input name="unit" required maxlength="48" placeholder="USD per barrel"></label>
+<label>Quote unit <input name="unit" required maxlength="48" pattern=".*\\S.*" title="Enter a quote unit such as USD per barrel" placeholder="USD per barrel"></label>
 <label>Price decimals <select name="precision"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
 <label>Visible bars <select name="range" disabled><option value="100">Latest 100</option><option value="500">Latest 500</option><option value="2000">Latest 2,000</option></select></label>
 <button type="submit">Load local candles</button>

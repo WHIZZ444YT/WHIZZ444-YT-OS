@@ -22,7 +22,7 @@ function draw() {
   chart.timeScale().fitContent();
 }
 
-async function requestPreview(file, signal) {
+async function requestPreview(text, signal) {
   const worker = new Worker(new URL('./private-candles-worker.mjs', import.meta.url), { type: 'module' });
   try {
     return await new Promise((resolve, reject) => {
@@ -32,7 +32,7 @@ async function requestPreview(file, signal) {
         event.preventDefault();
         reject(new Error('Chart worker could not start.'));
       };
-      worker.postMessage({ file, limit });
+      worker.postMessage({ text, limit });
     });
   } finally {
     signal.onabort = null;
@@ -41,12 +41,15 @@ async function requestPreview(file, signal) {
 }
 
 async function readPreview(file, signal) {
+  // Some WebKit builds cannot read a File cloned into a module worker.
+  // Keep parsing in the worker and read the size-limited file only once.
+  const text = await file.text();
+  if (signal.aborted) throw signal.reason;
   let reply;
-  try { reply = await requestPreview(file, signal); }
+  try { reply = await requestPreview(text, signal); }
   catch (error) {
     if (signal.aborted) throw error;
     const { parseCandlePreview } = await import('./private-candles-worker.mjs');
-    const text = await file.text();
     if (signal.aborted) throw signal.reason;
     return parseCandlePreview(text, limit);
   }

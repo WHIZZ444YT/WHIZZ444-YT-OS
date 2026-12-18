@@ -15,8 +15,8 @@ export function parseCandlePreview(text, limit) {
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
-  globalThis.onmessage = async ({ data: { file, limit } }) => {
-    try { globalThis.postMessage({ result: parseCandlePreview(await file.text(), limit) }); }
+  globalThis.onmessage = ({ data: { text, limit } }) => {
+    try { globalThis.postMessage({ result: parseCandlePreview(text, limit) }); }
     catch (error) { globalThis.postMessage({ error: error.message || 'Unable to preview this CSV.' }); }
   };
 }
