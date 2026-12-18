@@ -47,11 +47,18 @@ function parseCsvRows(text) {
   return rows;
 }
 
+function decimalNumber(value) {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string") return NaN;
+  const text = value.trim();
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text) ? Number(text) : NaN;
+}
+
 function finiteCell(value, field, rowNumber, { optional = false, minimum = -Infinity, maximum = Infinity } = {}) {
   const raw = String(value ?? "").trim();
   if (!raw && optional) return null;
   if (!raw) throw new Error("Missing " + field + " at CSV row " + rowNumber + ".");
-  const n = Number(raw);
+  const n = decimalNumber(raw);
   if (!Number.isFinite(n) || n < minimum || n > maximum) throw new Error("Invalid " + field + " at CSV row " + rowNumber + ".");
   return n;
 }
@@ -172,8 +179,9 @@ export function parseSignalCsv(text) {
 export function validateConfig(input) {
   const c = { ...input };
   const num = (key, label, min, max = Infinity) => {
-    const v = Number(c[key]);
-    if (!Number.isFinite(v) || v < min || v > max) throw new Error(label + " must be between " + min + " and " + max + ".");
+    const v = decimalNumber(c[key]);
+    if (!Number.isFinite(v)) throw new Error(label + " requires a decimal number." + (min === 0 ? " Enter 0 for no cost." : ""));
+    if (v < min || v > max) throw new Error(label + " must be between " + min + " and " + max + ".");
     c[key] = v;
   };
   num("startingCapital", "Starting capital (USD)", 1, 100000000000);

@@ -475,3 +475,22 @@ test("experiment reports corrected recovery metrics used by the JSON export", as
     assert.equal(metrics.maxDrawdownDurationMs, 120000);
   }
 });
+
+test("cost assumptions require explicit values but accept numeric and textual zero", () => {
+  for (const key of ["commissionPerSide", "slippageTicks"]) {
+    for (const value of ["", "  ", null, false, [], "0x10"]) {
+      assert.throws(() => validateConfig(config({ [key]:value })), /Commission|Slippage/);
+    }
+    for (const value of [0, "0", " 0.00 "]) {
+      assert.equal(validateConfig(config({ [key]:value }))[key], 0);
+    }
+  }
+});
+
+test("CSV prices accept decimal notation and reject non-decimal literals", () => {
+  const withOpen = value => parseSignalCsv(sampleCsv().replace(",100.00,", "," + value + ","));
+  for (const value of ["0x64", "0b1100100", "0o144"]) {
+    assert.throws(() => withOpen(value), /Invalid open at CSV row 2/);
+  }
+  assert.equal(withOpen("1e2").bars[0].open, 100);
+});
