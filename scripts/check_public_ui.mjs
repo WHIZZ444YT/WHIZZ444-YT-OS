@@ -36,6 +36,10 @@ async function checkManifestRoutes() {
       const html = await response.text();
       assert.equal(response.status, 200, path);
       assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/i, path);
+      if (html.includes('data-os-shell') || html.includes('class="academy-page')) {
+        assert.equal(html.split('class="os-nav-link os-automation-link" href="/data-health/#researchAutomation"').length, 2, path);
+        assert.match(html, /(?:id|data-os-control)="sidebarToggle"/, path);
+      }
       assert.match(html, /<title>\s*[^<]+<\/title>/i, path);
     }));
     results.forEach((result, index) => {
@@ -3078,7 +3082,12 @@ try {
   await research.route(site + '/api/v1/providers', route => route.fulfill({json:{providers:[], registry}}));
   const deploymentSha = 'a'.repeat(40);
   await research.route(site + '/route-manifest.json', route => route.fulfill({json:{sourceCommit:deploymentSha}}));
-  await research.goto(site + '/data-health/');
+  await research.goto(site + '/ict-futures/academy/fvg.html');
+  const shortcut = research.locator('#appSidebar .os-automation-link');
+  if (!await shortcut.isVisible()) await research.locator('#sidebarToggle').click();
+  await shortcut.click();
+  await research.waitForURL(site + '/data-health/#researchAutomation');
+  await research.locator('#researchAutomation').getByText('2 · Optional AI draft', {exact:true}).waitFor();
   await research.getByText('Frontend revision: ' + deploymentSha, {exact:true}).waitFor();
   for (const id of candidateIds) {
     const card = research.locator('#provider-' + id);
@@ -3089,6 +3098,20 @@ try {
   await research.waitForFunction(() => document.getElementById('automationGateway')?.textContent === 'Responding');
   assert.equal(await research.locator('#automationExport').isEnabled(), true);
   assert.ok(await research.locator('#automationCoverage').innerText());
+  await research.locator('.os-run-history summary').click();
+  const runs = research.locator('#automationRuns li');
+  assert.equal(await runs.count(), 1);
+  assert.match(await runs.first().innerText(), /Check 1 .*IST/);
+  await research.locator('#automationRun').click();
+  await research.waitForFunction(() => document.querySelectorAll('#automationRuns li').length === 2);
+  assert.match(await runs.first().innerText(), /Check 2 .*IST/);
+  await research.emulateMedia({media:'print', reducedMotion:'reduce'});
+  assert.equal(await research.locator('#appSidebar').isVisible(), false);
+  assert.equal(await research.locator('#automationRun').isVisible(), false);
+  assert.equal(await runs.first().isVisible(), true);
+  await research.emulateMedia({media:'screen', reducedMotion:'reduce'});
+  assert.equal(await research.locator('#automationRun').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+
   await research.locator('#automationAutoCheck').check();
   assert.match(await research.locator('#automationMonitorState').innerText(), /each 15 minutes/);
   await research.locator('#automationAutoCheck').uncheck();

@@ -10,6 +10,14 @@
     if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
   } catch (_) {}
 
+  if (document.body.classList.contains('os-study')) {
+    const studyShell = document.querySelector('[data-os-shell]');
+    for (const control of studyShell.querySelectorAll('[data-os-control]')) {
+      control.id = control.dataset.osControl;
+    }
+    studyShell.querySelector('.os-sidebar-toggle').setAttribute('aria-controls', 'appSidebar');
+  }
+
   const themeButton = document.getElementById('osThemeToggle');
   const useGlobalTheme = !document.body.classList.contains('os-ict-terminal') || !!themeButton;
   function renderTheme() {

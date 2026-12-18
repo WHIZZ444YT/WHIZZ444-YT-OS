@@ -40,6 +40,31 @@
   let timer = null;
   const panel = document.getElementById("researchAutomation");
   const get = id => document.getElementById(id);
+  const time = new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Kolkata"
+  });
+  const formatTime = value => time.format(new Date(value)) + " IST";
+  let runNumber = 0;
+  function recordRun(report) {
+    const list = get("automationRuns");
+    if (!list) return;
+    const full = report.gateway === "responding" && report.coverage === "complete-status-responses";
+    const result = !report.totalDatasets ? "Unavailable" : full ? "Complete" : "Partial";
+    const item = document.createElement("li");
+    const status = document.createElement("strong");
+    status.className = "os-run-status";
+    status.dataset.result = result;
+    status.textContent = result;
+    const stamp = formatTime(report.generatedAt);
+    const detail = document.createElement("span");
+    detail.textContent = report.totalDatasets
+      ? report.totalDatasets + " datasets · " + report.attention.length + " flagged"
+      : "No dataset response. Retry with Run checks.";
+    item.append("Check " + (++runNumber) + " · " + stamp, status, detail);
+    list.prepend(item);
+    if (list.childElementCount > 10) list.lastElementChild.remove();
+    if (full) get("automationLastComplete").textContent = "Last complete check · " + stamp;
+  }
   function setChecking(checking, available = true) {
     if (!panel) return;
     get("automationRun").disabled = checking || !available;
@@ -49,16 +74,26 @@
       : "Checking provider status…";
     if (!available) get("automationMonitorState").textContent = "Unavailable · configure a public gateway first.";
   }
-  function render({ edge, complete, datasets } = {}) {
+  function render({ edge, complete, datasets, configured = true } = {}) {
     if (!panel) return;
     latest = buildDigest({ edge, complete, datasets });
+    if (configured) recordRun(latest);
+    else {
+      get("automationReportStatus").textContent = "Configure a public gateway to run checks and export reports.";
+      get("automationLastComplete").textContent = "No checks run. Gateway configuration required.";
+      get("automationGateway").textContent = "Not configured";
+      get("automationIssues").textContent = "";
+      get("automationExport").disabled = true;
+      latest = null;
+      return;
+    }
     get("automationGateway").textContent = latest.gateway === "responding" ? "Responding" : "Unavailable";
     get("automationCoverage").textContent = latest.totalDatasets
       ? latest.freshOrPartial + " / " + latest.totalDatasets : "Unavailable";
     get("automationAttention").textContent = latest.totalDatasets ? String(latest.attention.length) : "—";
     get("automationReportStatus").textContent = latest.totalDatasets
       ? (latest.coverage === "complete-status-responses" ? "Status responses complete." : "Partial coverage; missing responses are unknown.") +
-        " Last checked " + new Date(latest.generatedAt).toLocaleString() + "."
+        " Last checked " + formatTime(latest.generatedAt) + "."
       : "Dataset status unavailable. No fresh snapshot or attention count can be inferred.";
     const list = get("automationIssues");
     list.replaceChildren();
@@ -74,7 +109,7 @@
       for (const row of latest.rows.filter(row => latest.attention.includes(row.id))) {
         const item = document.createElement("li");
         item.textContent = row.id + " — " + row.status.replaceAll("-", " ") +
-          (row.retryAfter ? " · retry after " + new Date(row.retryAfter).toLocaleString() : "");
+          (row.retryAfter ? " · retry after " + formatTime(row.retryAfter) : "");
         list.append(item);
       }
     }

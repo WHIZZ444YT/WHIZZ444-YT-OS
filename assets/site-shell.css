@@ -212,7 +212,7 @@ body.os-dark{min-height:100vh;margin:0;background:var(--os-bg);color:var(--os-te
 .os-mode-chip i{width:6px;height:6px;border-radius:50%;background:#d7aa69}
 .os-workspace-link{color:#9bc9c4;text-decoration:none;font-size:10px;font-weight:800;white-space:nowrap}
 .os-workspace-link:hover{color:#d4f0e9}
-.os-content{width:100%;max-width:1700px;flex:1;margin:0 auto;padding:25px 26px 42px;min-width:0}
+.os-content{width:100%;max-width:1500px;flex:1;margin:0 auto;padding:25px 26px 42px;min-width:0}
 .os-content-grid{display:block;min-width:0}
 .os-content-grid.has-context-panel{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:19px;align-items:start}
 .os-page-body{min-width:0}
@@ -934,7 +934,8 @@ body {font-size: var(--os-body-size)}
 }
 .os-component-dialog {
   box-sizing:border-box;width:min(28rem,calc(100% - 2rem));padding:var(--os-space-6);
-  border:1px solid var(--os-line-strong);border-radius:var(--os-radius-lg);
+  max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--os-line-strong);border-radius:var(--collective-dialog-radius);
   background:var(--os-section-surface);color:var(--os-text);
 }
 .os-component-dialog::backdrop {background:rgb(0 0 0 / .65)}
@@ -1770,6 +1771,9 @@ body {font-size: var(--os-body-size)}
  * Both themes use a forest sidebar; a lime CTA is reserved for dark hero areas.
  */
 :root {
+  --collective-motion: 180ms;
+  --collective-dialog-radius: 18px;
+  --collective-button-radius: 9px;
   --collective-side: #172d26;
   --collective-side-ink: #dae8dc;
   --collective-side-muted: #a8c1b1;
@@ -1933,7 +1937,14 @@ body.os-ict-terminal:not(.dark) {
 
 /* Read-only source health automation shares the application design tokens. */
 .os-automation-actions{display:flex;gap:10px;flex-wrap:wrap}
-.os-automation-actions button,.os-automation-grid .secondary-button{min-height:44px}
+.os-automation-actions :is(button,.secondary-button) {min-height: 44px; width: auto; margin: 0}
+.os-automation-actions .secondary-button {
+  background: var(--os-control-surface);
+  color: var(--os-action);
+  border-color: var(--os-line-strong);
+}
+.os-automation-actions button:disabled {color: var(--os-muted); background: var(--os-control-surface); cursor: not-allowed}
+.os-automation-actions {align-items: center}
 .os-automation-panel .os-automation-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .os-automation-metrics article{min-width:0;padding:16px;border:1px solid var(--os-line);border-radius:15px;background:var(--os-surface-elevated)}
 .os-automation-metrics span,.os-automation-metrics strong{display:block;overflow-wrap:anywhere}
@@ -1973,4 +1984,94 @@ body.os-ict-terminal .topbar .os-sidebar-toggle{background:var(--collective-side
     display:flex;flex:1 0 100%;order:3;max-width:100%;min-width:0;overflow-x:auto;
   }
   body.os-ict-terminal .topbar-inner .top-actions {min-width:0;flex-wrap:wrap;max-width:100%}
+}
+
+/* Keep the workflow reachable even when Research is folded. */
+body .os-sidebar .os-automation-link {
+  flex: none;
+  margin: 6px 10px;
+  min-height: 44px;
+  border-color: var(--collective-side-line);
+  background: var(--collective-side-active);
+  font-size: var(--os-meta-size);
+  white-space: normal;
+}
+body .os-sidebar .os-automation-link .os-nav-symbol {color: var(--collective-lime)}
+body .os-sidebar .os-automation-link:hover {border-color: var(--collective-lime)}
+.os-automation-panel {scroll-margin-top: 6rem}
+.os-workflow-guide {margin-top: var(--os-space-4)}
+.os-workflow-guide ol {padding: 0; list-style: none}
+.os-workflow-guide li {
+  padding: 16px;
+  border: 1px solid var(--os-line);
+  border-radius: 15px;
+  background: var(--os-control-surface);
+  overflow-wrap: anywhere;
+}
+.os-workflow-guide li span {margin-top: 8px}
+
+/* Collective controls, including the compact Finance OS sidebar. */
+.os-sidebar .os-brand-copy {white-space:normal;overflow-wrap:anywhere}
+.os-sidebar .os-brand-copy b,.os-sidebar .os-brand-copy small,
+.os-sidebar .os-foot-copy,.os-topbar .os-mode-chip {
+  font-size:11px;line-height:1.3;letter-spacing:.04em;white-space:normal
+}
+.os-sidebar .os-nav-label {overflow-wrap:anywhere}
+.os-sidebar .os-nav-link {min-block-size:42px}
+.os-sidebar .os-nav-link,.os-main-column :is(.primary-button,.secondary-button) {
+  transition:background-color var(--collective-motion),border-color var(--collective-motion),color var(--collective-motion)
+}
+.os-main-column :is(.primary-button,.secondary-button) {
+  font-size:13px;font-weight:650;min-block-size:39px;
+  border-radius:var(--collective-button-radius);overflow-wrap:anywhere
+}
+.os-main-column :is(.page-hero,.lesson-hero,.os-overview-header) :focus-visible {outline-color:var(--collective-lime)}
+.os-run-history {
+  margin-block:16px;padding:0 16px;border:1px solid var(--os-line);
+  border-radius:var(--os-card-radius);background:var(--os-surface)
+}
+.os-run-history summary {padding-block:12px;font-weight:650;cursor:pointer}
+.os-run-history p {margin:0 0 8px;color:var(--os-muted)}
+.os-run-history ol {padding:0;list-style:none}
+.os-run-history li {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;
+  padding-block:12px;border-top:1px solid var(--os-line);
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.os-run-status {
+  padding:4px 9px;border-radius:99px;font-size:12px;font-weight:650;
+  color:var(--os-positive);background:var(--collective-positive-fill)
+}
+.os-run-status[data-result="Partial"] {color:var(--os-warning);background:var(--collective-warning-fill)}
+.os-run-status[data-result="Unavailable"] {color:var(--os-negative);background:var(--collective-negative-fill)}
+@media(max-width:850px) {
+  .os-sidebar .os-nav-link,.os-main-column :is(.primary-button,.secondary-button),
+  .os-automation-toggle {min-block-size:44px}
+}
+@media(max-width:430px) {
+  .os-component-dialog {padding:16px}
+  .os-automation-actions > :is(button,.secondary-button) {width:100%}
+}
+@media(prefers-reduced-motion:reduce) {
+  html,body *,body *::before,body *::after {
+    scroll-behavior:auto!important;transition:none!important;animation:none!important
+  }
+}
+@media print {
+  html,body,.os-app-shell {color-scheme:light;background:white!important;color:#172923!important}
+  .os-app-shell,.os-app-shell.sidebar-collapsed {display:block;min-height:0}
+  .os-app-shell :is(.os-sidebar,.os-topbar,.os-sidebar-scrim,.os-automation-actions,.os-automation-toggle,
+    .os-workflow-guide,.site-head,.topbar,.academy-top),.skip,.os-main-column button {display:none!important}
+  .os-main-column,.os-main-column main {width:100%;max-width:none;margin:0;padding:0}
+  .os-main-column,.os-main-column :where(*):not(svg,svg *,canvas) {
+    background-color:transparent!important;background-image:none!important;
+    color:#172923!important;box-shadow:none!important;text-shadow:none!important
+  }
+  .os-main-column :is(h1,h2,h3) {break-after:avoid}
+  .os-main-column :is(tr,.os-run-history li,.os-automation-metrics article) {break-inside:avoid}
+  .os-main-column :is(.table-wrap,.os-contract-date-table-wrap,.fi-table-wrap) {overflow:visible}
+  .os-main-column :is(.table-wrap,.os-contract-date-table-wrap,.fi-table-wrap) table {
+    width:100%;min-width:0;table-layout:fixed
+  }
+  .os-main-column :is(th,td) {white-space:normal;overflow-wrap:anywhere}
 }
