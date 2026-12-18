@@ -281,7 +281,12 @@ def shell_header(page_path, area):
 
 def wrap_academy_pages(root):
     """Keep standalone lesson metadata, quizzes and deep links inside the app shell."""
+    # Standalone study pages reserve static fragment IDs for learning content.
+    # Bind the drawer and theme controls when the shared controller starts.
     header = shell_header('/academy/', 'ICT Academy')
+    for control in ('appSidebar', 'sidebarScrim', 'sidebarToggle', 'osThemeToggle'):
+        header = header.replace(f'id="{control}"', f'data-os-control="{control}"')
+    header = header.replace(' aria-controls="appSidebar"', '')
     for path in root.rglob('*.html'):
         html = path.read_text(encoding='utf-8')
         if 'class="academy-top' not in html or 'data-os-shell' in html:

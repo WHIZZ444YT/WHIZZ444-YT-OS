@@ -38,7 +38,7 @@ async function checkManifestRoutes() {
       assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/i, path);
       if (html.includes('data-os-shell') || html.includes('class="academy-page')) {
         assert.equal(html.split('class="os-nav-link os-automation-link" href="/data-health/#researchAutomation"').length, 2, path);
-        assert.match(html, /id="sidebarToggle"/, path);
+        assert.match(html, /(?:id|data-os-control)="sidebarToggle"/, path);
       }
       assert.match(html, /<title>\s*[^<]+<\/title>/i, path);
     }));
