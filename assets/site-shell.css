@@ -1933,7 +1933,14 @@ body.os-ict-terminal:not(.dark) {
 
 /* Read-only source health automation shares the application design tokens. */
 .os-automation-actions{display:flex;gap:10px;flex-wrap:wrap}
-.os-automation-actions button,.os-automation-grid .secondary-button{min-height:44px}
+.os-automation-actions :is(button,.secondary-button) {min-height: 44px; width: auto; margin: 0}
+.os-automation-actions .secondary-button {
+  background: var(--os-control-surface);
+  color: var(--os-action);
+  border-color: var(--os-line-strong);
+}
+.os-automation-actions button:disabled {color: var(--os-muted); background: var(--os-control-surface); cursor: not-allowed}
+.os-automation-actions {align-items: center}
 .os-automation-panel .os-automation-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .os-automation-metrics article{min-width:0;padding:16px;border:1px solid var(--os-line);border-radius:15px;background:var(--os-surface-elevated)}
 .os-automation-metrics span,.os-automation-metrics strong{display:block;overflow-wrap:anywhere}
@@ -1974,3 +1981,27 @@ body.os-ict-terminal .topbar .os-sidebar-toggle{background:var(--collective-side
   }
   body.os-ict-terminal .topbar-inner .top-actions {min-width:0;flex-wrap:wrap;max-width:100%}
 }
+
+/* Keep the workflow reachable even when Research is folded. */
+body .os-sidebar .os-automation-link {
+  flex: none;
+  margin: 6px 10px;
+  min-height: 44px;
+  border-color: var(--collective-side-line);
+  background: var(--collective-side-active);
+  font-size: var(--os-meta-size);
+  white-space: normal;
+}
+body .os-sidebar .os-automation-link .os-nav-symbol {color: var(--collective-lime)}
+body .os-sidebar .os-automation-link:hover {border-color: var(--collective-lime)}
+.os-automation-panel {scroll-margin-top: 6rem}
+.os-workflow-guide {margin-top: var(--os-space-4)}
+.os-workflow-guide ol {padding: 0; list-style: none}
+.os-workflow-guide li {
+  padding: 16px;
+  border: 1px solid var(--os-line);
+  border-radius: 15px;
+  background: var(--os-control-surface);
+  overflow-wrap: anywhere;
+}
+.os-workflow-guide li span {margin-top: 8px}

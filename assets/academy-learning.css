@@ -180,3 +180,22 @@
   .academy-page .tutorial-grid .module-card{transition:none}
   .academy-page .tutorial-grid .module-card:hover{transform:none}
 }
+
+/* The shared topbar owns sticky navigation on lesson and tutorial pages. */
+.os-study .academy-top {position: static; background: var(--os-surface)}
+.os-study .academy-page {overflow-wrap: anywhere}
+.os-study .lesson-hero {
+  background: var(--collective-hero);
+  color: var(--collective-hero-ink);
+  border-radius: 17px;
+}
+.os-study .lesson-hero :is(.lead,.lesson-aliases p) {color: var(--collective-hero-muted)}
+.os-study .lesson-hero > div .eyebrow,
+.os-study .lesson-hero .lesson-hero-links a:not(.primary-button) {color: var(--collective-lime)}
+.os-study .lesson-hero-links .academy-link {background: transparent}
+.os-study .lesson-hero :is(.lesson-tags span,.evidence-card) {color: var(--os-text)}
+.os-study .lesson-hero .evidence-card .eyebrow {color: var(--os-info)}
+@media (min-width: 851px) and (max-width: 1100px) {
+  .os-study .lesson-hero,.os-study .lesson-workspace-grid {grid-template-columns: minmax(0,1fr)}
+  .os-study .academy-lesson-outline {position: static; max-height: none}
+}

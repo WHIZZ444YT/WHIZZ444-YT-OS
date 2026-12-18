@@ -190,6 +190,10 @@ def nav_markup(current='/'):
         '<a class="os-sidebar-brand" href="/" aria-label="Futures Intelligence OS overview">'
         '<span class="brand-mark">FI</span><span class="os-brand-copy"><b>FUTURES INTELLIGENCE OS</b><small>RESEARCH WORKSPACE</small></span></a>'
         f'<nav class="os-sidebar-nav" aria-label="Futures product areas">{"".join(groups)}</nav>'
+        '<a class="os-nav-link os-automation-link" href="/data-health/#researchAutomation" '
+        'aria-label="Research automation" title="Research automation">'
+        f'<span class="os-nav-symbol" aria-hidden="true">{ui_icon("workflow", 20)}</span>'
+        '<span class="os-nav-label">Research automation</span></a>'
         '<div class="os-sidebar-foot"><span class="os-foot-dot"></span><span class="os-foot-copy">RESEARCH MODE · NO BROKER EXECUTION</span></div>'
         '</aside><noscript><a class="os-static-navigation" href="/search/">Browse public pages</a></noscript>'
     )
@@ -266,6 +270,28 @@ def futures_terminal_bundle():
     }
 
 
+def shell_header(page_path, area):
+    return f'''<div class="os-app-shell" data-os-shell>
+{nav_markup(page_path)}<div class="os-sidebar-scrim" id="sidebarScrim" hidden></div>
+<div class="os-main-column"><header class="os-topbar">
+<div class="os-topbar-start"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">{ui_icon("menu")}</button><div class="os-topbar-heading"><span>FUTURES INTELLIGENCE OS</span><b>{area}</b></div></div>
+<div class="os-topbar-actions"><a class="os-global-search" href="/search/">Search</a><span class="os-mode-chip"><i></i> RESEARCH ONLY</span><button class="os-theme-toggle" id="osThemeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch theme">{ui_icon("sun")}</button><a class="os-workspace-link" href="/account/">Private workspace <span aria-hidden="true">↗</span></a></div>
+</header>'''
+
+
+def wrap_academy_pages(root):
+    """Keep standalone lesson metadata, quizzes and deep links inside the app shell."""
+    header = shell_header('/academy/', 'ICT Academy')
+    for path in root.rglob('*.html'):
+        html = path.read_text(encoding='utf-8')
+        if 'class="academy-top' not in html or 'data-os-shell' in html:
+            continue
+        html = html.replace('<body>', '<body class="os-dark os-study">', 1)
+        html = html.replace('<header class="academy-top', header + '<header class="academy-top', 1)
+        html = html.replace('</body>', '</div></div></body>', 1)
+        write(path, html)
+
+
 def shell(title, description, body, page_path='/', extra_head='', right_panel='', *, canonical_path=None):
     canonical_path = page_path if canonical_path is None else canonical_path
     canonical = '<meta name="robots" content="noindex,nofollow">' if page_path in {'/account/', NOTEBOOK_ROUTE, JOURNAL_ROUTE, ASSESSMENTS_ROUTE, ASSIGNMENTS_ROUTE, PROGRESS_ROUTE, BACKUP_ROUTE} else (f'<link rel="canonical" href="{escape(SITE_URL + canonical_path)}">' if SITE_URL else '<meta name="robots" content="noindex,follow">')
@@ -294,12 +320,7 @@ def shell(title, description, body, page_path='/', extra_head='', right_panel=''
 <meta property="og:type" content="website"><meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(description)}"><meta property="og:image" content="{escape((SITE_URL + '/assets/social-card.png') if SITE_URL else '/assets/social-card.png')}"><meta property="og:url" content="{og_url}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="/assets/social-card.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/assets/site-shell.css"><script defer src="/assets/runtime-config.js"></script>{speed_insights}{extra_head}</head>
 <body class="os-dark{account_class}"><a class="skip" href="#content">Skip to content</a>
-<div class="os-app-shell" data-os-shell>
-{nav_markup(page_path)}<div class="os-sidebar-scrim" id="sidebarScrim" hidden></div>
-<div class="os-main-column"><header class="os-topbar">
-<div class="os-topbar-start"><button class="os-sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse navigation">{ui_icon("menu")}</button><div class="os-topbar-heading"><span>FUTURES INTELLIGENCE OS</span><b>{area}</b></div></div>
-<div class="os-topbar-actions"><a class="os-global-search" href="/search/">Search</a><span class="os-mode-chip"><i></i> RESEARCH ONLY</span><button class="os-theme-toggle" id="osThemeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch theme">{ui_icon("sun")}</button><a class="os-workspace-link" href="/account/">Private workspace <span aria-hidden="true">↗</span></a></div>
-</header><main id="content" tabindex="-1" class="os-content">{breadcrumbs}{content}</main>
+{shell_header(page_path, area)}<main id="content" tabindex="-1" class="os-content">{breadcrumbs}{content}</main>
 <footer class="os-footer"><div><b>Futures Intelligence OS</b><span>Exchange-listed futures research · ICT Futures education</span></div><div class="os-footer-links"><a href="/data-health/">Data Health &amp; Sources</a><a href="/status/">Platform status</a><a href="/docs/">Documentation</a><a href="/charts/">Futures Charts</a></div><small>Public-source frequency, freshness, contract verification and licensing boundaries apply. No broker execution is connected.</small></footer>
 </div></div><script src="/assets/site-shell.js" defer></script></body></html>'''
 
@@ -698,6 +719,7 @@ def build():
     playbook_data=load(ROOT/'ict-futures/data/ict-playbook.json',{})
     crosswalk = IctCrosswalk(academy_data, catalog, playbook_data)
     build_academy(DIST, academy_data, SITE_URL, crosswalk)
+    wrap_academy_pages(DIST / "ict-futures/academy")
     write(DIST / "academy/notes/index.html", shell(
         "Academy notebook | Futures Intelligence OS", "Personal ICT learning notebook.",
         page_intro("ICT Academy", "Knowledge notebook", "Capture and review your learning notes.")
@@ -1174,11 +1196,21 @@ def build():
     body+='<section class="health-summary"><div><span class="status-pill warn">PROVIDER CHECKS</span><h2 id="healthHeadline">Connecting to the gateway…</h2><p id="healthLatency">Checks have not completed.</p><p id="healthFrontendRevision" role="status">Checking frontend revision…</p></div><button id="healthRefresh" class="primary-button">Recheck providers</button></section>'
     body+='<p><a href="/data-health/integrations/">API keys and integration setup</a></p>'
     body+='<p id="healthUpdated" class="muted">Provider states are loading.</p>'
-    body += """<section class="content-section os-automation-panel" id="researchAutomation" aria-labelledby="automationTitle">
+    body += """<section class="content-section os-automation-panel" id="researchAutomation" tabindex="-1" aria-labelledby="automationTitle">
       <div class="section-top"><div><h2 id="automationTitle">Research automation</h2><p>Read-only public source monitoring. No trading, private workspace access or additional provider requests.</p></div><div class="os-automation-actions"><button id="automationRun" type="button" class="primary-button">Run checks</button><button id="automationExport" type="button" class="secondary-button" disabled>Download report (JSON)</button></div></div>
       <div class="os-automation-metrics"><article><span>Gateway</span><strong id="automationGateway">Not checked</strong></article><article><span>Fresh or partial snapshots</span><strong id="automationCoverage">—</strong></article><article><span>Needs attention</span><strong id="automationAttention">—</strong></article></div>
       <p id="automationReportStatus" role="status">Waiting for provider checks.</p>
-      <div class="os-automation-grid"><div><h3>Attention queue</h3><ul id="automationIssues"><li>Checking providers…</li></ul></div><div><h3>Monitor while working</h3><label class="os-automation-toggle"><input id="automationAutoCheck" type="checkbox"> Recheck every 15 minutes on this page</label><p id="automationMonitorState">Off · manually recheck providers any time.</p><h3>Daily n8n workflow</h3><p>Import the inactive workflow to run a scheduled public-source status report. Optional OpenAI drafting is disabled until configured; no private data is sent and no messages are delivered.</p><a class="secondary-button" href="/assets/finance-health-n8n.json" download>Download n8n workflow</a><p><a href="/data-health/integrations/">Integration and credential setup</a></p></div></div>
+      <div class="os-automation-grid"><div><h3>Attention queue</h3><ul id="automationIssues"><li>Checking providers…</li></ul></div><div><h3>Monitor while working</h3><label class="os-automation-toggle"><input id="automationAutoCheck" type="checkbox"> Recheck every 15 minutes on this page</label><p id="automationMonitorState">Off · manually recheck providers any time.</p></div></div>
+      <div class="os-workflow-guide">
+        <h3>Daily n8n workflow</h3>
+        <p>Download the inactive template to prepare a public source report. The checks above run without AI.</p>
+        <ol class="os-automation-metrics">
+          <li><b>1 · Check sources</b><span>Import into n8n and run manually. Review missing or stale responses.</span></li>
+          <li><b>2 · Optional AI draft</b><span>Off by default. Configure an OpenAI credential and model in n8n before enabling. API charges may apply.</span></li>
+          <li><b>3 · Schedule</b><span>Activate in n8n for a daily 07:00 IST report. No messages or orders are sent.</span></li>
+        </ol>
+        <div class="os-automation-actions"><a class="secondary-button" href="/assets/finance-health-n8n.json" download>Download n8n workflow</a><a href="/data-health/integrations/">Integration and credential setup</a></div>
+      </div>
     </section>"""
 
     body+='<section class="content-section" id="provider-registry"><h2>Provider and dataset status</h2><p>Review access, authorization and observation freshness. <a href="/sources/">Browse and filter official source links</a>.</p><p id="providerRegistryStatus" role="status">Provider registry has not loaded.</p><div id="healthGrid" class="health-grid"><div class="loading-state">Checking provider status…</div></div></section>'

@@ -36,6 +36,10 @@ async function checkManifestRoutes() {
       const html = await response.text();
       assert.equal(response.status, 200, path);
       assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/i, path);
+      if (html.includes('data-os-shell') || html.includes('class="academy-page')) {
+        assert.equal(html.split('class="os-nav-link os-automation-link" href="/data-health/#researchAutomation"').length, 2, path);
+        assert.match(html, /id="sidebarToggle"/, path);
+      }
       assert.match(html, /<title>\s*[^<]+<\/title>/i, path);
     }));
     results.forEach((result, index) => {
@@ -3078,7 +3082,12 @@ try {
   await research.route(site + '/api/v1/providers', route => route.fulfill({json:{providers:[], registry}}));
   const deploymentSha = 'a'.repeat(40);
   await research.route(site + '/route-manifest.json', route => route.fulfill({json:{sourceCommit:deploymentSha}}));
-  await research.goto(site + '/data-health/');
+  await research.goto(site + '/ict-futures/academy/fvg.html');
+  const shortcut = research.locator('#appSidebar .os-automation-link');
+  if (!await shortcut.isVisible()) await research.locator('#sidebarToggle').click();
+  await shortcut.click();
+  await research.waitForURL(site + '/data-health/#researchAutomation');
+  await research.locator('#researchAutomation').getByText('2 · Optional AI draft', {exact:true}).waitFor();
   await research.getByText('Frontend revision: ' + deploymentSha, {exact:true}).waitFor();
   for (const id of candidateIds) {
     const card = research.locator('#provider-' + id);
