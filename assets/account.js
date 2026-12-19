@@ -632,7 +632,8 @@ async function importLocal(){
 const owner=S.user?.id;
 if(!owner||importingLegacyOwner===owner)return;
 const marker="fios.p5.imported."+owner,el=$("importStatus");
-const ensureOwner=()=>{if(S.user?.id!==owner)throw new Error("Account session changed.");};if(localStorage.getItem(marker)){el.textContent="This browser has already completed the legacy import for this account.";return;}
+const ensureOwner=()=>{if(S.user?.id!==owner)throw new Error("Account session changed.");};
+const previousImport = localStorage.getItem(marker) !== null;
 // Validate every source before the first write. One completion marker covers all three.
 const sources = [
   ["fios.v2.watchlist", "Watchlist", 100],
@@ -640,7 +641,15 @@ const sources = [
   ["ictfos.journal.v1", "ICT journal", 1000],
 ];
 const groups = [];
-const stop = reason => { el.textContent = reason + " Nothing imported. Check the local records and retry."; };
+// Older imports could skip rows and still set the marker. Never replay them automatically.
+const review = summary => {
+  el.textContent = "Previous import recorded. " + summary +
+    " No changes made. Cloud records were not checked. Use Export backup to compare readable records. Keep this browser’s data until you check for missing entries.";
+};
+const stop = reason => {
+  if (previousImport) return review(reason);
+  el.textContent = reason + " Nothing imported. Check the local records and retry.";
+};
 for (const [key, label, limit] of sources) {
   let rows;
   try { rows = JSON.parse(localStorage.getItem(key) ?? "[]"); }
@@ -666,6 +675,9 @@ for (const [key, label, limit] of sources) {
   groups.push(rows);
 }
 const [watch,notes,legacyTrades] = groups;
+if (previousImport) {
+  return review(`Local rows · Watchlist ${watch.length} · Research notes ${notes.length} · ICT journal ${legacyTrades.length}.`);
+}
 if(!watch.length&&!notes.length&&!legacyTrades.length){el.textContent="No legacy watchlists, research notes or ICT trade-journal entries were found in this browser.";return;}
 importingLegacyOwner=owner;$("importLocal").disabled=true;el.textContent="Importing local records…";
 try{

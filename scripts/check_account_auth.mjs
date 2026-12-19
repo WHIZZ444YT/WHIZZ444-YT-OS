@@ -183,6 +183,21 @@ try {
     assert.equal(await firstPage.evaluate(key => localStorage.getItem(key), marker), null);
     assert.equal(await firstPage.evaluate(key => localStorage.getItem(key), legacyKey), raw);
   }
+  // A historical completion marker cannot prove every local row was imported.
+  const historical = '2026-12-01T00:00:00Z';
+  await firstPage.evaluate(([key, value]) => localStorage.setItem(key, value), [marker, historical]);
+  for (const [raw, message] of [
+    [JSON.stringify([trade, { direction: 'unknown' }]), /row 2 needs.*Export backup/i],
+    [JSON.stringify([trade]), /ICT journal 1.*Cloud records were not checked/i],
+    ['{', /unreadable.*Keep this browser/i],
+  ]) {
+    await firstPage.evaluate(([key, value]) => localStorage.setItem(key, value), [legacyKey, raw]);
+    await firstPage.locator('#importLocal').press('Enter');
+    await firstPage.locator('#importStatus').filter({ hasText: message }).waitFor();
+    assert.equal(await firstPage.evaluate(key => localStorage.getItem(key), marker), historical);
+    assert.equal(await firstPage.evaluate(key => localStorage.getItem(key), legacyKey), raw);
+  }
+  await firstPage.evaluate(key => localStorage.removeItem(key), marker);
   assert.equal(first.calls.privateReads, reads);
   await firstPage.evaluate(key => localStorage.removeItem(key), legacyKey);
 
