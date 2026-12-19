@@ -89,6 +89,12 @@ function parseCsvTimestamp(value, field, rowNumber) {
   return epoch;
 }
 
+// Date.parse discards digits beyond milliseconds. For tied instants, compare
+// the remaining decimal digits without rounding either timestamp.
+function subMillisecondDigits(timestamp) {
+  return /\.(\d+)/.exec(timestamp)?.[1].slice(3) ?? "";
+}
+
 export function parseSignalCsv(text) {
   const rows = parseCsvRows(text);
   const headers = rows[0].map(v => String(v).trim().replace(/^\uFEFF/, "").toLowerCase());
@@ -129,7 +135,14 @@ export function parseSignalCsv(text) {
     const availableAt = String(cell("signal_available_at")).trim();
     if (availableAt) {
       const availableEpoch = parseCsvTimestamp(availableAt, "signal_available_at", rowNumber);
-      if (availableEpoch > epoch) throw new Error("Signal availability is after the source bar close at CSV row " + rowNumber + ".");
+      let late = availableEpoch > epoch;
+      if (availableEpoch === epoch && availableAt !== ts) {
+        const availability = subMillisecondDigits(availableAt);
+        const closeDigits = subMillisecondDigits(ts);
+        const width = Math.max(availability.length, closeDigits.length);
+        late = availability.padEnd(width, "0") > closeDigits.padEnd(width, "0");
+      }
+      if (late) throw new Error("Signal availability is after the source bar close at CSV row " + rowNumber + ".");
       if (signal !== 0) timedSignalCount += 1;
     }
     if (signal !== 0) signalCount += 1;

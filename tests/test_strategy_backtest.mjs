@@ -125,6 +125,18 @@ test("CSV parser preserves valid dates and applies explicit offsets after calend
   assert.equal(leapDay.quality.timedSignalCount, 1);
 });
 
+test("signal availability cannot slip past bar close within the same millisecond", () => {
+  const close = "2026-03-02T00:MM:00.123456Z";
+  for (const late of ["2026-03-02T00:MM:00.123457Z", "2026-03-02T05:MM:00.123456001+05:00"]) {
+    assert.throws(() => parseSignalCsv(datedCsv(close, late)), /after the source bar close at CSV row 2/);
+  }
+  assert.throws(() => parseSignalCsv(datedCsv("2026-03-02T00:MM:00Z", "2026-03-02T00:MM:00.000001Z")),
+    /after the source bar close/);
+  for (const valid of ["2026-03-02T05:MM:00.123456000+05:00", "2026-03-02T00:MM:00.12345Z"]) {
+    assert.equal(parseSignalCsv(datedCsv(close, valid)).quality.timedSignalCount, 1);
+  }
+});
+
 test("CSV parser rejects quote fragments and preserves valid quoted prices", () => {
   const csv = sampleCsv();
   for (const value of ['"10"0.00', '10"0.00', '"100.00""']) {
