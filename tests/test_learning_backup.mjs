@@ -43,3 +43,22 @@ test('transient retry grows exponentially with capped jitter', () => {
   assert.equal(syncBackoff(30,1),60000);
   assert.equal(syncBackoff(30,0),30000);
 });
+
+test('restore rejects coerced record types and impossible calendar dates', () => {
+  const backup = exportBackup(owner, [note]);
+  const invalid = '2026-02-29T12:00:00Z';
+  for (const row of [
+    { ...note, kind: [note.kind] },
+    { ...note, updatedAt: invalid },
+    { ...note, kind: 'learning-reflection', value: { studyDate: '2026-04-31', timeZone: 'UTC' } },
+    { ...note, kind: 'learning-reflection', value: { studyDate: ['2024-02-29'], timeZone: 'UTC' } },
+  ]) {
+    const plan = planRestore({ ...backup, records: [row], counts: { [row.kind]: 1 } }, owner, []);
+    assert.equal(plan.counts.rejected, 1);
+    assert.deepEqual(plan.additions, []);
+  }
+  assert.throws(() => validateBackup({ ...backup, exportedAt: invalid }, owner), /corrupt/);
+  const leap = { ...note, updatedAt: '2024-02-29T23:59:59.123456+00:00',
+    kind: 'learning-reflection', value: { studyDate: '2024-02-29', timeZone: 'UTC' } };
+  assert.deepEqual(planRestore(exportBackup(owner, [leap]), owner, []).additions, [leap]);
+});

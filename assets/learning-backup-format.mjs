@@ -25,7 +25,7 @@ function validNote(v) {
 const validators = {
   'learning-note': validNote,
   'lesson-draft': v => stringId(v.lesson) && number(v.version) && text(v.note) && text(v.assignment),
-  'learning-reflection': v => /^\d{4}-\d\d-\d\d$/.test(v.studyDate) && text(v.timeZone),
+  'learning-reflection': v => calendarDate(v.studyDate) && text(v.timeZone),
   'video-checkpoint': v => stringId(v.lesson) && stringId(v.video) && stringId(v.prompt),
   'assessment-attempt': v => stringId(v.setId) && stringId(v.version) && array(v.items) && array(v.review),
   'assignment-draft': v => stringId(v.assignmentId) && text(v.body) && array(v.anchors),
@@ -44,8 +44,14 @@ const validators = {
   'progress': v => stringId(v.id) && number(v.version) && text(v.status),
   'study-interval': v => typeof v.active === 'boolean' && stamp(v.startedAt) && stamp(v.endedAt),
 };
+function calendarDate(value) {
+  if (!text(value) || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 function stamp(value) {
-  return text(value) && /^\d{4}-\d\d-\d\dT[\d:.]+(?:Z|\+00:00)$/.test(value) && Number.isFinite(Date.parse(value));
+  return text(value) && /^\d{4}-\d\d-\d\dT[\d:.]+(?:Z|\+00:00)$/.test(value) &&
+    calendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
 }
 function safeTree(value, depth = 0) {
   if (depth > 30) return false;
@@ -62,7 +68,7 @@ function valid(row, owner) {
   const { value, kind } = row || {};
   return object(row) && row.owner === owner && uuid(row.id) && uuid(row.opId) &&
     row.schemaVersion === 1 && Number.isSafeInteger(row.revision) && row.revision >= 1 && stamp(row.updatedAt) &&
-    Object.hasOwn(validators, kind) && Object.keys(row).every(key =>
+    text(kind) && Object.hasOwn(validators, kind) && Object.keys(row).every(key =>
       ['owner','id','opId','kind','schemaVersion','revision','updatedAt','value','tombstone'].includes(key)) &&
     (row.tombstone === true ? value === null : row.tombstone === undefined && object(value) &&
       safeTree(value) && canonical(value).length <= (kind === 'learning-note' ? NOTE_IMAGE_LIMIT + 30000 : 262144) &&
