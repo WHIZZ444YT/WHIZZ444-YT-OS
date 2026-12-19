@@ -77,3 +77,27 @@ test('fresh, resume, stale catalog and all-complete paths',()=>{
   assert.equal(all.choice,undefined);
   assert.equal(all.modulesDone,1);
 });
+
+test('dashboard counts unique first drafts with evidence or partial chart marks', () => {
+  const draft = (assignmentId, fields) => ({ value: { assignmentId, body: '', ...fields } });
+  const records = {
+    assessments: [], goals: [], bookmarks: [], notes: [],
+    drafts: [
+      draft('reference', { evidence: 'Chart capture' }),
+      draft('reference', { body: 'Another copy' }),
+      draft('time', { anchors: [{ at: '2026-11-27T14:30' }] }),
+      draft('price', { anchors: [{ price: '0' }] }),
+      draft('label', { anchors: [{ label: 'Sweep' }] }),
+      draft('blank', { body: ' ', evidence: ' ', anchors: [{ at: '', price: '', label: ' ' }] }),
+      draft('invalid', { anchors: [null, { price: false }] }),
+      draft('', { body: 'Missing ID' }),
+    ],
+    submissions: [],
+  };
+  assert.equal(dashboardActivity([], records).drafts, 4);
+  records.submissions.push({ value: { assignmentId: 'reference' } });
+  assert.equal(dashboardActivity([], records).drafts, 3);
+  records.submissions.length = 0;
+  records.drafts.splice(1, 1);
+  assert.equal(dashboardActivity([], records).drafts, 4);
+});
