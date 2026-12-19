@@ -86,7 +86,7 @@ export function journalRestorePlan(backup, storage, playbooks) {
   const seen = new Set();
   const prefix = PRACTICE_KEY + 'journal.';
   return backup.entries.map(entry => {
-    const origin = entry?.origin;
+    const origin = typeof entry?.origin === 'string' ? entry.origin : '';
     const record = validateJournal(entry?.record, playbooks);
     if (!/^[A-Za-z0-9.-]{1,100}$/.test(origin ?? '') || !record || seen.has(origin)) {
       return {origin, state: 'Invalid or duplicate input'};

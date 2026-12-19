@@ -255,7 +255,7 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
   }
   function saved(box,group,describe,showEvidence){if(studio)return;const d=add(box,'details');add(d,'summary','Review saved records');d.ontoggle=()=>{if(!d.open)return;d.querySelector('ul')?.remove();const list=add(d,'ul');try{const rows=history(group);rows.reverse().forEach(r=>{
     const row=add(list,'li',describe(r));if(showEvidence)showEvidence(row,r);
-  });if(!rows.length)add(list,'li','No records yet.');}catch{add(list,'li','Device storage could not be read.');}};}
+  });if(!rows.length)add(list,'li','No records yet.');}catch{add(list,'li','Device storage could not be read.');}};return d.ontoggle;}
   function replay(box){
     choose(box,'Replay instrument',samples,(host,symbol)=>{
       const bars=sample(symbol),k=key+'replay-'+symbol;
@@ -495,9 +495,10 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
         if(error.name==='QuotaExceededError')throw Error('Device storage is full. Export your journal before clearing old data.');
         throw error;
       }
+      refreshJournal?.();
       return 'Journal entry saved on this device.';
     });
-    saved(box,'journal',v=>[v.date,v.symbol,v.primary,(v.tags||[]).join(', '),v.action,v.quality,v.adherence,v.outcome,
+    const refreshJournal=saved(box,'journal',v=>[v.date,v.symbol,v.primary,(v.tags||[]).join(', '),v.action,v.quality,v.adherence,v.outcome,
       v.plan,v.actual,v.emotion,v.review].filter(Boolean).join(' · '),(row,record)=>{
         for(const [phase,label] of [['before','Before chart'],['after','After chart']]){
           const data=record.charts?.[phase];
@@ -526,12 +527,12 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
         status.textContent='Journal export prepared.';
       }catch{status.textContent='Local storage could not be read.';}
     };
-    restoreJournal(box);
+    restoreJournal(box,refreshJournal);
     add(box,'p','Use the signed-in workspace for private chart attachments and intentional legacy import.');
     link(box,'Open private account workspace','/account/');
   }
 
-  function restoreJournal(box){
+  function restoreJournal(box,refreshJournal){
     const restore=add(box,'details');
     add(restore,'summary','Preview and restore a Lab journal backup');
     add(restore,'p','Restore adds Lab journal entries on this device. Terminal records in the backup are available for review.');
@@ -545,11 +546,15 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
     const show=plan=>{
       report.replaceChildren();
       for(const item of plan)add(report,'li',(item.origin||'Unidentified record')+' · '+item.state);
-      apply.disabled=!plan.some(item=>item.state==='Ready');
-      status.textContent=plan.length+' record(s) checked.';
+      const ready=plan.filter(item=>item.state==='Ready').length;
+      apply.disabled=ready===0;
+      status.textContent=plan.length
+        ? ready+' of '+plan.length+' ready to restore. '+(plan.length-ready)+' will be skipped.'
+        : 'This backup contains no Lab journal entries.';
     };
     file.onchange=async()=>{
       const selected=++selection;
+      status.textContent='Checking backup…';
       apply.disabled=true;
       backup=null;
       report.replaceChildren();
@@ -583,7 +588,10 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
       }catch{
         apply.disabled=false;
         status.textContent='Restored '+count+' record(s) before storage failed. Preview again or retry to resume.';
-      }finally{file.disabled=false;}
+      }finally{
+        file.disabled=false;
+        if(count)refreshJournal();
+      }
     };
   }
 

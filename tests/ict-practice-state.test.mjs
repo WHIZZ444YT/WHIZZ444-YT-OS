@@ -47,6 +47,9 @@ test('journal restore previews, preserves conflicts and deduplicates version 1 e
     adherence:'Followed',emotion:'Calm',review:'No trigger',tags:['C40'],primary:null,outcome:null,
     charts:{before:'data:image/png;base64,AA==',after:null}};
   const backup={schemaVersion:2,entries:[{origin:'origin-1',record}]};
+  const mixed={schemaVersion:2,entries:[{origin:123,record},{origin:['abc'],record},...backup.entries]};
+  assert.deepEqual(journalRestorePlan(mixed,store,playbooks).map(item=>item.state),
+    ['Invalid or duplicate input','Invalid or duplicate input','Ready']);
   const [preview]=journalRestorePlan(backup,store,playbooks);
   assert.equal(preview.state,'Ready');
   assert.equal(store.getItem(preview.key),null);
