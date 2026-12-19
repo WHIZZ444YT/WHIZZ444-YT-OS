@@ -59,12 +59,28 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
     if(name==='symbol'&&Array.isArray(type))studioInstrument(el);
     return el;
   }
-  function form(box,label,setup,submit,studioSymbol){
+  function form(box,label,setup,submit,studioSymbol,calculation){
     const f=add(box,'form');
     setup(f);
     if(f.className!=='journal-form')f.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;max-width:46rem;margin:1rem 0';
     add(f,'button',label).type='submit';const out=add(box,'p');out.setAttribute('role','status');
+    let revision=0;
+    if(calculation){
+      f.oninput=f.onchange=f.onreset=()=>{
+        revision++;
+        calculation.results?.replaceChildren();
+        if(out.textContent){
+          out.textContent='Inputs changed. '+calculation.prompt;
+        }
+      };
+    }
     f.onsubmit=async e=>{
+      const submitted=++revision;
+      const current=()=>submitted===revision;
+      if(calculation){
+        calculation.results?.replaceChildren();
+        out.textContent='Calculating…';
+      }
       e.preventDefault();
       const button=f.querySelector('[type=submit]');
       button.disabled=true;
@@ -72,11 +88,12 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
         const checkpoint=studio?.begin(f);
         let evidence;
         const capture=studio?(_, record)=>{evidence=record;}:save;
-        const message=await submit(Object.fromEntries(new FormData(f)),f,capture)||'';
+        const message=await submit(Object.fromEntries(new FormData(f)),f,capture,current)||'';
+        if(!current())return;
         if(studio) await studio.submit(checkpoint,{message,...(evidence?{evidence}:{})});
-        out.textContent=message;
+        if(current())out.textContent=message;
       }
-      catch(err){out.textContent='Could not complete this action. '+err.message;}
+      catch(err){if(current())out.textContent='Could not complete this action. '+err.message;}
       finally{button.disabled=false;}
     };
     studio?.bind(f,studioSymbol);
@@ -373,7 +390,7 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
       field(f,'stop','Stop distance, ticks','number','4',{min:1,step:'1'});
       field(f,'target','Target, R multiple','number','2',{min:.25,step:'.25'});
       field(f,'maxBars','Maximum bars per position','number','2',{min:1,step:'1'});
-    },async (v, form, persist)=>{
+    },async (v, form, persist, current)=>{
       const market=v.symbol+'M26',name='EDU-'+v.symbol+'-BACKTEST-01';
       const bars=sample(v.symbol);
       const input=Array.from({length:36},(_,i)=>bars[i%bars.length].map(price=>price+16*Math.floor(i/bars.length)));
@@ -388,6 +405,7 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
         marketSymbol:market,timeframe:'5m',timezone:newYork,signalSourceNotes:'Generated after each synthetic candle closes',
         dataSource:'Synthetic Lab fixture, no market data',datasetId:name,downloadDate:sampleDate,
         costSource:'User inputs',costAsOf:today()},name+'.csv');
+      if(!current())return;
       const label=metrics=>metrics.trades+' closed trades · win rate '+(metrics.winRatePct===null?'unavailable':metrics.winRatePct.toFixed(1)+'%')+
         ' · expectancy '+(metrics.averageR??'-')+' R · drawdown $'+
         (metrics.maxDrawdownUsd??'-')+(metrics.winRate95PctInterval?' · 95% win-rate interval '+metrics.winRate95PctInterval.join('–')+'%':' · interval unavailable');
@@ -405,7 +423,7 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
       add(results,'button','Download manifest').onclick=()=>download(name+'.json','application/json',JSON.stringify({...result.manifest,labRecord:record},null,2));
       add(results,'button','Download trade ledger').onclick=()=>download(name+'-trades.csv','text/csv',tradesToCsv(result.splits.flatMap(s=>s.trades)));
       return 'Completed. Results and export links are above.';
-    });
+    },undefined,{results,prompt:'Run the sample backtest again.'});
     saved(box,'tests',v=>[v.symbol,v.split,v.version,v.result].filter(Boolean).join(' · '));
     link(box,'Open the full Strategy Lab','/strategy-lab/');
   }
@@ -426,7 +444,7 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
       const out=labRisk(v,contracts[v.symbol]);
       return out.quantity+' whole contracts · '+formatMicros(out.allInRiskPerContractMicros)+
         ' estimated risk per contract · '+formatMicros(out.totalRiskMicros)+' total estimated risk · '+formatMicros(out.effectiveBudgetMicros)+' effective budget.';
-    });
+    },undefined,{prompt:'Recalculate size.'});
     const updateReference=()=>{
       const spec=contracts[riskForm.elements.namedItem('symbol').value];
       evidence.textContent='Conditional reference · tick size '+spec.tickSize+' · tick value $'+spec.tickValue+

@@ -487,6 +487,17 @@ test('Practice preserves journal evidence, before-retest decisions, and backtest
   assert.match(result.datasetHash, /^[a-f0-9]{64}$/);
   assert.equal(result.execution.entry, 'next-bar-open');
   assert.deepEqual(result.splits.map(split => split.key), ['in-sample', 'validation', 'out-of-sample']);
+  const exports = () => findAll(current, 'button').filter(button => button.textContent?.startsWith('Download'));
+  assert.equal(exports().length, 2);
+  findAll(backtest, 'input').find(field => field.name === 'fees').value = '0';
+  backtest.oninput();
+  assert.equal(exports().length, 0);
+  const rerun = backtest.onsubmit({ preventDefault() {} });
+  backtest.onreset();
+  await rerun;
+  assert.equal(exports().length, 0);
+  assert.ok(findAll(current, 'p').some(row => row.textContent?.includes('Inputs changed')));
+  assert.deepEqual(Object.keys(storage).filter(key => key.startsWith('ict-lab.practice.v1.tests.')), [resultKey]);
 });
 
 test('lesson and playbook contracts are visible without running scripts', () => {
