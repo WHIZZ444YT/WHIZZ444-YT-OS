@@ -19,8 +19,11 @@ function parsePercentBasisPoints(value) {
 }
 
 function whole(value, label, min, max) {
-  if (String(value ?? "").trim() === "") throw new Error(label + " is required.");
-  const n = Number(value);
+  const raw = String(value ?? "").trim();
+  if (!raw) throw new Error(label + " is required.");
+  // Validate decimal text before Number can round a fractional tick to an integer.
+  const decimal = typeof value === "string" && /^\+?\d+(?:\.0*)?$/.test(raw);
+  const n = typeof value === "number" ? value : decimal ? Number(raw) : NaN;
   if (!Number.isSafeInteger(n) || n < min || n > max) throw new Error(label + " must be a whole number between " + min + " and " + max + ".");
   return n;
 }
