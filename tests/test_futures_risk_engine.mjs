@@ -62,3 +62,22 @@ test("input validation rejects negative allowances, fractional ticks and oversiz
   assert.throws(() => calculateFuturesPosition(base({ maxContracts: 10001 })), /whole number/);
   assert.throws(() => calculateFuturesPosition(base({ riskPercent: "0" })), /between 0.01 and 100/);
 });
+
+test("whole-number inputs reject fractions hidden by floating-point rounding", () => {
+  for (const field of ["stopTicks", "targetTicks", "spreadTicks", "slippageTicks", "maxContracts"]) {
+    for (const value of ["1.0000000000000001", "0x10", true, [2]]) {
+      assert.throws(() => calculateFuturesPosition(base({ [field]: value })), /whole number/, field);
+    }
+  }
+  assert.deepEqual(calculateFuturesPosition(base({ stopTicks: " 020.00 ", spreadTicks: "0" })),
+    calculateFuturesPosition(base()));
+});
+
+test("missing tick values block sizing and one micro-dollar in fees can change quantity", () => {
+  for (const tickValue of [undefined, null, "", "0"]) {
+    assert.throws(() => calculateFuturesPosition(base({ tickValue })), /Tick value/);
+  }
+  const limit = { dailyLossRemaining: "30" };
+  assert.equal(calculateFuturesPosition(base(limit)).quantity, 2);
+  assert.equal(calculateFuturesPosition(base({ ...limit, commissionPerContract: "4.000001" })).quantity, 1);
+});
