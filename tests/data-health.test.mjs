@@ -147,3 +147,28 @@ test('a dated observation without a successful fetch does not display verified f
   assert.match(html, /Last successful fetch<\/dt><dd>not supplied/);
   assert.doesNotMatch(html, /Fresh snapshot/);
 });
+
+test('isolates malformed status responses and counts only displayed datasets', async () => {
+  const registry = { providers: [{ id: 'gdelt', label: 'GDELT' }] };
+  const economic = { providers: [{ id: 'bls', label: 'BLS' }] };
+  const market = { status: 'not-configured' };
+  for (const [directory, macro, exchange, retained] of [
+    [registry, { providers: {} }, market, /GDELT/],
+    [registry, { error: 'not ready' }, market, /GDELT/],
+    [registry, { providers: [null] }, market, /GDELT/],
+    [{ ...registry, registry: { sources: {} } }, economic, market, /BLS/],
+    [{ providers: [{ id: 'bad', access: {} }] }, economic, market, /BLS/],
+    [registry, economic, {}, /GDELT/],
+  ]) {
+    const nodes = await render({
+      '/health': { ok: true },
+      '/api/v1/providers': directory,
+      '/api/v1/economic/providers': macro,
+      '/api/v1/market-data/status': exchange,
+    });
+    assert.equal(nodes.get('healthHeadline').textContent, 'Gateway responding');
+    assert.match(nodes.get('healthUpdated').textContent, /^Partial coverage.*0 of 2 displayed datasets/);
+    assert.match(nodes.get('healthGrid').innerHTML, retained);
+    assert.equal(nodes.get('healthRefresh').disabled, false);
+  }
+});

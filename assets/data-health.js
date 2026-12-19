@@ -23,12 +23,31 @@
    return null;
   }
  };
+ // Reject malformed envelopes inside each request so allSettled keeps independent results.
+ function validRows(items) {
+  return Array.isArray(items) && items.every(item =>
+   typeof item?.id === "string" && item.id.trim() &&
+   (item.access == null || typeof item.access === "string"));
+ }
  async function request(path) {
   const response = await fetch(api + path, {
    headers: {Accept: "application/json"}, signal: AbortSignal.timeout(18000), cache: "no-store"
   });
   if (!response.ok) throw Object.assign(new Error("Gateway request failed"), {status: response.status});
-  return response.json();
+  const data = await response.json();
+  if (path === "/api/v1/providers" || path === "/api/v1/economic/providers") {
+   const registry = data?.registry;
+   if (!validRows(data?.providers) || (registry != null && (
+    typeof registry !== "object" || Array.isArray(registry) ||
+    (registry.sources != null && !validRows(registry.sources)) ||
+    (registry.interfaces != null && !validRows(registry.interfaces))
+   ))) throw new Error("Invalid provider directory");
+  }
+  if (path === "/api/v1/market-data/status" &&
+      (typeof data?.status !== "string" || !data.status.trim())) {
+   throw new Error("Missing exchange status");
+  }
+  return data;
  }
  function label(value) {
   return Object.hasOwn(labels, value) ? labels[value] : labels.unknown;
