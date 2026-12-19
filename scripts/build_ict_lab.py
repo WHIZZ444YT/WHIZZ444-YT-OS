@@ -392,11 +392,13 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
         if path == url("learn"):
             home_menu = menu.replace('href="/academy/learn/" aria-current="page"',
                                      'href="/academy/" aria-current="page"')
-            intro = page_intro("Education library", "ICT Futures Academy", subtitle)
             curriculum = {c["id"]: c for c in academy}
             tracks = [{"name": t["name"], "sequence": [id for id in t["sequence"] if id in curriculum]}
                       for t in academy_tracks]
             order = dict.fromkeys([id for t in tracks for id in t["sequence"]] + list(curriculum))
+            home_subtitle = (f"Follow {len(order)} curriculum lessons across {len(tracks)} modules, "
+                             f"or browse the {len(concepts)} ICT reference concepts below.")
+            intro = page_intro("Education library", "ICT Futures Academy", home_subtitle)
             dashboard_data = {
                 "lessons": [{"id": id, "title": curriculum[id]["name"],
                              "version": curriculum[id].get("curriculum", {}).get("contentVersion", 2)}
@@ -412,7 +414,8 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
                 '<p data-learning-status role="status"></p>'
                 '<div data-learning-evidence hidden><h3>Path and progress</h3><dl>'
                 '<div><dt>Current curriculum path</dt><dd data-learning-path></dd></div>'
-                '<div><dt>Concept completion</dt><dd data-learning-completed></dd></div>'
+                '<div><dt>Curriculum lessons completed</dt><dd><span data-learning-completed></span>'
+                f'<progress data-learning-progress aria-label="Curriculum lesson completion" max="{len(order)}" value="0"></progress></dd></div>'
                 '<div><dt>Module completion</dt><dd data-learning-modules></dd></div>'
                 '<div><dt>Recommended lesson</dt><dd data-learning-next></dd></div>'
                 '<div><dt>Latest quiz result</dt><dd data-learning-quiz></dd></div>'
@@ -429,7 +432,7 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
             home = (intro + dashboard + '<section class="content-section ict-public ict-academy" data-ict-view="learn">'
                     + home_menu + academy_body + '</section>')
             write(dist / "academy/index.html",
-                  shell("ICT Futures Academy | Futures Intelligence OS", subtitle, home, "/academy/",
+                  shell("ICT Futures Academy | Futures Intelligence OS", home_subtitle, home, "/academy/",
                         assets + '<script type="module" src="/assets/academy-dashboard.mjs"></script>'))
 
     full = sum(p["type"] == "Full episode" for p in podcasts)
