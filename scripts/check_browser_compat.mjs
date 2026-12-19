@@ -51,7 +51,8 @@ try {
       await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
       await page.goto(site + '/academy/practice/13/?chart=1&instrument=NQ');
       const lab = page.locator('[data-ict-practice="13"]');
-      const labels = lab.locator('svg text[data-drawing-type="Text label"]');
+      const labelSelector = '[data-ict-practice="13"] svg text[data-drawing-type="Text label"]';
+      const labels = page.locator(labelSelector);
       async function draw(text) {
         await lab.getByLabel('Drawing type').selectOption('Text label');
         await lab.getByLabel('Anchor candle').selectOption({index:3});
@@ -59,28 +60,35 @@ try {
         await lab.getByRole('button', {name:'Add drawing', exact:true}).press('Enter');
         await lab.getByText('Saved on this device.', {exact:true}).waitFor();
       }
-      async function checkBounds(label) {
-        await label.waitFor();
-        // Repaint replaces SVG children. Resolve and measure in one browser task.
-        assert.ok(await label.evaluateAll(nodes => {
-          if (nodes.length !== 1) return false;
-          const [node] = nodes;
+      async function checkBounds(index, expected) {
+        await labels.nth(index).waitFor();
+        // A repaint can detach a locator's resolved nodes before evaluateAll runs.
+        // Pass only primitives across the boundary and measure the current DOM synchronously.
+        const result = await page.evaluate(({selector, index}) => {
+          const nodes = document.querySelectorAll(selector);
+          const node = nodes[index];
           const box = node.getBoundingClientRect();
           const chart = node.ownerSVGElement.getBoundingClientRect();
-          return box.width > 0 && box.left >= chart.left - 1 && box.right <= chart.right + 1;
-        }), 'Replay annotation must fit inside the plot');
+          return {
+            count: nodes.length,
+            text: node.querySelector('title')?.textContent ?? node.textContent,
+            fits: box.width > 0 && box.left >= chart.left - 1 && box.right <= chart.right + 1,
+          };
+        }, {selector: labelSelector, index});
+        assert.equal(result.count, index + 1, 'Expected one annotation per saved drawing');
+        assert.equal(result.text, expected);
+        assert.ok(result.fits, 'Replay annotation must fit inside the plot');
       }
-      await draw('NQ liquidity sweep');
-      await checkBounds(labels.first());
+      const short = 'NQ liquidity sweep';
+      await draw(short);
+      await checkBounds(0, short);
       await page.reload();
-      await checkBounds(labels.first());
-      assert.equal(await labels.first().textContent(), 'NQ liquidity sweep');
+      await checkBounds(0, short);
       await page.setViewportSize({width:320,height:844});
       const long = 'W'.repeat(100);
       await draw(long);
       await labels.last().locator('title').waitFor({state:'attached'});
-      await checkBounds(labels.last());
-      assert.equal(await labels.last().locator('title').textContent(), long);
+      await checkBounds(1, long);
     } finally { await page.close(); }
   }
   if (cutover === 0) {
