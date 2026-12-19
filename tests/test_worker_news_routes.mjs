@@ -560,7 +560,7 @@ test('open interest preserves stale observations when the CFTC refresh fails', a
     status: 'fresh', report: 'tff', variant: 'futures-only', contractMarketCode: '123456',
     retrievedAt: new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString(), observations
   };
-  const env = makeEnv({ 'voi:tff:futures-only:v2:123456': JSON.stringify(snapshot) });
+  const env = makeEnv({ 'voi:tff:futures-only:v2:code:123456': JSON.stringify(snapshot) });
   const request = new Request('https://edge.example/api/v1/volume-open-interest?contract_market_code=123456');
   const response = await worker.fetch(request, env, context());
   assert.equal(upstream.mock.callCount(), 1);
