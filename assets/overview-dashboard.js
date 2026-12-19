@@ -60,6 +60,7 @@
   let newsRequest = 0;
   let cotRequest = 0;
   let userChangedTimezone = false;
+  let upcomingReleases = [];
 
   function populateMarkets() {
     const select = $("overviewContract");
@@ -220,6 +221,68 @@
     catch { setText("overviewFunding", "Funding snapshot unavailable. See Macro for source details."); }
   }
 
+  function displayTimezone() {
+    return $("overviewTimezone")?.value || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  }
+
+  function releaseTime(event, zone) {
+    const raw = event.scheduled_at_utc;
+    // The public schedule contract supplies UTC instants, never local-time strings.
+    const instant = typeof raw === "string" &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(raw) ? new Date(raw) : null;
+    if (!event.date_only && instant && Number.isFinite(instant.getTime()) &&
+        instant.toISOString().slice(0, 19) === raw.slice(0, 19)) {
+      return {
+        value: raw,
+        label: new Intl.DateTimeFormat("en-GB", {
+          timeZone: zone, day: "2-digit", month: "short", year: "numeric",
+          hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short"
+        }).format(instant),
+        note: ""
+      };
+    }
+    // A publisher's date-only value is a civil date, not midnight in the viewer's timezone.
+    const day = typeof event.scheduled_date === "string" ? event.scheduled_date : "";
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(day + "T00:00:00Z") : null;
+    const note = event.date_only || !raw ? "date only" : "Time unavailable";
+    if (!date || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day) {
+      return {value: "", label: "Date unavailable", note: ""};
+    }
+    return {
+      value: day,
+      label: new Intl.DateTimeFormat("en-GB", {
+        timeZone: "UTC", day: "2-digit", month: "short", year: "numeric"
+      }).format(date),
+      note
+    };
+  }
+
+  function renderReleases() {
+    const list = $("overviewEvents");
+    if (!list) return;
+    const zone = displayTimezone();
+    list.replaceChildren(...upcomingReleases.map(({event,id,status}) => {
+      const row = document.createElement("li");
+      const title = document.createElement("strong");
+      title.className = "os-release-title";
+      title.textContent = event.title || event.name || event.event_name || "Untitled release";
+      const meta = document.createElement("div");
+      meta.className = "os-release-meta";
+      const date = releaseTime(event, zone);
+      const time = document.createElement(date.value ? "time" : "span");
+      if (date.value) time.dateTime = date.value;
+      time.textContent = date.label + (date.note ? " · " + date.note : "");
+      const source = document.createElement("span");
+      source.textContent = id;
+      const chip = document.createElement("span");
+      chip.className = "os-state-chip " + stateTone(status);
+      chip.textContent = stateText(status);
+      meta.append(time, source, chip);
+      row.append(title, meta);
+      return row;
+    }));
+  }
+
   async function loadReleases() {
     const list = $("overviewEvents");
     if (!API || !list) {
@@ -236,16 +299,11 @@
         if (event.scheduled_date >= today && event.event_id) events.set(event.event_id, {event,id,status:data.status});
       }
     }
-    const ordered = [...events.values()].sort((a,b) =>
+    upcomingReleases = [...events.values()].sort((a,b) =>
       ((a.event.scheduled_date || "") + (a.event.scheduled_at_utc || "")).localeCompare((b.event.scheduled_date || "") + (b.event.scheduled_at_utc || ""))).slice(0,5);
-    list.replaceChildren(...ordered.map(({event,id,status}) => {
-      const row = document.createElement("li");
-      row.textContent = [event.title || event.name || event.event_name, event.scheduled_at_utc || event.scheduled_date + " (date only)",
-        id, status].filter(Boolean).join(" · ");
-      return row;
-    }));
+    renderReleases();
     setText("overviewCalendarState", !usable.length ? "Publisher schedules unavailable."
-      : (ordered.length ? "" : "No upcoming events in available snapshots. ")
+      : (upcomingReleases.length ? "" : "No upcoming events in available snapshots. ")
         + usable.length + "/" + results.length + " publisher snapshots available.");
   }
 
@@ -267,6 +325,7 @@
       try { localStorage.setItem(timezoneKey, select.value); } catch (_) {}
       $("overviewLocalZoneLabel").textContent = select.value.toUpperCase();
       renderClock();
+      renderReleases();
     });
   }
 

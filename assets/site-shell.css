@@ -1020,6 +1020,18 @@ body {font-size: var(--os-body-size)}
 }
 .os-overview-grid .os-widget > h2 { margin: 0 0 10px; }
 .os-overview-grid .os-widget > p { margin: 0 0 12px; }
+.os-overview-grid .os-release-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.os-overview-grid .os-release-list > li {
+  min-width: 0; padding: 10px 0; border-top: 1px solid var(--os-line);
+}
+.os-overview-grid .os-release-title {
+  display: block; color: var(--os-text); font-weight: 650; line-height: 1.4;
+}
+.os-overview-grid .os-release-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 5px;
+  color: var(--os-muted); font-size: .8125rem; line-height: 1.5; font-variant-numeric: tabular-nums;
+}
+.os-overview-grid .os-release-meta > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .os-overview-grid :is(.os-widget-head, .os-widget-actions, .os-context-links) {
   flex-wrap: wrap;
   gap: 8px 12px;
