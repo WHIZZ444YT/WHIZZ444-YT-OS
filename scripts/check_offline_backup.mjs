@@ -160,6 +160,20 @@ try {
   const reconnected = await snapshot(target.page);
   assert.deepEqual(reconnected.filter(row => row.id !== offlineId), backup.records);
   assert.equal(reconnected.find(row => row.id === offlineId)?.value.title, 'Note written offline');
+  // Cancelling keeps the offline note. Confirming removes its editor without losing keyboard focus.
+  await target.page.goto(site + notes + '?note=' + offlineId);
+  await target.page.locator('[data-note-save-status]').getByText('Saved on this device.', { exact: true }).waitFor();
+  const remove = target.page.locator('[data-note-delete]');
+  target.page.once('dialog', dialog => dialog.dismiss());
+  await remove.press('Enter');
+  assert.equal(await offlineBody.inputValue(), 'Body entered while the network was disabled.');
+  target.page.once('dialog', dialog => dialog.accept());
+  await remove.press('Enter');
+  await target.page.getByText('Note deleted from this notebook.', { exact: true }).waitFor();
+  assert.ok(await target.page.locator('[data-note-new]').evaluate(node => document.activeElement === node),
+    'New note receives keyboard focus when the deleted editor closes');
+  assert.equal(new URL(target.page.url()).searchParams.has('note'), false);
+  assert.deepEqual((await snapshot(target.page)).filter(row => row.id !== offlineId), backup.records);
   console.log('Offline backup fixture passed: JSON/CSV/Markdown, abandoned preview, schema rejection, round trip, duplicate and corrupt imports, offline note save and selected-note reload, and reconnect.');
 } finally {
   await browser.close();

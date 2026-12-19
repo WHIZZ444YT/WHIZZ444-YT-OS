@@ -433,9 +433,13 @@ function mountNotebook(root) {
       unstage(owner, entry.id);
       owner.rows.delete(entry.id);
       if (selected === entry) {
+        // The editor disappears. Respect focus moved elsewhere during the database write.
+        const restoreFocus = document.activeElement === document.body ||
+          get('note-editor').contains(document.activeElement);
         selected = null;
         renderSelection(null);
         status.textContent = 'Note deleted from this notebook.';
+        if (restoreFocus) get('note-new').focus();
       } else renderList();
     } catch { if (current(owner) && selected === entry) announce('Could not delete. The note is still here.', true); }
     finally { entry.busy = false; }
