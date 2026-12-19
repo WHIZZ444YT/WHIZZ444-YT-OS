@@ -4,6 +4,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { browserEvidence } from './qa_browser_evidence.mjs';
+import { checkAcademyProgressScope } from './check_academy_progress_scope.mjs';
 import { checkOverviewReleases } from './check_overview_releases.mjs';
 
 const [dependencies, engine, screenshots] = process.argv.slice(2);
@@ -21,6 +22,7 @@ const cutover = Number(manifest.terminalCutover);
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const browser = await playwright[engine].launch();
 try {
+  await checkAcademyProgressScope({ browser, engine, screenshots, site, track: page => evidence.track(page) });
   await checkOverviewReleases({ browser, engine, screenshots, site, track: page => evidence.track(page) });
   if (engine === 'webkit' && cutover === 0) {
     const page = await browser.newPage({ locale:'en-US', serviceWorkers:'block' });

@@ -1327,6 +1327,13 @@ body {font-size: var(--os-body-size)}
   line-height: 1.45;
   margin: 6px 0 0;
 }
+.os-content [data-learning-progress] {
+  display: block;
+  width: 100%;
+  height: .5rem;
+  margin-block-start: 8px;
+  accent-color: var(--os-action);
+}
 .os-content [data-learning-evidence] dl > div { border-inline-start: 3px solid var(--os-teal); }
 .os-content .learning-recap h3 { margin-top: 0; }
 .os-content .learning-recap ul { margin-bottom: 0; padding-inline-start: 1.2em; }

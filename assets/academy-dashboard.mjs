@@ -164,6 +164,7 @@ function mount(root) {
     link.textContent = 'Browse curriculum';
     get('status').textContent = message;
     get('evidence').hidden = true;
+    get('progress').value = 0;
     get('recent').replaceChildren();
     get('review').replaceChildren();
     for (const key of ['title', 'path', 'completed', 'modules', 'next', 'quiz', 'notes', 'assignments', 'goals', 'bookmarks']) {
@@ -191,9 +192,10 @@ function mount(root) {
       const state = dashboardState(lessons, tracks, rows, pointer?.tombstone ? null : pointer?.value?.id);
       link.href = state.choice ? lessonHref(state.choice.id) : fallback;
       link.textContent = state.label;
-      get('title').textContent = state.choice?.title || 'All current concepts are complete.';
+      get('title').textContent = state.choice?.title || 'All curriculum lessons are complete.';
       get('path').textContent = state.track?.name || 'ICT Academy curriculum';
-      get('completed').textContent = state.done + ' of ' + lessons.length + ' concepts';
+      get('completed').textContent = state.done + ' of ' + lessons.length + ' lessons';
+      get('progress').value = state.done;
       get('modules').textContent = state.modulesDone + ' of ' + tracks.length + ' curriculum modules';
       get('next').textContent = state.next?.title || 'Review completed work.';
       const activity = dashboardActivity(rows.filter(row => names.has(row.id)),
