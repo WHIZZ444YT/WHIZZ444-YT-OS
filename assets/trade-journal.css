@@ -36,3 +36,11 @@
 @media (min-width: 1280px) {
   #tab-journal .journal-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* Account save feedback must remain legible on both workspace surfaces. */
+#accountApp .account-workspace #accountMessage {
+  color: var(--os-positive);
+}
+#accountApp .account-workspace #accountMessage.error {
+  color: var(--os-negative);
+}
