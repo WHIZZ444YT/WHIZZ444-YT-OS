@@ -167,6 +167,25 @@ try {
   await firstPage.getByRole('heading', { name: 'Delete account and private data' }).waitFor();
   assert.equal(await firstPage.locator('#deleteAccountForm button').isDisabled(), true);
 
+  const legacyKey = 'ictfos.journal.v1';
+  const marker = 'fios.p5.imported.' + owners[0].id;
+  const trade = { id: 'fixture', direction: 'long', market: 'MNQ' };
+  const reads = first.calls.privateReads;
+  for (const [raw, message] of [
+    [JSON.stringify([trade, { direction: 'unknown' }]), /direction/i],
+    ['{', /unreadable/i],
+    [JSON.stringify(Array(1001).fill(trade)), /limit/i],
+    [JSON.stringify([trade, trade]), /duplicate/i],
+  ]) {
+    await firstPage.evaluate(([key, value]) => localStorage.setItem(key, value), [legacyKey, raw]);
+    await firstPage.locator('#importLocal').click();
+    await firstPage.getByRole('status').filter({ hasText: message }).waitFor();
+    assert.equal(await firstPage.evaluate(key => localStorage.getItem(key), marker), null);
+    assert.equal(await firstPage.evaluate(key => localStorage.getItem(key), legacyKey), raw);
+  }
+  assert.equal(first.calls.privateReads, reads);
+  await firstPage.evaluate(key => localStorage.removeItem(key), legacyKey);
+
   await expireSession(firstPage);
   await checkOwnerNote(firstPage, owners[0], owners[1]);
   assert.equal(first.calls.refresh, 1);
