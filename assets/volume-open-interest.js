@@ -2,8 +2,10 @@
  const cfg=window.FINANCE_OS_CONFIG||{};
  const API=String(cfg.apiBase||window.FINANCE_OS_API_BASE||"").replace(/\/$/,"");
  const $=id=>document.getElementById(id);
- const number=v=>{if(v===null||v===undefined||String(v).trim()==="")return null;const n=Number(v);return Number.isFinite(n)?n:null;};
+ const number=v=>{if(typeof v!=="number"&&(typeof v!=="string"||!/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(v.trim())))return null;const n=Number(v);return Number.isFinite(n)&&n>=0?n:null;};
  const fmt=v=>v===null?"—":Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
+ // Lot-based feeds can report fractional volume. Keep the precision of the supplied number.
+ const lots=new Intl.NumberFormat("en-US",{maximumSignificantDigits:17});
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const contracts=[
   {id:"nq",name:"Nasdaq-100 E-mini / Micro",report:"tff",query:"NASDAQ",exchange:"CME"},
@@ -167,9 +169,10 @@
    body.innerHTML=rows.map(row=>{
     const value=row.observation_type==="daily_volume"?number(row.volume):number(row.open_interest);
     const unit=row.observation_type==="daily_volume"?(row.volume_unit||"unit unavailable"):"contracts";
+    const amount=unit==="lots"&&value!==null?lots.format(value):fmt(value);
     let source="Source unavailable";
     try{const url=new URL(String(row.source_url||""));if(url.protocol==="https:")source='<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a>';}catch{}
-    return '<tr><td>'+esc([row.exchange_instrument_id,row.contract_month,row.venue].filter(Boolean).join(" · ")||"—")+'</td><td>'+esc(row.observation_type==="daily_volume"?"Daily volume":"Open interest")+'</td><td>'+esc(row.interval_code||"—")+'</td><td>'+esc(row.data_as_of||"—")+'</td><td>'+fmt(value)+(value===null?"":" "+esc(unit))+'</td><td>'+esc(row.delay_class||"unknown")+'</td><td>'+esc(row.provider_id||"Provider unavailable")+' · '+source+'</td></tr>';
+    return '<tr><td>'+esc([row.exchange_instrument_id,row.contract_month,row.venue].filter(Boolean).join(" · ")||"—")+'</td><td>'+esc(row.observation_type==="daily_volume"?"Daily volume":"Open interest")+'</td><td>'+esc(row.interval_code||"—")+'</td><td>'+esc(row.data_as_of||"—")+'</td><td>'+amount+(value===null?"":" "+esc(unit))+'</td><td>'+esc(row.delay_class||"unknown")+'</td><td>'+esc(row.provider_id||"Provider unavailable")+' · '+source+'</td></tr>';
    }).join("");
    const oldestApproval=Math.min(...rows.map(row=>row.public_display_valid_until?Date.parse(row.public_display_valid_until):Infinity));
    function hideExpiredRows(){
