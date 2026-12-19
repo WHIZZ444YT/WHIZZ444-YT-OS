@@ -100,6 +100,14 @@ try {
   await status.getByText(/Unsupported.*No records changed/).waitFor();
   assert.deepEqual(await snapshot(target.page), []);
 
+  for (const change of [{ kind: [backup.records[0].kind] }, { updatedAt: '2026-02-29T12:00:00Z' }]) {
+    const records = backup.records.map((row, index) => index === 0 ? { ...row, ...change } : row);
+    await choose(JSON.stringify({ ...backup, records }));
+    await status.getByText(/invalid records.*No records changed/).waitFor();
+    assert.equal(await confirm.isVisible(), false);
+    assert.deepEqual(await snapshot(target.page), []);
+  }
+
   await choose(versionOne);
   await confirm.click();
   await status.getByText(/previous snapshot is retained/).waitFor();
