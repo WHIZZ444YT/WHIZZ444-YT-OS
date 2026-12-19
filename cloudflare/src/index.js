@@ -453,9 +453,13 @@ export default {
    const key="macro:nyfed:funding:v1";
    const cached=env.SNAPSHOTS?await env.SNAPSHOTS.get(key,"json"):null;
    const age=Date.now()-Date.parse(cached?.retrievedAt);
-   const retained=age>=0&&age<4*60*60*1000&&cached?.rates?.length?cached:null;
+   const retained=age>=0&&age<4*60*60*1000&&validFundingSnapshot(cached)?cached:null;
    const noCache={...cors,"Cache-Control":"no-store"};
-   if(retained&&age<60*60*1000)return json(retained,200,{...cors,"Cache-Control":"public, max-age=900, s-maxage=1800"});
+   if(retained&&age<60*60*1000){
+    // A cache hit must not restart the snapshot's freshness window.
+    const remaining=Math.floor((3600000-age)/1000);
+    return json(retained,200,{...cors,"Cache-Control":`public, max-age=${Math.min(900,remaining)}, s-maxage=${Math.min(1800,remaining)}, must-revalidate`});
+   }
    let snapshot;
    try{snapshot=await fetchNyFedFunding();}
    catch{
@@ -985,6 +989,20 @@ const MARKET_KEYWORDS=[
 ];
 function matchMarketIds(text){const value=String(text||"").toLowerCase();return MARKET_KEYWORDS.filter(([,words])=>words.some(word=>value.includes(word))).map(([id])=>id);}
 function parseArray(value){if(Array.isArray(value))return value;if(typeof value==="string"){try{const v=JSON.parse(value);return Array.isArray(v)?v:[];}catch{return[];}}return[];}
+function validFundingIdentity(row){
+ if(!["SOFR","EFFR","OBFR","TGCR","BGCR","SOFRAI"].includes(row?.type))return false;
+ const value=row.effectiveDate;
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const parsed=new Date(value+"T00:00:00Z");
+ return Number.isFinite(+parsed)&&parsed.toISOString().slice(0,10)===value;
+}
+function hasFundingValue(row){
+ return [row.percentRate,row.average30day,row.average90day,row.average180day].some(Number.isFinite);
+}
+function validFundingSnapshot(snapshot){
+ return snapshot?.status==="fresh"&&Array.isArray(snapshot.rates)&&snapshot.rates.length>0&&
+  snapshot.rates.every(row=>validFundingIdentity(row)&&hasFundingValue(row));
+}
 async function fetchNyFedFunding(){
  const u="https://markets.newyorkfed.org/api/rates/all/latest.json";
  const data=await fetchJsonWithRetry(u,"NY Fed",{
@@ -996,14 +1014,9 @@ async function fetchNyFedFunding(){
   const number=Number(value);
   return Number.isFinite(number)?number:null;
  };
- const validDate=value=>{
-  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
-  const parsed=new Date(value+"T00:00:00Z");
-  return Number.isFinite(+parsed)&&parsed.toISOString().slice(0,10)===value;
- };
- const rates=data.refRates.filter(r=>["SOFR","EFFR","OBFR","TGCR","BGCR","SOFRAI"].includes(r?.type)&&validDate(r.effectiveDate))
+ const rates=data.refRates.filter(validFundingIdentity)
   .map(r=>({type:r.type,effectiveDate:r.effectiveDate,percentRate:numeric(r.percentRate),average30day:numeric(r.average30day),average90day:numeric(r.average90day),average180day:numeric(r.average180day),volumeInBillions:numeric(r.volumeInBillions)}))
-  .filter(r=>[r.percentRate,r.average30day,r.average90day,r.average180day].some(Number.isFinite));
+  .filter(hasFundingValue);
  return{schemaVersion:1,status:rates.length?"fresh":"empty",provider:"Federal Reserve Bank of New York Markets Data API",retrievedAt:new Date().toISOString(),dataAsOf:rates.map(r=>r.effectiveDate).filter(Boolean).sort().at(-1)||null,access:"public reference-rate API; no API key",rates,sourceUrl:u,notes:["Official NY Fed reference rates are published on US business days and are not exchange futures quotes.","The effective date is distinct from the retrieval timestamp; reference rates may reflect the prior business day.","Use of NY Fed reference rates is subject to the NY Fed terms and rate-specific disclaimers."]};
 }
 
