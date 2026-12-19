@@ -2094,3 +2094,39 @@ body .os-sidebar .os-automation-link:hover {border-color: var(--collective-lime)
   }
   .os-main-column :is(th,td) {white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Overview actions share one foreground, including visited links and refresh. */
+.os-main-column .os-overview-grid :is(.os-widget > a, .os-widget-actions a, .os-widget-actions button, .os-context-links a) {
+  color: var(--os-action);
+  font-weight: 700;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-decoration-thickness: 1px;
+}
+.os-overview-grid :is(a, button):hover { text-decoration-thickness: 2px; }
+.os-overview-grid :is(a, button):focus-visible {
+  outline: 3px solid var(--os-focus);
+  outline-offset: 3px;
+}
+.os-overview-main { container-type: inline-size; }
+/* Keep the link below its content when the card cannot fit both columns. */
+@container (min-width: 30rem) {
+  .os-overview-main .os-widget:has(> #overviewEvents, > #overviewFunding) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(42%);
+    column-gap: 16px;
+  }
+  .os-overview-main .os-widget > a {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+  }
+  .os-overview-main :is(#overviewFunding, #overviewCalendarState) { margin-bottom: 0; }
+  .os-overview-main #overviewEvents {
+    grid-column: 1 / -1;
+    margin: 12px 0 0;
+  }
+  .os-overview-main #overviewEvents:empty { margin: 0; }
+  .os-overview-main #overviewEvents > li { padding-block: 8px; }
+  .os-overview-main #overviewEvents > li:last-child { padding-bottom: 0; }
+}
