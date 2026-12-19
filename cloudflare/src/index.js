@@ -363,7 +363,7 @@ export default {
    if(!validation.ok)return json({schema_version:1,data_type:"cftc_weekly_open_interest",status:"invalid-query",error:{code:validation.code,message:validation.message},observations:[]},400,cors);
    const {report,variant,q,contractMarketCode}=validation.query;
    if(!q&&!contractMarketCode)return json({schema_version:1,data_type:"cftc_weekly_open_interest",status:"invalid-query",error:{code:"market_filter_required",message:"Supply a CFTC market-name search or exact contract_market_code."},observations:[]},400,cors);
-   const marketKey=(contractMarketCode||q).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"market";
+   const marketKey=cotMarketKey(q,contractMarketCode);
    const cacheKey="voi:"+report+":"+variant+":v2:"+marketKey;
    let snapshot=env.SNAPSHOTS?await env.SNAPSHOTS.get(cacheKey,"json"):null;
    if(!snapshot||!snapshot.retrievedAt||Date.now()-Date.parse(snapshot.retrievedAt)>6*60*60*1000){
@@ -395,7 +395,7 @@ export default {
    const validation=validateCotQuery(url.searchParams);
    if(!validation.ok)return json({schema_version:1,data_type:"cftc_cot_positions",status:"invalid-query",error:{code:validation.code,message:validation.message}},400,cors);
    const {report,variant,q,contractMarketCode}=validation.query;
-   const marketKey=(contractMarketCode||q).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"all";
+   const marketKey=cotMarketKey(q,contractMarketCode);
     // v6 restores the source-native `rows` response contract consumed by the
     // independently deployed static frontend. It also invalidates v5 entries,
     // which intentionally discarded those rows.
@@ -866,6 +866,12 @@ async function persistCotRows(snapshot,env){
   }
   return{status:"fresh",persistedRows};
  }catch(error){return{status:persistedRows?"partial":"unavailable",persistedRows,error:String(error.message||error).slice(0,180)};}
+}
+
+// Only use validated filters. Separate exact codes from names and preserve
+// punctuation and Unicode. Colons keep old lossy slugs out of every lookup.
+function cotMarketKey(query,code){
+ return code?"code:"+code:query?"name:"+query.toUpperCase():"all:";
 }
 
 async function fetchCot(report,variant="futures-only",market="",contractMarketCode="",env={}){
