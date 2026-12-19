@@ -60,3 +60,20 @@ test('journal restore previews, preserves conflicts and deduplicates version 1 e
   const bad={...backup,entries:[{origin:'origin-2',record:{...record,charts:{before:'data:image/svg+xml;base64,AA=='}}}]};
   assert.match(journalRestorePlan(bad,store,playbooks)[0].state,/Invalid/);
 });
+
+test('replay cannot skip candles or combine unrelated decisions on resume', () => {
+  const dataset = 'EDU-NQ-REPLAY-01';
+  const read = rows => readAttempt(JSON.stringify(rows), dataset, ()=>'new', 12);
+  const first = { bar:4, action:'Wait', datasetId:dataset, datasetVersion:1, attemptId:'one', nextCursor:5, revision:1 };
+  const second = { ...first, bar:5, nextCursor:6, revision:2 };
+  assert.equal(read([first,second]).cursor,6);
+  assert.equal(read([{bar:4,action:'Wait'},second]).cursor,6);
+  for (const change of [{nextCursor:12},{nextCursor:'5'},{bar:5},{revision:2},
+    {action:'invalid'},{datasetId:'EDU-ES-REPLAY-01'},{datasetVersion:2},{attemptId:'other'}]) {
+    assert.throws(()=>read([{...first,...change},second]));
+  }
+  assert.throws(()=>read([{...first,nextCursor:12}]));
+  assert.throws(()=>read([first,first]));
+  assert.throws(()=>read(Array.from({length:9},(_,i)=>({bar:i+4,action:'Wait'}))));
+  assert.equal(read(Array.from({length:8},(_,i)=>({bar:i+4,action:'Wait'}))).cursor,12);
+});

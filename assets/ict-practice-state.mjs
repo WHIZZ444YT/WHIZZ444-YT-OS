@@ -9,27 +9,39 @@ export function closedBarTime(closedCount) {
   return new Date(FIXTURE_START + closedCount * BAR_MS).toISOString();
 }
 
-export function readAttempt(raw, dataset, createId) {
+export const REPLAY_START = 4;
+const replayActions = ['Wait', 'Skip', 'Enter long', 'Enter short'];
+
+export function readAttempt(raw, dataset, createId, totalBars = Infinity) {
   const stored = raw === null ? [] : JSON.parse(raw);
   const records = Array.isArray(stored) ? stored : stored?.decisions;
   if (!Array.isArray(records) || records.some(record => !record || typeof record !== 'object')) {
     throw new Error('The saved replay could not be read.');
   }
-  const latest = records.at(-1);
-  if (latest?.datasetId && latest.datasetId !== dataset) throw new Error('This replay uses a different dataset.');
-  if (latest?.datasetVersion && latest.datasetVersion !== 1) throw new Error('This replay uses a different dataset version.');
-  return {
-    id: latest?.attemptId ?? stored?.id ?? createId(),
-    decisions: records,
-    cursor: latest?.nextCursor ?? (4 + records.length),
-    revision: latest?.revision ?? records.length,
-  };
+  // The decision sequence determines visibility. Older rows lack cursor metadata.
+  const cursor = REPLAY_START + records.length;
+  if (cursor > totalBars) throw new Error('Replay exceeds the available candles.');
+  let id = stored?.id;
+  for (const [index, row] of records.entries()) {
+    const bar = REPLAY_START + index;
+    if (row.datasetId !== undefined && row.datasetId !== dataset) throw new Error('This replay uses a different dataset.');
+    if (row.datasetVersion !== undefined && row.datasetVersion !== 1) throw new Error('This replay uses a different dataset version.');
+    if (row.attemptId !== undefined) id ??= row.attemptId;
+    if (row.bar !== bar || !replayActions.includes(row.action) ||
+        (row.nextCursor !== undefined && row.nextCursor !== bar + 1) ||
+        (row.revision !== undefined && row.revision !== index + 1) ||
+        (row.attemptId !== undefined && row.attemptId !== id)) {
+      throw new Error('Replay decisions are inconsistent.');
+    }
+  }
+  if (id !== undefined && (typeof id !== 'string' || !id.trim())) throw new Error('Invalid replay identifier.');
+  return { id: id ?? createId(), decisions: records, cursor, revision: records.length };
 }
 
 export function appendDecision(storage, key, prior, state, dataset, action, reason, knownLevels, totalBars, observation) {
   if (storage.getItem(key) !== prior) throw new Error('This attempt changed in another tab. Reopen the replay to resume.');
-  if (!['Wait', 'Skip', 'Enter long', 'Enter short'].includes(action) || !reason.trim()) throw new Error('Choose a decision and give a rationale.');
-  if (!Number.isInteger(state.cursor) || state.cursor < 4 || state.cursor >= totalBars) throw new Error('Replay cursor is outside the active series.');
+  if (!replayActions.includes(action) || !reason.trim()) throw new Error('Choose a decision and give a rationale.');
+  if (!Number.isInteger(state.cursor) || state.cursor < REPLAY_START || state.cursor >= totalBars) throw new Error('Replay cursor is outside the active series.');
   const record = {
     datasetId: dataset, datasetVersion: 1, attemptId: state.id,
     bar: state.cursor, nextCursor: state.cursor + 1, barClose: closedBarTime(state.cursor),

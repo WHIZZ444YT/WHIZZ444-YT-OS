@@ -1,7 +1,7 @@
 import './session-time.js';
 import {formatMicros} from './futures-risk-engine.mjs';
 import {runExperiment, tradesToCsv} from './strategy-backtest-engine.mjs';
-import {PRACTICE_KEY, FIXTURE_DATE, FIXTURE_START, closedBarTime, readAttempt, appendDecision, labRisk, journalRestorePlan, upgradeJournalBackup} from './ict-practice-state.mjs';
+import {REPLAY_START, PRACTICE_KEY, FIXTURE_DATE, FIXTURE_START, closedBarTime, readAttempt, appendDecision, labRisk, journalRestorePlan, upgradeJournalBackup} from './ict-practice-state.mjs';
 import {ownerFor, sessionToken} from './academy-dashboard.mjs';
 import {practiceStudio} from './academy-practice-studio.mjs';
 import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
@@ -265,13 +265,29 @@ import {ANNOTATION_ROWS, REPLAY_ROWS} from './academy-chart-practice-state.mjs';
         return navigator.locks.request(k,task);
       };
       function draw(focus=false){
-        const prior=localStorage.getItem(k);
-        const state=readAttempt(prior,dataset,()=>crypto.randomUUID());
-        const {decisions,cursor:n}=state;
         host.replaceChildren();
+        let prior,state;
+        try{
+          prior=localStorage.getItem(k);
+          state=readAttempt(prior,dataset,()=>crypto.randomUUID(),bars.length);
+        }catch{
+          const notice=add(host,'p','Cannot resume the saved '+symbol+' replay. Your data is unchanged. Switch instruments or reload to retry.');
+          notice.setAttribute('role','alert');
+          return;
+        }
+        const {decisions,cursor:n}=state;
         const heading=add(host,'h2',n===bars.length?'Replay complete':'Replay through bar '+n);
         heading.tabIndex=-1;
-        add(host,'p','Attempt '+state.id+' · revision '+state.revision);
+        const total=bars.length-REPLAY_START;
+        const summary=add(host,'p',decisions.length+' of '+total+' decisions saved');
+        const progress=add(summary,'progress');
+        progress.setAttribute('aria-label','Replay decisions saved');
+        progress.max=total;
+        progress.value=decisions.length;
+        progress.style.cssText='display:block;width:100%;margin-top:.5rem;accent-color:var(--os-primary-fill)';
+        const details=add(host,'details');
+        add(details,'summary','Attempt details');
+        add(details,'p','Attempt '+state.id+' · revision '+state.revision);
         chart(host,symbol,bars.slice(0,n));
         const pivots=[];
         for(let j=1;j<n-1;j++){
