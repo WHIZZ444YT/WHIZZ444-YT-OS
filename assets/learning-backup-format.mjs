@@ -68,7 +68,7 @@ function valid(row, owner) {
   const { value, kind } = row || {};
   return object(row) && row.owner === owner && uuid(row.id) && uuid(row.opId) &&
     row.schemaVersion === 1 && Number.isSafeInteger(row.revision) && row.revision >= 1 && stamp(row.updatedAt) &&
-    Object.hasOwn(validators, kind) && Object.keys(row).every(key =>
+    text(kind) && Object.hasOwn(validators, kind) && Object.keys(row).every(key =>
       ['owner','id','opId','kind','schemaVersion','revision','updatedAt','value','tombstone'].includes(key)) &&
     (row.tombstone === true ? value === null : row.tombstone === undefined && object(value) &&
       safeTree(value) && canonical(value).length <= (kind === 'learning-note' ? NOTE_IMAGE_LIMIT + 30000 : 262144) &&

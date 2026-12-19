@@ -63,3 +63,14 @@ test('restore rejects calendar rollover without losing valid leap-day timestamps
   assert.deepEqual(planRestore(valid, owner, []).additions, valid.records);
   assert.equal(planRestore(valid, owner, [note]).counts.conflicting, 1);
 });
+
+test('restore requires a string record type even when an array matches a known name', () => {
+  const backup = exportBackup(owner, [note]);
+  const malformed = { ...backup, records: [{ ...note, kind: [note.kind] }] };
+  for (const local of [[], [note]]) {
+    const plan = planRestore(malformed, owner, local);
+    assert.equal(plan.counts.rejected, 1);
+    assert.deepEqual(plan.additions, []);
+    assert.deepEqual(plan.conflicts, []);
+  }
+});
