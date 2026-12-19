@@ -93,6 +93,8 @@ if (root) {
     }
     const visible = new Set(filtered.slice(0, limit));
     const focused = document.activeElement;
+    const removed = collection === 'saved' && ready && focused?.matches('[data-resource-bookmark]')
+      ? focused.closest('[data-resource-card]') : null;
     for (const card of cards) {
       card.element.hidden = !visible.has(card);
       const button = card.element.querySelector('[data-resource-bookmark]');
@@ -111,6 +113,15 @@ if (root) {
       }
       orderedByRecent = collection === 'recent';
       if (focused?.closest('[data-resource-card]:not([hidden])') && document.activeElement !== focused) focused.focus();
+    }
+    if (removed?.hidden) {
+      // Keep keyboard users in the saved list, or return to its filter when empty.
+      const next = filtered.slice(0, limit).find(card =>
+        removed.compareDocumentPosition(card.element) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const target = next || filtered.slice(0, limit).at(-1);
+      const control = target?.element.querySelector('[data-resource-bookmark]') || form.elements.namedItem('collection');
+      control.focus({ preventScroll: true });
+      control.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
     if (discovery) discovery.hidden = ![...visible].some(card => card.kind === 'discovery');
     more.hidden = filtered.length <= limit;
@@ -185,8 +196,9 @@ if (root) {
         status.textContent = 'A newer device revision is available. Review both versions.';
       } else {
         pending.delete(op.value.key);
+        status.textContent = rows.get(op.value.key)?.value.saved && !op.value.saved
+          ? 'Bookmark removed from this device.' : 'Saved on this device.';
         rows.set(op.value.key, outcome.record);
-        status.textContent = 'Saved on this device.';
       }
     } catch {
       if (!current(state)) return;
