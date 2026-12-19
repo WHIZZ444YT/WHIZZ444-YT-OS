@@ -1,6 +1,6 @@
 // Run against the same disposable localhost server as the full Chromium suite.
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { browserEvidence } from './qa_browser_evidence.mjs';
@@ -77,6 +77,50 @@ try {
       await labels.last().locator('title').waitFor({state:'attached'});
       await checkBounds(labels.last());
       assert.equal(await labels.last().locator('title').textContent(), long);
+    } finally { await page.close(); }
+  }
+  if (cutover === 0) {
+    const page = await browser.newPage({ viewport:{width:390,height:844}, locale:'en-US', serviceWorkers:'block' });
+    evidence.track(page);
+    try {
+      await page.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
+      // At 00:30 in New York the upcoming spring gap skips the 02:00 start.
+      await page.clock.setFixedTime(new Date('2026-03-08T05:30:00Z'));
+      await page.goto(site + '/sessions/');
+      await page.locator('#sessionsTimezone').selectOption('Asia/Kolkata');
+      const london = page.locator('.sessions-window-card').filter({ hasText:'London Killzone' });
+      const state = london.locator('.sessions-window-state b');
+      assert.equal(await state.innerText(), 'DST gap in New York');
+      assert.match(await london.innerText(), /Time unresolved/);
+      await page.locator('#sessionsWindowDate').fill('2026-03-09');
+      assert.equal(await state.innerText(), 'Reference date');
+      assert.match(await london.innerText(), /11:30\s*–\s*14:30/);
+
+      await page.route('**/assets/runtime-config.js', route => route.fulfill({
+        contentType:'application/javascript', body:'window.FINANCE_OS_CONFIG={apiBase:location.origin};'
+      }));
+      await page.route('**/api/v1/events**', route => {
+        const rows = new URL(route.request().url()).pathname.endsWith('/fomc') ? [
+          ['Year boundary', '2026-12-31', '2027-01-01'],
+          ['Leap day', '2028-02-29', null],
+          ['Impossible', '2026-02-29', null],
+          ['Invalid end', '2026-04-30', '2026-04-31'],
+          ['Reversed', '2026-05-02', '2026-05-01'],
+        ] : [];
+        return route.fulfill({json:{status:'fresh',events:rows.map(([title, scheduled_date, scheduled_end_date]) =>
+          ({event_id:title, title, scheduled_date, scheduled_end_date, date_only:true, scheduled_timezone:'America/New_York'}))}});
+      });
+      await page.goto(site + '/sessions/?fixture=dates#calendar');
+      await page.locator('#sessionsRange').selectOption('all');
+      await page.getByText('Year boundary').waitFor();
+      const downloading = page.waitForEvent('download');
+      await page.locator('#sessionsExport').click();
+      const ics = await readFile(await (await downloading).path(), 'utf8');
+      assert.match(ics, /DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270102/);
+      assert.match(ics, /DTSTART;VALUE=DATE:20280229\r\nDTEND;VALUE=DATE:20280301/);
+      assert.equal(ics.split('BEGIN:VEVENT').length - 1, 2);
+      assert.equal(await page.locator('.sessions-event-card').count(), 2);
+      assert.match(await page.locator('#sessionsFeedState').innerText(), /PARTIAL/);
     } finally { await page.close(); }
   }
   for (const width of [320,1440]) {

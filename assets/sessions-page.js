@@ -21,7 +21,9 @@
   };
   const dateOrdinal = date => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ""));
-    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN;
+    if (!m || typeof date !== "string") return NaN;
+    const stamp = Date.parse(date + "T00:00:00Z");
+    return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === date ? stamp : NaN;
   };
   const plusDays = (date, n) => new Date(dateOrdinal(date) + n * 86400000).toISOString().slice(0, 10);
   const dateLabel = (date, timeZone = "UTC") => {
@@ -144,7 +146,7 @@
 
   function formatWindow(date, time, disambiguation) {
     const result = window.ICTSessionTime.resolveWallTime(date, time, "America/New_York", disambiguation);
-    if (!result.epochMs) return { result, local: "Time unresolved", ny: `${date} ${time} ET` };
+    if (result.epochMs === null) return { result, local: "Time unresolved", ny: `${date} ${time} ET` };
     const instant = new Date(result.epochMs);
     return { result, local: clockLabel(instant, zone()), ny: `${clockLabel(instant, "America/New_York")} ET`, instant };
   }
@@ -168,7 +170,11 @@
       const start = formatWindow(startDate, startTime, "earlier");
       const end = formatWindow(endDate, endTime, "later");
       const active = isCurrentDate && start.instant && end.instant && now >= start.instant.getTime() && now < end.instant.getTime();
-      const state = !isCurrentDate ? "Reference date" : active ? "Active reference window" : start.instant && now < start.instant.getTime() ? "Upcoming reference window" : "Reference window passed";
+      const gap = start.result.status === "nonexistent" || end.result.status === "nonexistent";
+      const state = gap ? "DST gap in New York"
+        : !isCurrentDate ? "Reference date"
+        : active ? "Active reference window"
+        : now < start.instant.getTime() ? "Upcoming reference window" : "Reference window passed";
       const card = addClass("article", "sessions-window-card");
       const text = document.createElement("div");
       text.append(addClass("h3", "", item.display_name || item.name));
@@ -211,10 +217,21 @@
       if (!ready.length) throw new Error("Publisher schedules are temporarily unavailable. Refresh to retry or use the official issuer links below.");
       const merged = new Map();
       for (const feed of ready) for (const event of Array.isArray(feed.data.events) ? feed.data.events : []) if (event?.event_id) merged.set(`${feed.id}:${event.event_id}`, {...event,publisher_id:feed.id});
+      let invalidDates = 0;
+      for (const [key, event] of merged) {
+        if (!event.date_only) continue;
+        const start = dateOrdinal(event.scheduled_date);
+        const end = event.scheduled_end_date == null || event.scheduled_end_date === ""
+          ? start : dateOrdinal(event.scheduled_end_date);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || end >= Date.UTC(9999, 11, 31)) {
+          merged.delete(key);
+          invalidDates++;
+        }
+      }
       events = [...merged.values()].sort((a, b) => (Date.parse(a.scheduled_at_utc || "") || dateOrdinal(a.scheduled_date)) - (Date.parse(b.scheduled_at_utc || "") || dateOrdinal(b.scheduled_date)));
       const staleFeeds = ready.filter(feed => feed.data.status === "stale");
       const partialFeeds = ready.some(feed => feed.data.status === "partial");
-      const partialCoverage = ready.length < settled.length || partialFeeds;
+      const partialCoverage = ready.length < settled.length || partialFeeds || invalidDates > 0;
       const incomplete = partialCoverage || staleFeeds.length > 0;
       snapshot = { status: incomplete ? (partialCoverage ? "partial" : "stale") : "fresh", events, event_count: events.length, sources: ready.map(feed => ({ id: feed.id, status: feed.data.status, retrieved_at: feed.data.retrieved_at })) };
       const providerSummary = ready.map(feed => `${feed.id} ${String(feed.data.status || "unknown").toUpperCase()} · ${feed.data.event_count ?? feed.data.events?.length ?? 0} events`).join(" · ");
@@ -226,7 +243,8 @@
         return `${feed.id}: ${label} · source time basis ${sourceZone}`;
       });
       $("sessionsRetrievedAt").textContent = `Publisher retrievals: ${retrievals.join(" · ")}`;
-      $("sessionsLiveState").textContent = incomplete ? `${failedCount ? `${failedCount} of ${settled.length} publisher feeds could not be loaded.` : partialFeeds ? "At least one publisher snapshot reports partial coverage." : "At least one publisher snapshot is stale."} Verify every event at its issuer before relying on the schedule.` : "Official BLS, EIA, CFTC, Federal Reserve, ECB, Bank of England, Bank of Canada, RBA and BEA schedules are included. ECB, FOMC and RBA entries are date-only; BEA dates include publisher-supplied UTC times. Verify issuer revisions. Forecasts and actual values are not supplied.";
+      $("sessionsLiveState").textContent = incomplete ? `${failedCount ? `${failedCount} of ${settled.length} publisher feeds could not be loaded.` : partialFeeds ? "At least one publisher snapshot reports partial coverage." : staleFeeds.length ? "At least one publisher snapshot is stale." : "Some publisher dates were invalid."} Verify every event at its issuer before relying on the schedule.` : "Official BLS, EIA, CFTC, Federal Reserve, ECB, Bank of England, Bank of Canada, RBA and BEA schedules are included. ECB, FOMC and RBA entries are date-only; BEA dates include publisher-supplied UTC times. Verify issuer revisions. Forecasts and actual values are not supplied.";
+      if (invalidDates) $("sessionsLiveState").textContent += " Invalid date ranges excluded: " + invalidDates + ".";
       $("sessionsLiveState").dataset.tone = incomplete ? "warn" : "";
     } catch (error) {
       snapshot = null; events = [];
