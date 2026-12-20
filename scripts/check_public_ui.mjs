@@ -2982,7 +2982,18 @@ try {
     assert.deepEqual(await research.locator('[data-report-publisher]:visible').evaluateAll(cards =>
       cards.map(card => card.dataset.reportPublisher)), ['Commodity Futures Trading Commission']);
   }
-  await publisher.selectOption('');
+  const reportTopic = research.locator('#reportTopic');
+  const clearReports = research.locator('#reportFilters').getByRole('button', { name: 'Clear filters' });
+  await reportTopic.selectOption('Energy');
+  assert.equal(await research.locator('[data-report-topic]:visible').count(), 0);
+  assert.match(await research.locator('#reportResult').innerText(), /No sources match/);
+  await clearReports.press('Enter');
+  assert.equal(await publisher.inputValue(), '');
+  assert.equal(await reportTopic.inputValue(), '');
+  assert.ok(await reportTopic.evaluate(element => element === document.activeElement));
+  assert.ok(await clearReports.isDisabled());
+  assert.equal(await research.locator('[data-report-topic]:visible').count(),
+    await research.locator('[data-report-topic]').count());
   await research.setViewportSize(publisherViewport);
 
   const publisherCard = research.locator('#report-fomc');

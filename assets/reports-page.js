@@ -54,7 +54,21 @@
   const result = document.getElementById('reportResult');
   const reports = [...document.querySelectorAll('[data-report-topic]')];
 
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.id = 'reportClear';
+  clear.className = 'secondary-button';
+  clear.textContent = 'Clear filters';
+  filters.querySelector('.filter-row').append(clear);
+  clear.addEventListener('click', () => {
+    topic.value = '';
+    publisher.value = '';
+    updateReports();
+    topic.focus();
+  });
+
   function updateReports() {
+    clear.disabled = !topic.value && !publisher.value;
     let visible = 0;
     for (const report of reports) {
       const matches = (!topic.value || report.dataset.reportTopic === topic.value)
@@ -64,7 +78,7 @@
     }
     result.textContent = visible
       ? `${visible} of ${reports.length} sources`
-      : 'No sources match these filters. Choose another topic or publisher.';
+      : 'No sources match these filters. Change a filter or clear both to see all sources.';
   }
 
   filters.addEventListener('change', updateReports);

@@ -664,6 +664,19 @@ body {font-size: var(--os-body-size)}
   .sessions-live-state, .account-benefit-grid span, .academy-progress-summary span) {
   color: var(--os-muted);
 }
+#reportFilters #reportClear {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  background: var(--os-surface);
+  color: var(--os-blue);
+  border-color: var(--os-line-strong);
+}
+@media (max-width: 640px) {
+  #reportFilters #reportClear { flex-basis: 100%; }
+}
+#reportClear:disabled { opacity: .6; cursor: default }
+#reportClear:enabled:hover { text-decoration: underline }
 .os-main-column :is(.cot-controls, .cot-actions, .ict-chart-controls, .voi-controls) .secondary-button {
   background: var(--os-surface);
   color: var(--os-blue);
