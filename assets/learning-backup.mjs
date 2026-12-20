@@ -32,6 +32,7 @@ if (panel) {
       : 'Online. Backups are handled by this browser.';
   }
   function context(data) {
+    scope.restoreId = data.recovery?.id;
     recovery.hidden = !data.recovery;
     if (data.recovery) find('recovery-counts').textContent = data.recovery.count + ' restored records · ' +
       data.recovery.conflicts + ' conflicts retained. Verify the records before releasing the prior snapshot.';
@@ -162,10 +163,17 @@ if (panel) {
       if (result === 'committed') recovery.focus();
     }
   }));
+  function refreshRequired() {
+    recovery.hidden = find('conflicts').hidden = true;
+    find('queue').textContent = '';
+    say('The restore changed in another tab. Check device storage to review the latest records. No changes were made here.');
+    find('status').focus();
+  }
   for (const [name, undo] of [['verify', false], ['undo', true]]) {
     find(name).addEventListener('click', () => perform(async state => {
-      const result = await state.db.verifyRestore(undo);
+      const result = await state.db.verifyRestore(undo, state.restoreId);
       if (!current(state)) return;
+      if (result === 'replaced' || result === 'missing') { refreshRequired(); return; }
       say(result === 'verified' ? 'Restore verified. Records are saved on this device.'
         : result === 'undone' ? 'Restore undone. Prior device records were preserved.'
           : 'Recovery could not be completed. The snapshot and stored records remain intact.');
@@ -176,6 +184,7 @@ if (panel) {
   find('conflicts').addEventListener('click', () => perform(async state => {
     const data = await state.db.backupSnapshot();
     if (!current(state)) return;
+    if (data.recovery?.id !== state.restoreId || !data.conflicts.length) { refreshRequired(); return; }
     download(JSON.stringify({format:'finance-os-academy-conflict-review', version:1, conflicts:data.conflicts},null,2),
       'application/json','json','academy-restore-conflicts');
     say('Download requested for both versions of each restore conflict.');

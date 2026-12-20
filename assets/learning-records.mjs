@@ -111,11 +111,14 @@ export async function openLearningRecords(owner) {
     lookup.onsuccess = () => next(lookup.result);
   }
 
-  function verifyRestore(undo) {
+  function verifyRestore(undo, expectedId) {
     return run(['records','pending'], 'readwrite', (tx, finish) => {
       backupState(tx, (rows, receipts) => {
         const recovery = receipts.find(entry => entry.opId === RESTORE);
         if (!recovery) { finish('missing'); return; }
+        // Check the displayed restore inside the same transaction as its writes.
+        // Older staged backups have no ID and are represented explicitly by null.
+        if ((recovery.restoreId ?? null) !== expectedId) { finish('replaced'); return; }
         const lookup = new Map(rows.map(row => [row.id, row]));
         const touched = recovery.additions.some(row => canonical(lookup.get(row.id)) !== canonical(row));
         if (touched) { finish('changed'); return; }
@@ -147,7 +150,7 @@ export async function openLearningRecords(owner) {
         const recovery = receipts.find(entry => entry.opId === RESTORE);
         const conflicts = receipts.find(entry => entry.opId === CONFLICTS)?.conflicts || [];
         finish({backup, excluded: rows.length - backup.records.length,
-          recovery: recovery && { count: recovery.additions.length, conflicts: recovery.conflicts.length },
+          recovery: recovery && { id: recovery.restoreId ?? null, count: recovery.additions.length, conflicts: recovery.conflicts.length },
           conflicts: [...conflicts, ...(recovery?.conflicts || [])]});
       }));
     },
@@ -176,7 +179,7 @@ export async function openLearningRecords(owner) {
           if (!plan.additions.length && !plan.conflicts.length) { finish('unchanged'); return; }
           const records = tx.objectStore('records');
           for (const row of plan.additions) records.add(row);
-          tx.objectStore('pending').add({owner, opId: RESTORE, before: rows,
+          tx.objectStore('pending').add({owner, opId: RESTORE, restoreId: crypto.randomUUID(), before: rows,
             additions: plan.additions, pending: plan.pending, conflicts: plan.conflicts});
           finish('committed');
         });
