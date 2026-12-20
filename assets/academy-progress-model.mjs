@@ -83,7 +83,16 @@ export function learningAnalytics(catalog, records, { from, to, dayFor, today, s
   const notes = records.notes.map(row => dated(row.id, 'Note', row.updatedAt)).filter(Boolean);
   const intervals = (records.intervals ?? []).filter(({ value }) => value?.active === true &&
     timestamp(value.startedAt) && timestamp(value.endedAt) && Date.parse(value.startedAt) < Date.parse(value.endedAt));
-  const timerEvents = intervals.map(({ id, value }) => dated(id, 'Study timer', value.endedAt));
+  // Each save earns one activity on its last active millisecond. Goals always
+  // use the original interval, even when the selected dates clip its end.
+  const timerActivity = (id, endExclusive) =>
+    dated(id, 'Study timer', new Date(endExclusive - 1).toISOString());
+  const timerEvents = intervals.map(({ id, value }) => timerActivity(id, Date.parse(value.endedAt)));
+  const selectedTimers = intervals.flatMap(({ id, value }) => {
+    const left = Math.max(start, Date.parse(value.startedAt));
+    const right = Math.min(end, Date.parse(value.endedAt));
+    return left < right ? [timerActivity(id, right)] : [];
+  });
   const journal = records.journal.flatMap(({ id, value, updatedAt }) => {
     return validDate(value?.studyDate) && timestamp(updatedAt)
       ? [dated(id, 'Journal', updatedAt, { day: value.studyDate })] : [];
@@ -96,9 +105,10 @@ export function learningAnalytics(catalog, records, { from, to, dayFor, today, s
   const selectedAssessments = recent(assessmentRows);
   const selectedSubmissions = recent(submissions);
   const scores = selectedAssessments.filter(row => row.current && row.score !== null);
-  const events = [...progress, ...assessmentRows, ...submissions, ...studies, ...notes, ...journal, ...practice, ...timerEvents];
-  const calendar = groupBy(recent(events), event => event.day);
-  const weeks = groupBy(recent(events), event => weekStart(event.day));
+  const events = [...progress, ...assessmentRows, ...submissions, ...studies, ...notes, ...journal, ...practice];
+  const selectedEvents = recent([...events, ...selectedTimers]);
+  const calendar = groupBy(selectedEvents, event => event.day);
+  const weeks = groupBy(selectedEvents, event => weekStart(event.day));
   const answerEvidence = new Map();
   for (const row of selectedAssessments) {
     for (const [concept, answers] of groupBy(row.answers, answer => answer.concept)) {
@@ -147,7 +157,7 @@ export function learningAnalytics(catalog, records, { from, to, dayFor, today, s
   const goals = [ ['Today', 'daily', today], ['This week', 'weekly', today && weekStart(today)] ].flatMap(([label, key, start]) => {
     const target = records.goals?.[key];
     if (!start || records.goals?.metric !== 'learning-activities' || !Number.isInteger(target) || target < 1) return [];
-    return [{ label, target, count: events.filter(row => row.day >= start && row.day <= today).length }];
+    return [{ label, target, count: [...events, ...timerEvents].filter(row => row.day >= start && row.day <= today).length }];
   });
   return { topics, review, modules, practice: practices, calendar, weeks, goals, scores,
     studyMinutes: activeMinutes(intervals, start, end),

@@ -110,6 +110,7 @@ function mount(root) {
     const { from, to } = form.elements;
     if ((from.value && !validDate(from.value)) || (to.value && !validDate(to.value)) ||
         (from.value && to.value && from.value > to.value)) {
+      get('data').hidden = true;
       get('status').textContent = 'Enter a valid date range with the end on or after the start.';
       return;
     }
@@ -207,7 +208,10 @@ function mount(root) {
         }
       };
     }
-    get('status').textContent = 'Learning evidence updated.';
+    get('data').hidden = false;
+    get('status').textContent = from.value || to.value
+      ? 'Showing evidence from ' + (from.value || 'the beginning') + ' through ' + (to.value || 'the latest record') + '.'
+      : 'Showing evidence for all dates.';
   }
 
   function clear() {
@@ -251,7 +255,6 @@ function mount(root) {
       delete records.chartPractice;
       delete records.scenarios;
       render();
-      get('data').hidden = false;
     } catch {
       if (!current()) return;
       clear();
@@ -262,6 +265,10 @@ function mount(root) {
     }
   }
 
+  get('all-dates').addEventListener('click', () => {
+    form.reset();
+    form.requestSubmit();
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (sessionToken() !== token) { load(); return; }

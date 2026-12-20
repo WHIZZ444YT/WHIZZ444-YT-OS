@@ -38,6 +38,7 @@ def progress_page(academy, playbooks, assignments, json_script):
   <label>From <input type="date" name="from"></label>
   <label>Through <input type="date" name="to"></label>
   <button type="submit">Apply date range</button>
+  <button type="button" data-analytics-all-dates>All dates</button>
 </form>
 <p>Dates use <span data-analytics-zone>your device time zone</span>. Leave dates blank for all available evidence.</p>
 <p role="status" data-analytics-status>Enable JavaScript to view your private learning evidence.</p>
@@ -55,7 +56,7 @@ def progress_page(academy, playbooks, assignments, json_script):
     <section><h2>Assessment score trend</h2><p>Graded current attempts, newest first.</p>
       <ol class="analytics-bars" data-analytics-scores></ol>
       <button type="button" data-analytics-more-scores hidden>Show older scores</button></section>
-    <section><h2 id="activity-calendar">Learning activity calendar</h2><p>Saved activities per active date.</p>
+    <section><h2 id="activity-calendar">Learning activity calendar</h2><p>Saved activities per active date. Each timer counts once on its last active date in the selected range.</p>
       <ul class="analytics-calendar" data-analytics-calendar></ul></section>
     <section><h2>Weekly study activity</h2><p>Saved activities grouped into weeks starting Monday.</p>
       <ul class="analytics-bars" data-analytics-weeks></ul></section>

@@ -50,3 +50,14 @@
 .analytics-calendar li { padding: 0.5rem; border: 1px solid var(--os-border, var(--os-muted)); }
 .analytics-calendar li + li { margin: 0; }
 .analytics-bars progress { display: block; inline-size: 100%; }
+
+.academy-analytics form button { cursor: pointer; }
+.academy-analytics form button[type="submit"] {
+  color: var(--os-primary-ink);
+  background: var(--os-primary-fill);
+  border-color: var(--os-primary-fill);
+}
+@media (max-width: 480px) {
+  .academy-analytics form label { flex: 1 1 100%; }
+  .academy-analytics form button { flex: 1 1 auto; }
+}

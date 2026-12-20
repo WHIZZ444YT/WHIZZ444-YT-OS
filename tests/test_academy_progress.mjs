@@ -95,3 +95,28 @@ test('recorded time clips to the selection, ignores inactive time and collapses 
   assert.equal(result.calendar.size, 1);
   assert.equal(result.calendar.get('2026-12-03').length, 2);
 });
+
+test('midnight is an exclusive end for timer activity, weekly totals and goals', () => {
+  const input = {
+    intervals: [{ id: 'night', value: { active: true,
+      startedAt: '2026-12-06T23:40:00Z', endedAt: '2026-12-07T00:00:00Z' } }],
+    goals: { metric: 'learning-activities', daily: 1, weekly: 1 },
+  };
+  const result = analytics(input, { today: '2026-12-07' });
+  assert.deepEqual([...result.calendar.keys()], ['2026-12-06']);
+  assert.deepEqual([...result.weeks.keys()], ['2026-11-30']);
+  assert.deepEqual(result.goals.map(goal => goal.count), [0, 0]);
+  assert.equal(result.studyMinutes, 20);
+});
+
+test('a session crossing the selected cutoff counts once inside the range without moving goals', () => {
+  const input = {
+    intervals: [{ id: 'night', value: { active: true,
+      startedAt: '2026-12-06T23:50:00Z', endedAt: '2026-12-07T00:05:00Z' } }],
+    goals: { metric: 'learning-activities', daily: 1, weekly: 1 },
+  };
+  const result = analytics(input, { today: '2026-12-07', to: '2026-12-06', end: Date.parse('2026-12-07T00:00:00Z') });
+  assert.equal(result.studyMinutes, 10);
+  assert.equal(result.calendar.get('2026-12-06')?.length, 1);
+  assert.deepEqual(result.goals.map(goal => goal.count), [1, 1]);
+});
