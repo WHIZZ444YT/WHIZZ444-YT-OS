@@ -199,22 +199,22 @@ class IctCrosswalk:
             key = item["id"]
             linked = [link(self.academy[slug]["name"] + (" · mapped video" if slug in self.covered else " · video needed"),
                            academy_url(slug)) for slug in item["academy"]]
-            rows.append(f'<tr><th scope="row">{self.lab_links([key])[0]}</th><td>{relationship(key)}</td><td>{" · ".join(linked)}</td></tr>')
+            rows.append(f'<tr role="row"><th scope="row" role="rowheader">{self.lab_links([key])[0]}</th><td role="cell">{relationship(key)}</td><td role="cell">{" · ".join(linked)}</td></tr>')
         models = []
         for slug, (ids, role, note) in PUBLIC_MODELS.items():
-            models.append(f'<tr><th scope="row">{self.academy_links([slug])[0]}</th>'
-                          f'<td>{role}<br>{" · ".join(self.lab_links(ids.split()))}</td>'
-                          f'<td>{"Mapped Academy video" if slug in self.covered else "Exact model video needed"} · {escape(note)}</td></tr>')
+            models.append(f'<tr role="row"><th scope="row" role="rowheader">{self.academy_links([slug])[0]}</th>'
+                          f'<td role="cell">{role}<br>{" · ".join(self.lab_links(ids.split()))}</td>'
+                          f'<td role="cell">{"Mapped Academy video" if slug in self.covered else "Exact model video needed"} · {escape(note)}</td></tr>')
         gaps = "".join(f'<li>{self.academy_links([slug])[0]}</li>' for slug in counts["missingIds"])
         return (
             f'<p>{counts["coveredCount"]} of {counts["eligibleCount"]} Academy lessons have an exact mapped video. '
             f'{counts["entryModelCoverage"]["coveredCount"]} of {counts["entryModelCoverage"]["eligibleCount"]} '
             'Entry Models have one. These are Academy mappings. Supplied Lab links and playback checks have independent evidence.</p>'
-            '<h2>Lab concepts and Academy lessons</h2><div class="table-wrap"><table>'
-            '<thead><tr><th scope="col">Lab lesson</th><th scope="col">Relationship</th><th scope="col">Academy references</th></tr></thead>'
-            '<tbody>' + "".join(rows) + '</tbody></table></div>'
-            '<h2>Entry Models</h2><div class="table-wrap"><table><thead><tr><th scope="col">Academy model</th>'
-            '<th scope="col">Lab relationship</th><th scope="col">Scope and source evidence</th></tr></thead><tbody>'
+            '<h2>Lab concepts and Academy lessons</h2><div class="table-wrap academy-crosswalk"><table role="table">'
+            '<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Lab lesson</th><th scope="col" role="columnheader">Relationship</th><th scope="col" role="columnheader">Academy references</th></tr></thead>'
+            '<tbody role="rowgroup">' + "".join(rows) + '</tbody></table></div>'
+            '<h2>Entry Models</h2><div class="table-wrap academy-crosswalk"><table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Academy model</th>'
+            '<th scope="col" role="columnheader">Lab relationship</th><th scope="col" role="columnheader">Scope and source evidence</th></tr></thead><tbody role="rowgroup">'
             + "".join(models) + '</tbody></table></div>'
             f'<h2>{counts["missingCount"]} Academy video gaps</h2><ul>{gaps}</ul>'
         )

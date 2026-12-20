@@ -206,7 +206,7 @@ test('the crosswalk distinguishes shared concepts, separate variants and exact A
   const page = published('academy/crosswalk/index.html');
   assert.match(page, /51 of 82 Academy lessons.*4 of 8 Entry Models/);
   assert.match(page, /31 Academy video gaps/);
-  assert.equal([...page.matchAll(/<tr><th scope="row"><a href="\/ict-lab\/learn\/c\d\d\//g)].length, 56);
+  assert.equal([...page.matchAll(/<tr role="row"><th scope="row" role="rowheader"><a href="\/ict-lab\/learn\/c\d\d\//g)].length, 56);
   const bsl = published('ict-futures/academy/bsl.html');
   assert.match(bsl, /Continue in ICT Lab/);
   assert.match(bsl, /href="\/ict-lab\/learn\/c01\/"/);

@@ -2068,6 +2068,19 @@ try {
   }
 
   await page.goto(site + '/academy/crosswalk/');
+  const crosswalk = await fixturePage({ viewport: { width: 320, height: 850 } });
+  await crosswalk.goto(site + '/academy/crosswalk/');
+  const mappings = crosswalk.getByRole('table');
+  assert.equal(await mappings.count(), 2);
+  for (const table of await mappings.all()) {
+    assert.equal(await table.getByRole('columnheader').count(), 3);
+    assert.ok(await table.evaluate(el => el.parentElement.scrollWidth <= el.parentElement.clientWidth));
+  }
+  await crosswalk.locator('table a[href="/ict-futures/academy/bsl.html"]').first().press('Enter');
+  await crosswalk.waitForURL('**/academy/bsl.html');
+  await crosswalk.goBack();
+  await mappings.first().waitFor();
+  await crosswalk.close();
   assert.equal(await page.locator('#appSidebar [aria-current]').getAttribute('aria-current'), 'location');
   assert.equal(await page.locator('#appSidebar [aria-current]').getAttribute('href'), '/academy/');
 

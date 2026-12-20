@@ -2094,3 +2094,43 @@ body .os-sidebar .os-automation-link:hover {border-color: var(--collective-lime)
   }
   .os-main-column :is(th,td) {white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Keep Academy mappings readable inside narrow content columns. */
+.os-main-column .academy-crosswalk { container-type: inline-size; }
+.os-main-column .academy-crosswalk table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+}
+.os-main-column .academy-crosswalk :is(th, td) {
+  color: var(--os-text);
+  padding: .75rem;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--os-line);
+}
+.os-main-column .academy-crosswalk a {
+  color: var(--os-green);
+  text-underline-offset: .2em;
+}
+@container (max-width: 39rem) {
+  .academy-crosswalk :is(table, tbody, tr, th, td) { display: block; }
+  .academy-crosswalk thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .academy-crosswalk tbody tr {
+    margin-bottom: .75rem;
+    border: 1px solid var(--os-line);
+    border-radius: .75rem;
+    background: var(--os-card);
+    padding: .75rem;
+  }
+  .os-main-column .academy-crosswalk :is(th, td) { padding: 0; border: none; }
+  .academy-crosswalk tbody a { display: inline-block; padding-block: .5rem; }
+  .os-main-column .academy-crosswalk tbody td:first-of-type { color: var(--os-muted); }
+}
