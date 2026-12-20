@@ -668,7 +668,9 @@ try {
   await progress.getByLabel('Resume position in seconds (optional)').fill('143');
   await progress.getByRole('button', { name: 'Save watch progress' }).press('Enter');
   await progress.getByText('Saved on this device.', { exact: true }).waitFor();
-  const resumeHref = await progress.locator('[data-video-resume]').getAttribute('href');
+  const resumeLink = progress.getByRole('link', { name: 'Resume on YouTube at 2:23', exact: true });
+  const resumeHref = await resumeLink.getAttribute('href');
+  await progress.getByRole('button', { name: 'Save watch progress' }).press('Enter');
   assert.equal(new URL(resumeHref).searchParams.get('t'), '143s');
   await checkpoint.context().route('https://www.youtube.com/**', route =>
     route.fulfill({ contentType: 'text/html', body: 'Disposable provider page' }));
@@ -687,6 +689,11 @@ try {
   assert.equal(await responses.nth(1).inputValue(), 'Practice observation B');
   assert.equal(await progress.getByRole('combobox', { name: 'Watch progress' }).inputValue(), 'complete');
   assert.ok(await progress.getByLabel('Bookmark for this lesson').isChecked());
+  assert.equal(await resumeLink.getAttribute('href'), resumeHref);
+  const savedPositions = (await guestRecords(checkpoint, 'video-checkpoint')).filter(row =>
+    row.value.lesson === 'liquidity' && row.value.video === 'C_0Jh7HwCUI' && row.value.prompt === 'watch-progress');
+  assert.equal(savedPositions.length, 1);
+  assert.equal(savedPositions[0].value.seconds, 143);
   const practiceUrl = site + '/ict-futures/academy/liquidity.html#study-section-17';
   const practiceLink = study.getByRole('link', { name: 'Continue to lesson practice' });
   const openPractice = () => Promise.all([

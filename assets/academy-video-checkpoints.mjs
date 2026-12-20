@@ -12,6 +12,13 @@ async function recordId(key) {
     ([4, 6, 8, 10].includes(i) ? '-' : '') + byte.toString(16).padStart(2, '0')).join('');
 }
 
+function positionLabel(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const pad = value => String(value).padStart(2, '0');
+  return (hours ? hours + ':' + pad(minutes) : minutes) + ':' + pad(seconds % 60);
+}
+
 function recordPanel(section, identity, watch) {
   const prompt = section.dataset.videoRecord;
   const key = { ...identity, prompt };
@@ -56,7 +63,13 @@ function recordPanel(section, identity, watch) {
 
   function showResume(value) {
     resume.hidden = value.seconds === null;
-    if (resume.hidden) { resume.removeAttribute('href'); return; }
+    if (resume.hidden) {
+      resume.removeAttribute('href');
+      resume.textContent = '';
+      return;
+    }
+    resume.textContent = (progress ? 'Resume on YouTube at ' : 'Open note on YouTube at ') +
+      positionLabel(value.seconds);
     const url = new URL(watch.href);
     url.hash = '';
     url.searchParams.delete('start');
