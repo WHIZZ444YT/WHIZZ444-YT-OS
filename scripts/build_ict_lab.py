@@ -245,8 +245,8 @@ def concept_page(item, module, catalog, names, crosswalk, *, legacy=True):
               if module["id"] == 6 else "")
     return (f'<div class="ict-reading">{scope}<p>{escape(crosswalk.definition(item) if legacy else item["definition"])}</p>'
             f'<p class="ict-muted">{escape(item["aliases"] or "No additional alias recorded")}</p>'
-            f'<nav class="ict-lesson-outline" aria-label="Lesson contents">{link("Rule", "#lesson-rule")} · '
-            f'{link("Examples", "#lesson-examples")} · {link("Practice", "#lesson-practice")} · {link("Sources", "#lesson-sources")}</nav>'
+            f'<nav class="ict-lesson-outline" aria-label="Lesson contents">{link("Rule", "#lesson-rule")}'
+            f'{link("Examples", "#lesson-examples")}{link("Practice", "#lesson-practice")}{link("Sources", "#lesson-sources")}</nav>'
             f'<h2 id="lesson-rule">What to mark</h2><p>{escape(item["rule"])}</p>' 
             f'<p class="ict-muted">Lab Rule · {escape(key)} v1</p><h3>When the label becomes knowable</h3>'
             f'<p>{escape(KNOWABLE.get(key, "Wait until the observable evidence in the rule is complete. Any condition that requires a close becomes knowable after that bar closes."))}</p>'

@@ -165,3 +165,36 @@
   display:inline-flex;align-items:center;min-block-size:44px;color:var(--os-action);
 }
 .ict-public .ict-resource-actions a:focus-visible {outline:2px solid var(--os-focus);outline-offset:2px}
+
+.ict-reading:has(> .ict-lesson-outline) { container-type: inline-size; }
+.ict-lesson-outline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  margin-block: 1rem;
+}
+@container (min-width: 28rem) {
+  .ict-lesson-outline { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.ict-public .ict-lesson-outline a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .5rem;
+  box-sizing: border-box;
+  border: 1px solid var(--ict-line);
+  border-radius: .5rem;
+  background: var(--ict-surface);
+  color: var(--os-green);
+  font-weight: 650;
+  text-decoration: none;
+}
+.ict-public .ict-lesson-outline a:is(:hover, :focus-visible) {
+  border-color: currentColor;
+  text-decoration: underline;
+}
+.ict-lesson-outline ~ h2[id^="lesson-"]:target {
+  border-inline-start: .25rem solid var(--os-green);
+  padding-inline-start: .75rem;
+}

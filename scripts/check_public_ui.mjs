@@ -2781,6 +2781,11 @@ try {
   await firstPath.getByRole('link', { name: 'Liquidity', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.waitForURL(site + '/ict-lab/learn/c01/');
+  const lessonLinks = page.getByRole('navigation', { name: 'Lesson contents' }).getByRole('link');
+  assert.deepEqual(await lessonLinks.evaluateAll(links => links.map(link => link.hash)),
+    ['#lesson-rule', '#lesson-examples', '#lesson-practice', '#lesson-sources']);
+  assert.ok(await lessonLinks.evaluateAll(links => links.every(link =>
+    link.getBoundingClientRect().height >= 44 && document.getElementById(link.hash.slice(1)))));
   assert.equal(await page.getByRole('link', { name: 'Practice next' }).count(), 1);
   await page.goBack();
   await page.getByRole('link', { name: 'Browse the complete resource index' }).click();
