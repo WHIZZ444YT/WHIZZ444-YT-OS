@@ -2094,3 +2094,30 @@ body .os-sidebar .os-automation-link:hover {border-color: var(--collective-lime)
   }
   .os-main-column :is(th,td) {white-space:normal;overflow-wrap:anywhere}
 }
+
+.macro-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 12px;
+  margin-block: 12px;
+}
+.macro-rate-grid section {
+  min-width: 0;
+  padding: 12px;
+  background: var(--os-card);
+  border: 1px solid var(--os-line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.macro-rate-grid h3 { margin: 0 0 8px; font-size: 13px; }
+.macro-rate-grid dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin: 0;
+  color: var(--os-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.macro-rate-grid :is(dt, dd) { margin: 0; border-top: 1px solid var(--os-line); padding-block: 8px; }
+.macro-rate-grid dd { text-align: end; font-weight: 700; }
+#nyFedFunding dl { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }

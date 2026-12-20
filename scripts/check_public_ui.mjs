@@ -1336,6 +1336,16 @@ try {
   await overview.locator('#overviewCotBadge').getByText('STALE SNAPSHOT').waitFor();
   await overview.close();
   const macro = await fixturePage();
+  await macro.route('**/api/v1/economic/treasury-yield', route => route.fulfill({json:{
+    status:'partial', retrievedAt:'invalid', records:[null,
+      {series_id:'nominal:2Y', observation_date:'2026-02-30', value:99, unit:'Percent'},
+      {series_id:'nominal:2Y', observation_date:'2026-02-27', value:0, unit:'Percent'},
+      {series_id:'real:5Y', observation_date:'2026-02-26', value:null, unit:'Percent'}
+    ]
+  }}));
+  await macro.route('**/api/v1/macro/funding', route => route.fulfill({json:{
+    status:'stale', rates:[{type:'SOFR',effectiveDate:'2026-02-27',percentRate:-0.25}]
+  }}));
   const beaRoute = '**/api/v1/economic/bea';
   const observation = { series_id: 'T10101:A191RL', series_name: 'Real GDP', unit: 'percent' };
   await macro.route(beaRoute, route => route.fulfill({ json: { status: 'stale', records: [
@@ -1344,6 +1354,12 @@ try {
     { ...observation, observation_date: '2026-01-01', value: 0 },
   ] } }));
   await macro.goto(site + '/macro/');
+  const curves = macro.locator('#treasuryCurves');
+  await curves.getByText('0 Percent', {exact:true}).waitFor();
+  assert.doesNotMatch(await curves.innerText(), /Invalid Date|99 Percent/);
+  assert.match(await curves.innerText(), /Real .*2026-02-26/);
+  await macro.locator('#nyFedFunding').getByText('-0.25%', {exact:true}).waitFor();
+  await macro.locator('#economicRefresh:enabled').waitFor();
   const bea = macro.locator('.economic-provider-card').filter({ has: macro.getByRole('heading', { name: /BEA · National Accounts/ }) });
   await bea.getByText('Stale snapshot').waitFor();
   await bea.getByText('Observation history').click();
