@@ -422,9 +422,12 @@ export default {
     const retrySeconds=Math.max(60,Math.ceil((Date.parse(snapshot.retryAt||"")-Date.now())/1000)||3600);
     return json(snapshot,429,{...cors,"Cache-Control":"no-store","Retry-After":String(retrySeconds)});
    }
-   if(forced&&env.SNAPSHOTS)await env.SNAPSHOTS.delete(cacheKey);
-   if(forced)snapshot=null;
-   if(!snapshot||!snapshot.retrievedAt||Date.now()-Date.parse(snapshot.retrievedAt)>6*60*60*1000){
+   // Keep a usable snapshot until the replacement succeeds, including on manual refresh.
+   if(!Array.isArray(snapshot?.series)||!snapshot.series.some(s=>s?.observations?.length))snapshot=null;
+   if(snapshot?.status==="stale"&&Date.parse(snapshot.retryAt)>Date.now()){
+    return json(snapshot,200,{...cors,"Cache-Control":"no-store"});
+   }
+   if(forced||!snapshot||snapshot.status==="stale"||!Number.isFinite(Date.parse(snapshot.retrievedAt))||Date.now()-Date.parse(snapshot.retrievedAt)>6*60*60*1000){
     try{
      snapshot=await fetchBls(env);
      if(env.SNAPSHOTS)await env.SNAPSHOTS.put(cacheKey,JSON.stringify(snapshot),{expirationTtl:60*60*8});
@@ -930,7 +933,8 @@ async function fetchBls(env){
  }
  if(lastError||!data)throw lastError||new Error("BLS returned no response");
  const byId=new Map((data.Results?.series||[]).map(s=>[s.seriesID,s.data||[]]));
- const series=BLS_SERIES.map(meta=>({...meta,observations:(byId.get(meta.id)||[]).filter(o=>/^M\d{2}$/.test(o.period||"")).slice(0,36).map(o=>({year:o.year,period:o.period,periodName:o.periodName,value:o.value!==null&&o.value!==undefined&&String(o.value).trim()!==""&&Number.isFinite(Number(o.value))?Number(o.value):null,footnotes:o.footnotes||[]}))}));
+ const series=BLS_SERIES.map(meta=>({...meta,observations:(byId.get(meta.id)||[]).filter(o=>/^M(0[1-9]|1[0-2])$/.test(o.period||"")).slice(0,36).map(o=>({year:o.year,period:o.period,periodName:o.periodName,value:o.value!==null&&o.value!==undefined&&String(o.value).trim()!==""&&Number.isFinite(Number(o.value))?Number(o.value):null,footnotes:o.footnotes||[]}))}));
+ if(!series.some(s=>s.observations.length))throw new Error("BLS returned no monthly observations");
  const periods=series.flatMap(s=>s.observations.slice(0,1).map(o=>String(o.year)+"-"+o.period)).sort();
  return{schemaVersion:1,status:"fresh",provider:"US Bureau of Labor Statistics Public Data API "+(registered?"v2":"v1"),retrievedAt:new Date().toISOString(),dataAsOf:periods.at(-1)||null,access:registered?"registered API v2; up to 500 daily queries":"unregistered API v1; up to 25 daily queries",series,notes:["BLS returns published historical series, not live market prices.","Series definitions and units are distinct; do not compare different index bases.","BLS data do not replace the issuer release calendar or timestamps.",registered?"Registered API v2 is authenticated by a server-side Worker secret.":"Configure BLS_API_KEY in Cloudflare Worker secrets to use registered API v2 and its higher daily query limit."]};
 }
