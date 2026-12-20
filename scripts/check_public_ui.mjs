@@ -2406,6 +2406,24 @@ try {
   await globalMacro.getByText(/1\.1234 USD per EUR/).waitFor();
   assert.equal(await globalMacro.getByRole("link",{name:"6E Futures Charts"}).getAttribute("href"),"/charts/?market=6e");
   assert.ok(await globalMacro.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+  const countryFilter = globalMacro.locator("#globalCountry");
+  const yearFilter = globalMacro.locator("#globalYear");
+  const retryWdi = globalMacro.locator("#globalWdiRetry");
+  await globalMacro.route("**/api/v1/economic/world-bank", route =>
+    route.fulfill({json:{status:"reference-only",records:[]}}), {times:1});
+  await globalMacro.reload();
+  await globalMacro.getByText(/World Bank indicators are reference-only/).waitFor();
+  assert.ok(await countryFilter.isDisabled() && await yearFilter.isDisabled());
+  assert.ok(await retryWdi.isHidden());
+  await globalMacro.route("**/api/v1/economic/world-bank", route =>
+    route.fulfill({status:503,json:{status:"unavailable"}}), {times:1});
+  await globalMacro.reload();
+  await retryWdi.waitFor();
+  assert.ok(await countryFilter.isDisabled() && await yearFilter.isDisabled());
+  await retryWdi.press("Enter");
+  await globalMacro.getByText("India · 6 Annual percent").waitFor();
+  assert.ok(await countryFilter.isEnabled() && await yearFilter.isEnabled());
+  assert.ok(await countryFilter.evaluate(element => element === document.activeElement));
   await globalMacro.close();
 
   async function checkTableContrast(tab, selector) {

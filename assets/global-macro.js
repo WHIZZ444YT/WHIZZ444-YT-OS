@@ -38,21 +38,48 @@
  }
  country.addEventListener("change",render);
  year.addEventListener("change",render);
- load("world-bank").then(data=>{
-  records=Array.isArray(data.records)?data.records:[];
-  const years=[...new Set(records.map(row=>row.observation_date.slice(0,4)))].sort().reverse();
-  if(years.length){
+ const status=byId("globalWdiState"), retry=byId("globalWdiRetry"), panel=byId("globalRetryPanel");
+ async function loadComparison(){
+  const retrying=!panel.hidden;
+  retry.disabled=true;
+  status.textContent="Checking World Bank observations…";
+  try{
+   const data=await load("world-bank");
+   if(data.status==="reference-only"){
+    status.textContent="World Bank indicators are reference-only until reuse approval is configured.";
+    panel.hidden=true;
+    return;
+   }
+   if(!["fresh","partial","stale","empty"].includes(data.status))throw new Error("Snapshot unavailable");
+   const countries=new Set([...country.options].slice(1).map(option=>option.value));
+   records=Array.isArray(data.records)?data.records.filter(row=>
+    typeof row?.series_id==="string" && countries.has(row.series_id.split(":")[1]) &&
+    typeof row.observation_date==="string" && /^\d{4}-01-01$/.test(row.observation_date)
+   ):[];
+   const years=[...new Set(records.filter(row=>Number.isFinite(row.value))
+    .map(row=>row.observation_date.slice(0,4)))].sort().reverse();
+   if(!years.length){
+    status.textContent="No World Bank observations available. Use the official source below.";
+    panel.hidden=true;
+    return;
+   }
    year.replaceChildren();
    for(const value of years)append(year,"option",value);
-   year.value=years.find(value=>records.some(row=>row.observation_date.startsWith(value)&&Number.isFinite(row.value)))||years[0];
-   year.disabled=false;
+   year.value=years[0];
    render();
+   country.disabled=year.disabled=false;
+   status.textContent="World Bank WDI · "+data.status+" snapshot · retrieved "+(data.retrievedAt||"unavailable")+". Compare matching years.";
+   panel.hidden=true;
+   if(retrying)country.focus();
+  }catch{
+   status.textContent="World Bank snapshot unavailable. Try again or use the official source below.";
+   panel.hidden=!api;
+  }finally{
+   retry.disabled=false;
   }
-  byId("globalWdiState").textContent=data.status==="reference-only"
-   ?"World Bank indicators are reference-only until reuse approval is configured."
-   :years.length?"World Bank WDI · "+data.status+" snapshot · retrieved "+(data.retrievedAt||"unavailable")+". Compare matching years."
-    :"No World Bank observations available. Use the official source below.";
- }).catch(()=>{byId("globalWdiState").textContent="World Bank snapshot unavailable. Use the official source below.";});
+ }
+ retry.addEventListener("click",loadComparison);
+ loadComparison();
  load("ecb").then(data=>{
   const row=(data.records||[]).filter(row=>row.series_id.startsWith("EXR:D.USD.EUR.SP00.A:"))
    .sort((a,b)=>b.observation_date.localeCompare(a.observation_date))[0];
