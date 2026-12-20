@@ -92,12 +92,24 @@
   function renderEvents() {
     const list = $("sessionsEventList");
     const visible = visibleEvents();
-    $("sessionsResultCount").textContent = `${visible.length} of ${events.filter(e => e.schedule_status !== "cancelled").length} scheduled`;
+    const publisher = $("sessionsPublisher").value;
+    const missing = snapshot && publisher !== "all" && !snapshot.sources.some(source => source.id === publisher);
+    const total = events.filter(event => event.schedule_status !== "cancelled" &&
+      (publisher === "all" || event.publisher_id === publisher)).length;
+    $("sessionsResultCount").textContent = !snapshot ? "Calendar unavailable" :
+      missing ? publisher + " unavailable" : `${visible.length} of ${total} scheduled`;
     $("sessionsExport").disabled = !visible.some(e => e.date_only || Number.isFinite(Date.parse(e.scheduled_at_utc || "")));
     list.replaceChildren();
     if (!snapshot || !visible.length) {
       const empty = addClass("div", "sessions-empty");
-      empty.textContent = snapshot ? "No matching future publisher events in this range. This does not mean other market catalysts are absent." : "The official calendar is not available yet. Use the issuer links below to verify important dates.";
+      empty.setAttribute("role", "status");
+      if (!snapshot) {
+        empty.textContent = "The official calendar is not available yet. Use the issuer links below to verify important dates.";
+      } else if (missing) {
+        empty.textContent = `The ${publisher} schedule could not be loaded. Choose “Refresh official schedule” to retry or check the issuer link below.`;
+      } else {
+        empty.textContent = "No matching events in the selected filters. This does not mean other market catalysts are absent.";
+      }
       list.append(empty);
       return;
     }
@@ -211,7 +223,7 @@
     try {
       const settled = await window.loadPublisherSchedules(apiBase);
       const ready = settled.filter(result => result.status === "fulfilled" &&
-        ["fresh","partial","cached","stale","empty"].includes(result.value.data.status) && Array.isArray(result.value.data.events))
+        ["fresh","partial","cached","stale","empty"].includes(result.value.data?.status) && Array.isArray(result.value.data.events))
         .map(result => result.value);
       const failedCount = settled.length - ready.length;
       if (!ready.length) throw new Error("Publisher schedules are temporarily unavailable. Refresh to retry or use the official issuer links below.");

@@ -2236,7 +2236,15 @@ try {
   await calendarPage.locator("#sessionsRange").selectOption("all");
   await calendarPage.getByText("Fixture payroll release").waitFor();
   assert.match(await calendarPage.locator("#sessionsFeedState").innerText(),/PARTIAL/);
+  await calendarPage.locator("#sessionsPublisher").selectOption("BEA");
+  assert.equal(await calendarPage.locator("#sessionsResultCount").textContent(), "BEA unavailable");
+  assert.match(await calendarPage.locator("#sessionsEventList [role=status]").innerText(), /Refresh official schedule/);
+  assert.ok(await calendarPage.locator("#sessionsExport").isDisabled());
+  await calendarPage.locator("#sessionsPublisher").selectOption("EIA");
+  assert.equal(await calendarPage.locator("#sessionsResultCount").textContent(), "0 of 0 scheduled");
+  assert.match(await calendarPage.locator("#sessionsEventList").innerText(), /No matching events/);
   await calendarPage.locator("#sessionsPublisher").selectOption("FOMC");
+  assert.equal(await calendarPage.locator("#sessionsResultCount").textContent(), "1 of 1 scheduled");
   const meeting = calendarPage.locator(".sessions-event-card");
   assert.equal(await meeting.count(),1);
   assert.match(await meeting.innerText(),/date only/i);
