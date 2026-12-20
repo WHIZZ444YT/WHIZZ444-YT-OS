@@ -36,11 +36,19 @@ function recordPanel(root) {
     purpose: fields.purpose.value, checks: boxes.flatMap((box, i) => box.checked ? [i + 1] : []),
     notes: fields.notes.value, bookmark: fields.bookmark.checked,
   });
+  function updateProgress() {
+    const progress = control('progress');
+    if (!progress) return;
+    const selected = boxes.filter(box => box.checked).length;
+    progress.value = selected;
+    control('count').textContent = selected + ' of ' + boxes.length + ' checklist items selected';
+  }
   function paint(value) {
     fields.purpose.value = value.purpose;
     fields.notes.value = value.notes;
     fields.bookmark.checked = value.bookmark;
     boxes.forEach((box, i) => { box.checked = value.checks.includes(i + 1); });
+    updateProgress();
   }
   function validRow(row) {
     return row?.kind === KIND && !row.tombstone && row.value?.key === key &&
@@ -225,7 +233,8 @@ function recordPanel(root) {
   }
 
   root.addEventListener('toggle', () => { if (root.open) open(); else flush(); });
-  form.addEventListener('input', () => {
+  form.addEventListener('input', event => {
+    if (boxes.includes(event.target)) updateProgress();
     if (!active || !current(active)) return;
     active.dirty = true;
     clearTimeout(timer);

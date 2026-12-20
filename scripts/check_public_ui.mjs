@@ -989,6 +989,13 @@ try {
     await status.filter({ hasText: 'before saving' }).waitFor();
     await model.getByRole('checkbox').first().press('Space');
     await model.getByRole('checkbox', { name: 'Bookmark this model' }).press('Space');
+    const checkTotal = await model.locator('input[name^="check-"]').count();
+    const verifySelection = async () => {
+      const meter = model.getByRole('progressbar', { name: 'Setup checklist' });
+      assert.equal(await model.locator('[data-model-count]').textContent(), '1 of ' + checkTotal + ' checklist items selected');
+      assert.deepEqual(await meter.evaluate(el => [el.value, el.max]), [1, checkTotal]);
+    };
+    await verifySelection();
     await notes.fill('<b>Written before replay</b>');
     const saveModel = model.getByRole('button', { name: 'Save study record' });
     await saveModel.press('Enter');
@@ -1003,6 +1010,7 @@ try {
     await models.reload();
     await model.locator('[data-model-record] > summary').press('Enter');
     await notes.waitFor({ state: 'visible' });
+    await verifySelection();
     assert.equal(await notes.inputValue(), 'Second version');
     assert.equal(await model.getByRole('checkbox', { name: 'Bookmark this model' }).isChecked(), true);
     const other = await modelContext.newPage();

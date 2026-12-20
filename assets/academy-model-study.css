@@ -32,6 +32,13 @@
 }
 .model-study-record label, .model-study-record fieldset { display: block; margin-block: .5rem; }
 .model-study-record fieldset { min-inline-size: 0; border: 0; padding: 0; }
+.model-study-record progress {
+  display: block;
+  width: 100%;
+  height: .75rem;
+  margin-block: .25rem .75rem;
+  accent-color: var(--os-focus);
+}
 .model-study-record input { accent-color: var(--os-focus); }
 .model-study-record :is(select, textarea, button) {
   font: inherit;

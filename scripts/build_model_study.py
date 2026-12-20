@@ -88,6 +88,8 @@ def setup_form(key, checks):
             '<p role="status" data-model-status>Device records require JavaScript.</p>'
             '<button type="button" data-model-retry hidden>Retry loading study record</button>'
             '<form method="post" hidden><fieldset><legend>Setup checklist</legend>'
+            '<span data-model-count aria-live="polite" aria-atomic="true"></span>'
+            f'<progress aria-label="Setup checklist" data-model-progress value="0" max="{len(checks)}"></progress>'
             f'{options}</fieldset>'
             '<label>Record purpose <select name="purpose"><option value="education">Education</option>'
             '<option value="research">Research</option></select></label>'
