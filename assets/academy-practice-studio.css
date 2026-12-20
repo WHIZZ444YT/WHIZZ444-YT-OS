@@ -67,3 +67,13 @@
 .scenario-lab textarea { inline-size: 100%; min-block-size: 5rem; font: inherit; box-sizing: border-box; }
 .scenario-lab select { inline-size: 100%; }
 .scenario-lab p:empty { display: none; }
+.scenario-lab .scenario-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px;
+  padding-block: 12px;
+  border-block: 1px solid var(--os-line);
+  overflow-wrap: anywhere;
+}
+.scenario-lab .scenario-choices dt { color: var(--os-muted); font-size: 0.875rem; }
+.scenario-lab .scenario-choices dd { margin: 4px 0 0; font-weight: 600; }

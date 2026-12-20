@@ -71,7 +71,7 @@ function mount(root) {
   const candles = add(table, 'tbody');
   const activity = add(panel, 'div');
   const history = add(panel, 'details');
-  add(history, 'summary', 'Saved decisions for this attempt');
+  const summary = add(history, 'summary');
   const responses = add(history, 'ol');
   const archive = add(panel, 'details');
   add(archive, 'summary', 'Other saved attempts');
@@ -196,8 +196,17 @@ function mount(root) {
     if (view.stage) showDecision(view);
     else showDebrief(view);
     responses.replaceChildren();
-    for (const item of attempt.responses) {
-      const line = add(responses, 'li', item.stageId + ' · ' + clock(item.visibleBoundary) + ' · ' + item.decision);
+    summary.textContent = 'Saved decisions for this attempt · ' + attempt.responses.length + ' of ' + scenario.stages.length;
+    for (const [index, item] of attempt.responses.entries()) {
+      const line = add(responses, 'li');
+      add(line, 'strong', scenario.stages[index].name + ' · ' + clock(item.visibleBoundary));
+      const choices = add(line, 'dl');
+      choices.className = 'scenario-choices';
+      for (const key of Object.keys(FIELDS)) {
+        const pair = add(choices, 'div');
+        add(pair, 'dt', labels[key]);
+        add(pair, 'dd', item[key]);
+      }
       add(line, 'p', 'Cited evidence: ' + item.evidence);
       add(line, 'p', 'Rationale: ' + item.rationale);
     }

@@ -190,6 +190,20 @@ try {
       await page.locator('canvas').first().waitFor({state:'attached'});
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.deepEqual(errors, [], 'Scenario chart must format ticks with a valid locale');
+      const lab = page.locator('[data-academy-scenarios]');
+      await lab.locator('[data-stage="stage-1"]').waitFor();
+      for (const select of await lab.locator('fieldset select').all()) await select.selectOption({ index: 1 });
+      await lab.getByLabel('Decision rationale').fill('Wait for a close.');
+      await lab.getByRole('button', { name: 'Save decision and reveal next stage' }).press('Enter');
+      await lab.locator('[data-stage="stage-2"]').waitFor();
+      await page.reload();
+      await lab.locator('[data-stage="stage-2"]').waitFor();
+      await lab.locator('summary').filter({ hasText: /Saved decisions for this attempt · 1 of/ }).press('Enter');
+      assert.deepEqual(await lab.locator('.scenario-choices dd').allTextContents(),
+        ['Liquidity sweep', 'Neutral', 'Closed displacement', 'Beyond the sweep extreme', 'Wait']);
+      assert.equal(await lab.locator('tbody tr').count(), 6);
+      assert.equal(await lab.getByText('Debrief', { exact: true }).count(), 0);
+      assert.deepEqual(errors, []);
     } finally { await page.close(); }
   }
   if (engine !== 'firefox' && cutover === 0) {
