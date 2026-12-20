@@ -3,6 +3,7 @@ import { isLearningUser, openLearningRecords } from './learning-records.mjs';
 import { assessmentStats, gradeAssessment } from './academy-assessment-model.mjs';
 
 const KIND = 'assessment-attempt';
+const INCOMPLETE = 'Complete all questions before submitting.';
 const PAGE_SIZE = 15;
 const types = { single: 'Single choice', multiple: 'Multiple selections', boolean: 'True or false',
   scenario: 'Scenario', chart: 'Chart identification', open: 'Written response · manual review' };
@@ -109,6 +110,32 @@ function mount(root) {
     fieldset.append(fig);
   }
 
+  const progress = document.createElement('div');
+  progress.className = 'assessment-progress';
+  const count = addText(progress, 'span', '');
+  const meter = document.createElement('progress');
+  meter.setAttribute('aria-label', 'Questions answered');
+  progress.append(meter);
+  get('items').before(progress);
+
+  function updateProgress(answers) {
+    let answered = 0;
+    for (const field of get('items').children) {
+      const answer = answers[field.dataset.question];
+      if (typeof answer === 'string' ? answer.trim() : answer?.length) {
+        answered++;
+        const error = field.querySelector('[data-question-error]');
+        if (error.textContent) {
+          error.textContent = '';
+          if (status.textContent === INCOMPLETE) status.textContent = '';
+        }
+      }
+    }
+    meter.max = set.items.length;
+    meter.value = answered;
+    count.textContent = answered + ' of ' + set.items.length + ' answered';
+  }
+
   function renderForm(run) {
     get('result').hidden = true;
     form.hidden = false;
@@ -143,8 +170,11 @@ function mount(root) {
       const error = addText(fieldset, 'p', '');
       error.className = 'assessment-error';
       error.dataset.questionError = '';
+      error.id = 'assessment-error-' + index;
+      for (const control of fieldset.querySelectorAll('input, textarea')) control.setAttribute('aria-describedby', error.id);
       return fieldset;
     }));
+    updateProgress(run.answers);
   }
 
   function showReview(attempt, persisted) {
@@ -314,6 +344,7 @@ function mount(root) {
       return [[id, catalog.questions[id].type === 'open' ? items[0] : items]];
     }));
     active.answers = answers;
+    updateProgress(answers);
     active.target = validTarget(threshold.valueAsNumber) ? threshold.valueAsNumber : set.threshold;
     saveDraft(session, active);
   }
@@ -331,7 +362,7 @@ function mount(root) {
       const field = [...get('items').children].find(node => node.dataset.question === grade.invalid);
       field.querySelector('[data-question-error]').textContent = 'Answer this question before submitting.';
       field.querySelector('input, textarea').focus();
-      status.textContent = 'Complete all questions before submitting.';
+      status.textContent = INCOMPLETE;
       return;
     }
     active.pending = { ...grade, setId: set.id, version: set.version, threshold: active.target,

@@ -870,6 +870,11 @@ try {
   assert.equal(await assessment.evaluate(() => document.activeElement.closest('[data-question]')?.dataset.question),
     'listed-futures-market-basics-q1');
   assert.ok(!await assessment.getByRole('heading', { name: 'Attempt review' }).isVisible());
+  const answered = assessment.getByRole('progressbar', { name: 'Questions answered' });
+  assert.equal(await answered.evaluate(el => el.value), 0);
+  await assessment.locator('[data-question] input').first().press('Space');
+  assert.equal(await assessment.locator('[data-question-error]').first().textContent(), '');
+  assert.deepEqual(await answered.evaluate(el => [el.value, el.max]), [1, 5]);
   const answerAssessment = async lower => assessment.evaluate(lower => {
     const root = document.querySelector('[data-assessment]');
     const data = JSON.parse(root.querySelector('[data-assessment-catalog]').textContent);
@@ -896,6 +901,7 @@ try {
   });
   assert.equal(replayed, 1);
   await assessment.getByRole('button', { name: 'Start retake', exact: true }).press('Enter');
+  assert.equal(await answered.evaluate(el => el.value), 0);
   await answerAssessment(true);
   await submitAssessment.press('Enter');
   await storedResult();
