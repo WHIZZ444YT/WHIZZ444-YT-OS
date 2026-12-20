@@ -20,7 +20,7 @@
   if(!api)throw new Error("Gateway unavailable");
   const response=await fetch(api+path,{signal:AbortSignal.timeout(12000),cache:"no-store"});
   const payload=await response.json();
-  if(!response.ok&&payload.status!=="not-configured")throw new Error("Snapshot unavailable");
+  if(!response.ok&&payload.status!=="not-configured")throw Object.assign(new Error("Snapshot unavailable"),{retryAt:payload.retry_at});
   return payload;
  }
  function observations(data){
@@ -32,6 +32,12 @@
    const history=(data?.records||[]).filter(record=>record.series_id===id)
     .sort((a,b)=>String(b.observation_date).localeCompare(String(a.observation_date)));
    const latest=history[0];
+   if(!latest){
+    append(card,"p","No observation · "+unit);
+    append(card,"a","View official EIA history").href=source;
+    series.append(card);
+    continue;
+   }
    append(card,"p",format(latest?.value)+" · "+unit);
    append(card,"p","Observation week ending: "+(latest?.observation_date||"Unavailable"));
    const prior=latest&&history.find(row=>Date.parse(latest.observation_date)-Date.parse(row.observation_date)===604800000);
@@ -50,13 +56,50 @@
   state.textContent=data?.status==="not-configured"?"EIA API key is not configured. Official reports remain available.":
    data?"EIA snapshot: "+data.status+" · Retrieved "+(data.retrievedAt||"Unavailable"):"EIA observations unavailable. Use the official series links.";
  }
- observations(null);
+ state.textContent="Loading weekly EIA observations…";
  request("/api/v1/economic/eia").then(observations).catch(()=>observations(null));
- request("/api/v1/events/eia").then(data=>{
-  const event=(data.events||[]).filter(row=>row.schedule_status!=="cancelled"&&Date.parse(row.scheduled_at_utc)>Date.now())
-   .sort((a,b)=>Date.parse(a.scheduled_at_utc)-Date.parse(b.scheduled_at_utc))[0];
-  schedule.textContent=event?formatET(Date.parse(event.scheduled_at_utc))+
-   (event.timezone_basis==="publisher-holiday-exception"?" · Publisher holiday exception":"")+
-   " · "+data.status+" schedule. Confirm with EIA.":"No upcoming snapshot slot. Check EIA’s official schedule.";
- }).catch(()=>{schedule.textContent="The schedule snapshot is unavailable. Check the official EIA link.";});
+
+ const retry=document.createElement("button");
+ retry.id="energyRetry";
+ retry.type="button";
+ retry.className="primary-button";
+ retry.setAttribute("aria-controls","energySchedule");
+ async function loadSchedule(){
+  if(retry.disabled)return;
+  retry.disabled=true;
+  retry.textContent="Checking schedule…";
+  schedule.textContent="Checking the EIA release schedule…";
+  let retryAt;
+  try{
+   const data=await request("/api/v1/events/eia");
+   retryAt=data.retry_at;
+   if(!Array.isArray(data.events)||!["fresh","cached","partial","stale","empty"].includes(data.status)){
+    throw new Error("Schedule unavailable");
+   }
+   const event=data.events.filter(row=>row.schedule_status!=="cancelled"&&Date.parse(row.scheduled_at_utc)>Date.now())
+    .sort((a,b)=>Date.parse(a.scheduled_at_utc)-Date.parse(b.scheduled_at_utc))[0];
+   schedule.textContent=event?formatET(Date.parse(event.scheduled_at_utc))+
+    (event.timezone_basis==="publisher-holiday-exception"?" · Publisher holiday exception":"")+
+    " · "+data.status+" schedule. Confirm with EIA.":"No upcoming slot in the "+data.status+" snapshot. Check EIA’s official schedule.";
+   retry.textContent="Refresh EIA schedule";
+  }catch(error){
+   retryAt=error.retryAt;
+   schedule.textContent="The schedule snapshot is unavailable. Check the official EIA link.";
+   retry.textContent="Retry EIA schedule";
+   if(api&&!retry.isConnected)schedule.after(retry);
+  }finally{
+   const wait=Date.parse(retryAt)-Date.now();
+   if(retry.isConnected&&wait>0&&wait<=2147483647){
+    const label=retry.textContent;
+    retry.textContent="Retry temporarily paused";
+    schedule.textContent+=" Retry available after "+formatET(Date.parse(retryAt))+".";
+    setTimeout(()=>{
+     retry.textContent=label;
+     retry.disabled=false;
+    },wait);
+   }else retry.disabled=false;
+  }
+ }
+ retry.addEventListener("click",loadSchedule);
+ loadSchedule();
 })();

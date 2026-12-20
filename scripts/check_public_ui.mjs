@@ -2351,12 +2351,20 @@ try {
     contentType:"application/javascript",body:"window.FINANCE_OS_CONFIG={apiBase:location.origin};"
   }));
   await energy.route("**/api/v1/economic/eia", route => route.fulfill({json:{status:"not-configured",records:[]}}));
-  await energy.route("**/api/v1/events/eia", route => route.fulfill({json:{status:"fresh",events:[{
-    scheduled_at_utc:"2099-12-24T16:00:00Z",timezone_basis:"publisher-holiday-exception",schedule_status:"scheduled"
-  }]}}));
+  let scheduleRequests = 0;
+  await energy.route("**/api/v1/events/eia", route => {
+    if (++scheduleRequests === 1) return route.fulfill({status:502,json:{status:"unavailable"}});
+    return route.fulfill({json:{status:"stale",events:[{
+      scheduled_at_utc:"2099-12-24T16:00:00Z",timezone_basis:"publisher-holiday-exception",schedule_status:"scheduled"
+    }]}});
+  });
   await energy.goto(site + "/macro/energy/");
   await energy.getByText(/EIA API key is not configured/).waitFor();
-  await energy.getByText(/Publisher holiday exception/).waitFor();
+  await energy.getByRole("button", {name:"Retry EIA schedule"}).press("Enter");
+  await energy.getByText(/Publisher holiday exception.*stale/).waitFor();
+  assert.equal(scheduleRequests, 2);
+  assert.equal(await energy.locator("#energySeries a").count(), 3);
+  assert.doesNotMatch(await energy.locator("#energySeries").innerText(), /Weekly change: Unavailable/);
   assert.equal(await energy.locator("#energySeries article").count(),3);
   assert.match(await energy.locator("#energySeries").innerText(),/Billion cubic feet/);
   assert.ok(await energy.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
