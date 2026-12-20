@@ -12,3 +12,16 @@
 .device-backup :is(a, button, input):focus-visible {
   outline: 2px solid var(--os-focus, currentColor); outline-offset: 3px;
 }
+
+.device-backup [data-backup-exports] {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  padding-block: 1rem; border-block-end: 1px solid var(--os-line);
+}
+.device-backup [data-backup-exports] :is(h3, p) { flex: 1 1 100%; margin: 0; }
+.device-backup [data-backup-exports] button { margin: 0; cursor: pointer; }
+.device-backup [data-backup-exports] button[value="json"] {
+  background: var(--os-primary-fill); color: var(--os-primary-ink); border-color: var(--os-primary-fill);
+}
+@media (max-width: 480px) {
+  .device-backup [data-backup-exports] button { flex: 1 1 100%; }
+}

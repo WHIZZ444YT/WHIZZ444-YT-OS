@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exportBackup, planRestore, csvCell, exportMarkdown, validateBackup } from '../assets/learning-backup-format.mjs';
+import { exportBackup, planRestore, csvCell, exportCsv, exportMarkdown, validateBackup } from '../assets/learning-backup-format.mjs';
 import { syncBackoff } from '../assets/learning-cloud.mjs';
 
 const owner = 'guest';
@@ -73,4 +73,29 @@ test('restore requires a string record type even when an array matches a known n
     assert.deepEqual(plan.additions, []);
     assert.deepEqual(plan.conflicts, []);
   }
+});
+
+test('readable exports distinguish deletion markers and preserve revision and UTC metadata', () => {
+  const removed = { ...note, tombstone: true, value: null, revision: 2 };
+  const csv = exportCsv([note, removed]).split('\r\n');
+  assert.equal(csv[0], '"ID","Type","Revision","Updated UTC","Content","Status"');
+  assert.ok(csv[1].endsWith(',"Saved"'));
+  assert.equal(csv[2], '"' + note.id + '","learning-note","2","' + note.updatedAt + '","null","Deleted"');
+  const markdown = exportMarkdown([removed]);
+  assert.ok(markdown.includes('Deleted · Revision 2 · Updated UTC ' + note.updatedAt));
+  assert.doesNotMatch(markdown, /null|example.invalid/);
+  assert.ok(exportMarkdown([note]).includes('Saved · Revision 1'));
+  assert.equal(exportBackup(owner, [removed]).records[0].tombstone, true);
+});
+
+test('only recovery JSON retains pending revisions for a removed account note', () => {
+  const account = 'b9000000-0000-4000-8000-000000000001';
+  const previous = { ...note, owner: account };
+  const removed = { ...previous, tombstone: true, value: null, revision: 2,
+    opId: 'c7000000-0000-4000-8000-000000000003' };
+  const backup = exportBackup(account, [removed, note], [previous, removed]);
+  assert.deepEqual(backup.records, [removed]);
+  assert.deepEqual(validateBackup(backup, account).pending, [previous, removed]);
+  assert.doesNotMatch(exportMarkdown(backup.records), /example.invalid/);
+  assert.doesNotMatch(exportCsv(backup.records), /example.invalid/);
 });

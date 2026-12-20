@@ -152,12 +152,18 @@ export function csvCell(value) {
   const text = String(value ?? '');
   return '"' + (/^[\s\u200b-\u200f\ufeff]*[=+\-@\t\r\n]/u.test(text) ? "'" : '') + text.replaceAll('"','""') + '"';
 }
+const recordStatus = row => row.tombstone ? 'Deleted' : 'Saved';
 export function exportCsv(rows) {
-  return [['ID','Type','Revision','Updated UTC','Content'], ...rows.map(row =>
-    [row.id,row.kind,row.revision,row.updatedAt,JSON.stringify(row.value)])].map(row => row.map(csvCell).join(',')).join('\r\n');
+  return [['ID','Type','Revision','Updated UTC','Content','Status'], ...rows.map(row =>
+    [row.id,row.kind,row.revision,row.updatedAt,JSON.stringify(row.value),recordStatus(row)])].map(row => row.map(csvCell).join(',')).join('\r\n');
 }
 export function exportMarkdown(rows) {
   const escape = text => String(text).replace(/[\\\x60*_[\]{}()<>#!|~&]/g, '\\$&');
-  return '# Academy device records\n\n' + rows.map(row => '## ' + escape(row.kind) + ' · ' + escape(row.id) +
-    '\n\n' + JSON.stringify(row.value, null, 2).split('\n').map(line => '    ' + line).join('\n')).join('\n\n');
+  return '# Academy device records\n\n' + rows.map(row => {
+    const heading = '## ' + escape(row.kind) + ' · ' + escape(row.id);
+    const metadata = recordStatus(row) + ' · Revision ' + row.revision + ' · Updated UTC ' + row.updatedAt;
+    const content = row.tombstone ? '' :
+      '\n\n' + JSON.stringify(row.value, null, 2).split('\n').map(line => '    ' + line).join('\n');
+    return heading + '\n\n' + metadata + content;
+  }).join('\n\n');
 }

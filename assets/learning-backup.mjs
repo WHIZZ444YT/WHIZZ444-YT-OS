@@ -31,6 +31,12 @@ if (panel) {
       ? 'Offline. Device storage remains separate from cloud sync.'
       : 'Online. Backups are handled by this browser.';
   }
+  function recordSummary(rows) {
+    const deleted = rows.filter(row => row.tombstone).length;
+    const saved = rows.length - deleted;
+    return saved + (saved === 1 ? ' saved record' : ' saved records') +
+      (deleted ? ' · ' + deleted + (deleted === 1 ? ' deletion marker' : ' deletion markers') : '');
+  }
   function context(data) {
     recovery.hidden = !data.recovery;
     if (data.recovery) find('recovery-counts').textContent = data.recovery.count + ' restored records · ' +
@@ -60,7 +66,7 @@ if (panel) {
       actions.disabled = false;
       context(data);
       say((owner === 'guest' ? 'Guest device profile.' : 'Signed-in account device profile.') +
-        ' ' + data.backup.records.length + ' saved records.' +
+        ' ' + recordSummary(data.backup.records) + '.' +
         (data.excluded ? ' ' + data.excluded + ' unreadable or unsupported records were left in storage.' : ''));
     } catch {
       if (current(state)) say('Could not open this device profile. Check your connection or storage and retry.');
@@ -108,7 +114,7 @@ if (panel) {
         download(payload,'application/json','json');
       } else if (format === 'csv') download(exportCsv(rows),'text/csv;charset=utf-8','csv');
       else download(exportMarkdown(rows),'text/markdown;charset=utf-8','md');
-      say('Download requested for ' + rows.length + ' saved device records.' +
+      say('Download requested for ' + recordSummary(rows) + '.' +
         (data.excluded ? ' ' + data.excluded + ' unreadable or unsupported records were excluded.' : ''));
     });
   });
