@@ -1054,7 +1054,8 @@ async function getPublisherSchedule(env,key,loader,metadata){
   const failure=hasSnapshot
    ?{...previous,status:"stale",last_error:`${metadata.provider} refresh failed; showing the last successful publisher snapshot.`,last_error_code:errorCode,retry_at}
    :unavailable(errorCode,retry_at);
-  const ttl=hasSnapshot?Math.min(60*60,remaining):60*60;
+  // Preserve the original snapshot deadline even when no one requests a retry for an hour.
+  const ttl=hasSnapshot?remaining:60*60;
   if(ttl>=60)await env.SNAPSHOTS.put(key,JSON.stringify(failure),{expirationTtl:ttl});
   return{snapshot:failure,status:hasSnapshot?200:502,retryAfter:300};
  }
