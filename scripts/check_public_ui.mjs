@@ -504,6 +504,24 @@ try {
   assert.equal(await resume.getAttribute('href'), first);
   await learning.close();
 
+  const timed = await fixturePage({ viewport: { width: 320, height: 900 } });
+  try {
+    await timed.goto(site + '/ict-futures/academy/liquidity.html');
+    await timed.bringToFront();
+    await timed.evaluate(() => Object.defineProperty(performance, 'now', { value: () => window.studyClock ?? 0 }));
+    await timed.getByRole('button', { name: 'Start study timer' }).press('Enter');
+    const elapsed = timed.getByRole('timer', { name: 'Elapsed study time' });
+    await elapsed.waitFor();
+    assert.equal(await elapsed.innerText(), '00:00');
+    await timed.evaluate(() => { window.studyClock = 37000; });
+    await timed.getByText('00:37', { exact: true }).waitFor();
+    await timed.getByRole('button', { name: 'Stop study timer' }).press('Enter');
+    await timed.getByText('Study time saved on this device.', { exact: true }).waitFor();
+    assert.ok(await elapsed.isHidden());
+  } finally {
+    await timed.close();
+  }
+
   const completion = await fixturePage({ viewport: { width: 320, height: 900 } });
   try {
     const id = 'listed-futures-market-basics';

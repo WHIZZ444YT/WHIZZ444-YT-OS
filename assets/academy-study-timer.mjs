@@ -6,16 +6,40 @@ export function installStudyTimer(panel, ownerFor, sessionToken, sessionKey) {
   const button = document.createElement('button');
   const status = document.createElement('p');
   button.type = 'button';
+  button.className = 'primary-button';
   button.textContent = 'Start study timer';
   status.setAttribute('role', 'status');
   status.textContent = 'The timer saves active time on this device when stopped, when you leave the lesson, or after a minute without input.';
-  panel.prepend(button, status);
+  const controls = document.createElement('div');
+  controls.className = 'academy-study-timer';
+  const timer = document.createElement('span');
+  timer.setAttribute('role', 'timer');
+  timer.setAttribute('aria-label', 'Elapsed study time');
+  timer.hidden = true;
+  controls.append(button, timer);
+  panel.prepend(controls, status);
 
   let entry;
   let busy = false;
   let idle;
+  let tick;
 
-  function reset() {
+  function elapsedMs(current) {
+    return Math.floor(Math.min(performance.now(), current.lastInput + idleAfter) - current.started);
+  }
+
+  function refresh() {
+    if (!entry || entry.operation) return;
+    const seconds = Math.floor(elapsedMs(entry) / 1000);
+    timer.textContent = [Math.floor(seconds / 60), seconds % 60]
+      .map(part => String(part).padStart(2, '0')).join(':');
+  }
+
+  function reset(message = 'Study timer stopped because the session changed.') {
+    clearInterval(tick);
+    timer.hidden = true;
+    timer.textContent = '';
+    status.textContent = message;
     clearTimeout(idle);
     entry?.store.close();
     entry = undefined;
@@ -25,7 +49,9 @@ export function installStudyTimer(panel, ownerFor, sessionToken, sessionKey) {
   function activity() {
     if (!entry || entry.operation || !document.hasFocus() || document.hidden) return;
     if (sessionToken() !== entry.token) { reset(); return; }
-    entry.lastInput = performance.now();
+    const now = performance.now();
+    if (now - entry.lastInput >= idleAfter) { stop(); return; }
+    entry.lastInput = now;
     clearTimeout(idle);
     idle = setTimeout(stop, idleAfter);
   }
@@ -36,8 +62,10 @@ export function installStudyTimer(panel, ownerFor, sessionToken, sessionKey) {
     clearTimeout(idle);
     const current = entry;
     if (!current.operation) {
-      const elapsed = Math.min(performance.now(), current.lastInput + idleAfter) - current.started;
-      if (elapsed <= 0) { reset(); return; }
+      clearInterval(tick);
+      refresh();
+      const elapsed = elapsedMs(current);
+      if (elapsed <= 0) { reset('No study time recorded.'); return; }
       const id = crypto.randomUUID();
       current.operation = {
         id, opId: id, kind: 'study-interval', revision: 0, value: {
@@ -52,8 +80,7 @@ export function installStudyTimer(panel, ownerFor, sessionToken, sessionKey) {
       const result = await current.store.save(current.operation);
       if (entry !== current || sessionToken() !== current.token) return;
       if (result.status !== 'saved') throw new Error('Study interval could not be saved');
-      status.textContent = 'Study time saved on this device.';
-      reset();
+      reset('Study time saved on this device.');
     } catch {
       if (entry !== current || sessionToken() !== current.token) return;
       button.textContent = 'Retry saving study time';
@@ -76,6 +103,9 @@ export function installStudyTimer(panel, ownerFor, sessionToken, sessionKey) {
       const started = performance.now();
       entry = { token, store, started, lastInput: started, wallTime: Date.now() };
       activity();
+      refresh();
+      timer.hidden = false;
+      tick = setInterval(refresh, 1000);
       button.textContent = 'Stop study timer';
       status.textContent = 'Study timer running.';
     } catch {
@@ -94,7 +124,6 @@ export function installStudyTimer(panel, ownerFor, sessionToken, sessionKey) {
   window.addEventListener('storage', event => {
     if ((event.key === sessionKey || !event.key) && entry && sessionToken() !== entry.token) {
       reset();
-      status.textContent = 'Study timer stopped because the session changed.';
     }
   });
 }

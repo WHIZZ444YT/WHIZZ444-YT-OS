@@ -199,3 +199,6 @@
   .os-study .lesson-hero,.os-study .lesson-workspace-grid {grid-template-columns: minmax(0,1fr)}
   .os-study .academy-lesson-outline {position: static; max-height: none}
 }
+.academy-study-timer {display: flex; flex-wrap: wrap; align-items: center; gap: 12px}
+.academy-study-timer button {min-height: 44px; margin: 0; cursor: pointer}
+.academy-study-timer [role="timer"] {font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums}
