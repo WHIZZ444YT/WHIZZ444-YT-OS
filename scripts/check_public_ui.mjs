@@ -1072,9 +1072,22 @@ try {
     await discovery.getByRole('link', { name: /Search YouTube/ }).first().waitFor();
     assert.equal(await panel.locator('[data-resource-direct] article:visible').count(), 0);
     await library.goto(site + '/academy/podcasts/');
+    const verifyResourceCard = async () => {
+      const card = panel.locator('[data-resource-card]:visible').first();
+      const title = await card.locator('h3').innerText();
+      const source = card.locator('[data-resource-open]');
+      assert.ok(await card.getByRole('link', { name: (await source.evaluate(el => el.firstChild.textContent)) + ' · ' + title }).isVisible());
+      assert.ok((await source.boundingBox()).height >= 44);
+      assert.ok(await card.locator('dt').filter({ hasText: 'Source check date' }).evaluate(term => {
+        const value = term.nextElementSibling;
+        return value.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(value).lineHeight));
+      }));
+    };
+    await verifyResourceCard();
     await panel.getByLabel('Format', { exact: true }).selectOption({ label: 'Clip' });
     assert.equal(await panel.locator('[data-resource-card]:visible').count(), 2);
     await library.goto(site + '/academy/mentors/');
+    await verifyResourceCard();
     await creator.selectOption({ label: 'TTrades' });
     const mentor = panel.locator('[data-resource-card]:visible');
     assert.equal(await mentor.count(), 1);
