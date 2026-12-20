@@ -180,6 +180,8 @@
       text.append(addClass("h3", "", item.display_name || item.name));
       text.append(addClass("p", "", item.notes || item.purpose || "ICT practitioner reference; review contract fit."));
       const times = addClass("div", "sessions-window-time", `${start.local} – ${end.local}`);
+      const dates = window.ICTSessionTime.formatWindowDates(start.result.epochMs, end.result.epochMs, zone());
+      if (dates) times.append(addClass("small", "sessions-window-dates", dates + " · " + zone()));
       times.append(addClass("small", "", `${start.ny} → ${end.ny}`));
       const footer = addClass("div", "sessions-window-state");
       footer.append(addClass("span", "", item.evidence_label || item.evidence || "ICT PRACTITIONER CONVENTION"));

@@ -56,3 +56,12 @@ test('invalid IANA zones and wall-clock values are rejected', () => {
   assert.throws(() => time.resolveWallTime('2026-03-01', '24:00', 'America/New_York'), RangeError);
   assert.throws(() => time.resolveWallTime('2026-03-01', '08:30', 'Not/A_Zone'), RangeError);
 });
+
+test('Session dates follow the display zone across midnight, year boundaries and DST', () => {
+  const range = (a, b, zone) => time.formatWindowDates(Date.parse(a), Date.parse(b), zone, 'en-US');
+  const start = '2027-01-01T01:00Z', end = '2027-01-01T05:00Z';
+  assert.equal(range(start, end, 'America/New_York'), 'Dec 31, 2026 → Jan 1, 2027');
+  assert.equal(range(start, end, 'Asia/Kolkata'), 'Jan 1, 2027');
+  assert.equal(range('2026-07-05T00:00Z', '2026-07-05T04:00Z', 'Asia/Kolkata'), 'Jul 5, 2026');
+  assert.equal(time.formatWindowDates(null, Date.parse(end), 'UTC'), null);
+});

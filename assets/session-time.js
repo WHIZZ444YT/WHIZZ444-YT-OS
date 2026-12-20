@@ -68,10 +68,18 @@
     return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`;
   }
 
+  function formatWindowDates(start, end, timeZone, locale) {
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+    const formatter = new Intl.DateTimeFormat(locale, { timeZone, dateStyle: 'medium' });
+    const first = formatter.format(start);
+    const last = formatter.format(end);
+    return first === last ? first : `${first} → ${last}`;
+  }
+
   function formatInZone(epochMs, timeZone, locale = 'en-IN') {
     if (!Number.isFinite(epochMs)) return null;
     return new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(epochMs));
   }
 
-  return { partsInZone, offsetMinutesInZone, resolveWallTime, addDays, formatInZone };
+  return { partsInZone, offsetMinutesInZone, resolveWallTime, addDays, formatWindowDates, formatInZone };
 });
