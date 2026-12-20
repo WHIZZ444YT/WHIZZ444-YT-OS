@@ -862,7 +862,7 @@ def build():
                         f'<div class="os-spec-grid">{micro_rows}</div>'
                         f'<div class="os-contract-spec-source">{micro_link}</div></section>')
         contract_cards.append(
-            f'<article id="{escape(str(m.get("id","")))}" class="os-contract-spec-card" data-family="{escape(str(m.get("id","")), quote=True)}" data-exchange="{escape(exchange, quote=True)}" data-search="{escape((str(m.get("id",""))+" "+str(m.get("label",""))+" "+exchange+" "+str((m.get("microSpec") or {}).get("symbol", ""))).lower(), quote=True)}"><div class="os-contract-spec-head"><div><span class="os-eyebrow">{escape(exchange or "Exchange")} · {escape(str(m.get("tier","")))}</span><h3>{escape(str(m.get("label","Futures family")))}</h3></div><span class="os-state-chip warn">PARTIAL · SOURCED CORE</span></div>'
+            f'<article id="{escape(str(m.get("id","")))}" class="os-contract-spec-card" data-micro="{escape(str(micro.get("symbol", "")).lower(), quote=True)}" data-family="{escape(str(m.get("id","")), quote=True)}" data-exchange="{escape(exchange, quote=True)}" data-search="{escape((str(m.get("id",""))+" "+str(m.get("label",""))+" "+exchange+" "+str((m.get("microSpec") or {}).get("symbol", ""))).lower(), quote=True)}"><div class="os-contract-spec-head"><div><span class="os-eyebrow">{escape(exchange or "Exchange")} · {escape(str(m.get("tier","")))}</span><h3>{escape(str(m.get("label","Futures family")))}</h3></div><span class="os-state-chip warn">PARTIAL · SOURCED CORE</span></div>'
             f'<p class="os-spec-review-note">Contract unit and outright tick fields were checked against an official source on {escape(checked_at)}. See the listed-contract section for date availability. Full lifecycle sign-off remains incomplete.</p>'
             f'<div class="os-spec-grid">{spec_rows}</div><div class="os-contract-spec-source">{official_link}{calendar_links}</div>{month_snapshot}{pending_note}{micro_html}</article>'
         )
@@ -870,13 +870,53 @@ def build():
     date_availability = ('Approved snapshots show publisher-listed dates for covered contracts.' if lifecycle_approved else 'No exchange contract-month dates are currently configured for public display.')
     body+=f'<section class="content-section os-contract-warning"><h2>Contract date display is rights-gated</h2><p>{date_availability} Public availability or a free source does not establish redistribution permission. The registry links to official CME and ICE sources so users can check the exact listed contract. A licensed snapshot may be added only after a human reviewer verifies the public display rights and source scope. Risk estimates remain conditional.</p></section>'
     exchange_options=''.join(f'<option value="{escape(x, quote=True)}">{escape(x)}</option>' for x in sorted({str(m.get("exchange") or "") for m in mdata if m.get("exchange")}))
-    body+='<section class="content-section os-contract-controls" aria-label="Filter contract families"><label for="contractSpecSearch">Find a family<input id="contractSpecSearch" type="search" placeholder="Search NQ, Gold, Micro…" autocomplete="off"></label><label for="contractSpecExchange">Exchange<select id="contractSpecExchange"><option value="all">All exchanges</option>'+exchange_options+'</select></label><span id="contractSpecCount" class="sessions-result-count" role="status" aria-live="polite">15 of 15 families</span></section>'
+    body+=f"""<section class="content-section os-contract-controls" aria-label="Filter contract families">
+      <label for="contractSpecSearch">Find a family
+        <input id="contractSpecSearch" type="search" placeholder="Symbol, name or Micro" autocomplete="off" aria-describedby="contractSpecHint">
+      </label>
+      <label for="contractSpecExchange">Exchange
+        <select id="contractSpecExchange"><option value="all">All exchanges</option>{exchange_options}</select>
+      </label>
+      <button type="button" id="contractSpecReset">Reset filters</button>
+      <p id="contractSpecHint">Compare families by separating symbols with commas, for example NQ, ES.</p>
+      <span id="contractSpecCount" class="sessions-result-count" role="status" aria-live="polite">{len(mdata)} of {len(mdata)} families</span>
+    </section>"""
     schedule_coverage=lifecycle_data.get('coverage') or {}
     schedule_rows=int(schedule_coverage.get('contractMonthRows') or 0)
     body+=f'<section class="content-section os-contract-coverage"><div><span class="os-eyebrow">LICENSED CONTRACT-MONTH SCHEDULE</span><strong>{int(schedule_coverage.get("familiesWithCurrentOrFutureRows") or 0)} / {int(schedule_coverage.get("familyCount") or 15)} families · {schedule_rows} rows</strong><p>{("Authorized snapshot date: "+escape(str(lifecycle_snapshot_date))+". The snapshot does not refresh automatically. ") if lifecycle_data.get("rightsStatus")=="approved-public-display" else "No schedule rows are configured for public display. The complete roadmap still requires hours, holiday exceptions, effective revisions and roll-policy review."}Full lifecycle sign-off remains 0 / 15 until all required lifecycle fields are reviewed.</p><a class="os-source-link" href="/data/contract-lifecycle.json">View lifecycle-data availability (JSON) ↗</a></div><a class="text-link" href="https://www.cmegroup.com/tools-information/calendars/expiration-calendar.html" target="_blank" rel="noopener noreferrer">CME expiry calendar ↗</a></section>'
     body+='<section class="os-contract-spec-grid">'+''.join(contract_cards)+'</section>'
     body+='<section class="content-section"><h2>How a lifecycle record becomes verified</h2><ol class="os-lifecycle-steps"><li>Confirm that the exact source, fields, market and public website display are covered by current written rights.</li><li>Import a dated source snapshot with the private rights manifest kept outside the public repository.</li><li>Review exact contract-month trade, notice, delivery and settlement fields against the permitted official source.</li><li>Reconcile product hours, breaks, holiday overrides, rule revisions and cutoff times.</li><li>Document a separate roll policy and reviewer evidence; keep the family PARTIAL until every required field is supported.</li></ol><p>The site does not scrape exchange pages. Its importer has no network access, requires an owner-approved public-display rights manifest, rejects stale or incomplete inputs and publishes only an allowlisted snapshot. This mechanical check does not independently prove the license or validate the source values. No expiry is inferred from generic weekday rules.</p><a class="text-link" href="/data-health/">Review data and source status →</a></section>'
-    body+='<script>(()=>{const search=document.getElementById("contractSpecSearch"),exchange=document.getElementById("contractSpecExchange"),count=document.getElementById("contractSpecCount"),cards=[...document.querySelectorAll(".os-contract-spec-card")];function apply(){const q=(search.value||"").trim().toLowerCase(),x=exchange.value;let visible=0;for(const card of cards){const show=(!q||card.dataset.search.includes(q))&&(x==="all"||card.dataset.exchange===x);card.hidden=!show;if(show)visible++;}count.textContent=`${visible} of ${cards.length} families`; }search.addEventListener("input",apply);exchange.addEventListener("change",apply);})();</script>'
+    body+="""<script>(() => {
+      const search = document.getElementById("contractSpecSearch");
+      const exchange = document.getElementById("contractSpecExchange");
+      const count = document.getElementById("contractSpecCount");
+      const cards = [...document.querySelectorAll(".os-contract-spec-card")];
+      const symbols = new Set(cards.flatMap(({dataset}) => [dataset.family, dataset.micro]).filter(Boolean));
+      function apply() {
+        const terms = search.value.toLowerCase().split(",").map(term => term.trim()).filter(Boolean);
+        let visible = 0;
+        for (const card of cards) {
+          const data = card.dataset;
+          const matches = !terms.length || terms.some(term => {
+            if (term === "micro") return Boolean(data.micro);
+            if (symbols.has(term)) return data.family === term || data.micro === term;
+            return data.search.includes(term);
+          });
+          card.hidden = !matches || (exchange.value !== "all" && data.exchange !== exchange.value);
+          if (!card.hidden) visible++;
+        }
+        count.textContent = visible ? `${visible} of ${cards.length} families` : "No matching families. Try another symbol or reset filters.";
+      }
+      search.addEventListener("input", apply);
+      exchange.addEventListener("change", apply);
+      document.getElementById("contractSpecReset").addEventListener("click", () => {
+        search.value = "";
+        exchange.value = "all";
+        apply();
+        search.focus();
+      });
+      apply();
+    })();</script>"""
     write(DIST/'contract-specs/index.html',shell('Contract Specs & Expiry | Futures Intelligence OS','Futures contract reference registry with explicit verification status and expiry-data coverage.',body,'/contract-specs/'))
 
     # Session references are conventions; official publisher schedules are fetched through the edge gateway at runtime.

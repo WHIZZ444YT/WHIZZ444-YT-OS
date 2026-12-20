@@ -12,11 +12,14 @@ function mountFilter() {
   const controls = {
     contractSpecSearch: { value: '', handlers: {}, addEventListener(name, callback) { this.handlers[name] = callback; } },
     contractSpecExchange: { value: 'all', handlers: {}, addEventListener(name, callback) { this.handlers[name] = callback; } },
+    contractSpecReset: { handlers: {}, addEventListener(name, callback) { this.handlers[name] = callback; } },
     contractSpecCount: { textContent: '15 of 15 families' },
   };
+  controls.contractSpecSearch.focus = () => { controls.focused = true; };
   const cards = markets.map((market) => ({
     dataset: {
       search: `${market.id} ${market.label} ${market.exchange} ${market.microSpec?.symbol || ''}`.toLowerCase(),
+      family: market.id, micro: (market.microSpec?.symbol || '').toLowerCase(),
       exchange: market.exchange,
     },
     hidden: false,
@@ -44,4 +47,30 @@ test('contract family exchange filter returns the ICE family and updates the cou
   controls.contractSpecExchange.handlers.change();
   assert.deepEqual(cards.filter((card) => !card.hidden).map((card) => card.dataset.search.split(' ')[0]), ['dx']);
   assert.equal(controls.contractSpecCount.textContent, '1 of 15 families');
+});
+
+test('exact symbols avoid incidental matches and comparison deduplicates aliases', () => {
+  const { controls, cards } = mountFilter();
+  const search = value => {
+    controls.contractSpecSearch.value = value;
+    controls.contractSpecSearch.handlers.input();
+    return cards.filter(card => !card.hidden).map(card => card.dataset.family);
+  };
+  assert.deepEqual(search('ES'), ['es']);
+  assert.deepEqual(search(' NQ, mes, nq, '), ['nq', 'es']);
+  assert.deepEqual(search('Micro'), markets.filter(m => m.microSpec?.symbol).map(m => m.id));
+  assert.deepEqual(search('Gold'), ['gc']);
+});
+
+test('an empty comparison offers a reset and restores keyboard focus', () => {
+  const { controls, cards } = mountFilter();
+  controls.contractSpecSearch.value = 'MGC, CL';
+  controls.contractSpecExchange.value = 'ICE US';
+  controls.contractSpecExchange.handlers.change();
+  assert.match(controls.contractSpecCount.textContent, /No matching families/);
+  controls.contractSpecReset.handlers.click();
+  assert.ok(controls.focused);
+  assert.equal(controls.contractSpecSearch.value, '');
+  assert.equal(controls.contractSpecExchange.value, 'all');
+  assert.ok(cards.every(card => !card.hidden));
 });

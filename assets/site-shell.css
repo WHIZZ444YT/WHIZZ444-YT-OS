@@ -2094,3 +2094,15 @@ body .os-sidebar .os-automation-link:hover {border-color: var(--collective-lime)
   }
   .os-main-column :is(th,td) {white-space:normal;overflow-wrap:anywhere}
 }
+
+.os-contract-controls label { color: var(--os-text); font-size: .875rem; }
+.os-contract-controls :is(input, select, button) {
+  min-height: 44px; font-size: 1rem; border-radius: 8px;
+  background: var(--os-bg); color: var(--os-text); border: 1px solid var(--os-muted);
+}
+.os-contract-controls button {
+  padding: 8px 16px; cursor: pointer; font-weight: 700;
+  background: var(--os-primary-fill); color: var(--os-primary-ink); border-color: var(--os-primary-fill);
+}
+.os-contract-controls :focus-visible { outline: 2px solid var(--os-focus); outline-offset: 3px; }
+#contractSpecHint, #contractSpecCount { grid-column: 1 / -1; margin: 0; font-size: .875rem; white-space: normal; }
