@@ -2230,12 +2230,21 @@ try {
       event_id:"timed",title:"Fixture payroll release",scheduled_at_utc:"2099-11-06T13:30:00Z",
       scheduled_date:"2099-11-06",scheduled_timezone:"America/New_York",schedule_status:"scheduled"
     }] : [];
-    return route.fulfill({json:{status:"fresh",events:rows}});
+    return route.fulfill({json:{status:"fresh",events:rows,retrieved_at:"2026-12-20T22:30:00Z"}});
   });
   await calendarPage.goto(site + "/sessions/#calendar");
   await calendarPage.locator("#sessionsRange").selectOption("all");
   await calendarPage.getByText("Fixture payroll release").waitFor();
   assert.match(await calendarPage.locator("#sessionsFeedState").innerText(),/PARTIAL/);
+  const calendarZone = calendarPage.locator("#sessionsTimezone");
+  const retrieval = calendarPage.locator("#sessionsRetrievedAt");
+  await calendarZone.selectOption("UTC");
+  const utcLabel = await retrieval.locator("time").first().innerText();
+  await calendarZone.selectOption("Asia/Kolkata");
+  assert.match(await retrieval.innerText(), /Asia\/Kolkata/);
+  assert.notEqual(await retrieval.locator("time").first().innerText(), utcLabel);
+  assert.equal(await retrieval.locator("time").first().getAttribute("datetime"), "2026-12-20T22:30:00.000Z");
+  await calendarZone.selectOption("browser");
   await calendarPage.locator("#sessionsPublisher").selectOption("FOMC");
   const meeting = calendarPage.locator(".sessions-event-card");
   assert.equal(await meeting.count(),1);

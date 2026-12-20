@@ -198,6 +198,23 @@
     }
   }
 
+  function renderRetrievals() {
+    if (!snapshot) return;
+    const root = $("sessionsRetrievedAt");
+    const displayZone = zone();
+    root.replaceChildren(addClass("strong", "", `Publisher retrievals · ${displayZone}`));
+    for (const source of snapshot.sources) {
+      const row = addClass("span", "sessions-retrieval");
+      const instant = source.retrieved_at ? new Date(source.retrieved_at) : null;
+      const valid = instant && Number.isFinite(instant.getTime());
+      const stamp = valid ? addClass("time", "", timeLabel(instant, displayZone)) : addClass("span", "", "not supplied");
+      if (valid) stamp.dateTime = instant.toISOString();
+      const basis = source.source_timezone || (source.id === "FOMC" ? "date only" : "not supplied");
+      row.append(addClass("b", "", source.id), stamp, addClass("span", "", "Source basis · " + basis));
+      root.append(row);
+    }
+  }
+
   async function loadCalendar() {
     const button = $("sessionsRefresh"); button.disabled = true; button.textContent = "Refreshing…";
     $("sessionsLiveState").textContent = "Contacting the configured Worker for official publisher schedules.";
@@ -233,16 +250,10 @@
       const partialFeeds = ready.some(feed => feed.data.status === "partial");
       const partialCoverage = ready.length < settled.length || partialFeeds || invalidDates > 0;
       const incomplete = partialCoverage || staleFeeds.length > 0;
-      snapshot = { status: incomplete ? (partialCoverage ? "partial" : "stale") : "fresh", events, event_count: events.length, sources: ready.map(feed => ({ id: feed.id, status: feed.data.status, retrieved_at: feed.data.retrieved_at })) };
+      snapshot = { status: incomplete ? (partialCoverage ? "partial" : "stale") : "fresh", events, event_count: events.length, sources: ready.map(feed => ({ id: feed.id, status: feed.data.status, retrieved_at: feed.data.retrieved_at, source_timezone: feed.data.source_timezone })) };
       const providerSummary = ready.map(feed => `${feed.id} ${String(feed.data.status || "unknown").toUpperCase()} · ${feed.data.event_count ?? feed.data.events?.length ?? 0} events`).join(" · ");
       setFeedState(incomplete ? (partialCoverage ? "PARTIAL SOURCE COVERAGE" : "STALE PUBLISHER SNAPSHOT") : "OFFICIAL SCHEDULE SNAPSHOTS AVAILABLE", `${providerSummary} · these sources do not form a complete global macro calendar.`, incomplete ? "warn" : "");
-      const retrievals = ready.map(feed => {
-        const retrieved = feed.data.retrieved_at ? new Date(feed.data.retrieved_at) : null;
-        const label = retrieved && !Number.isNaN(retrieved.getTime()) ? timeLabel(retrieved, zone()) : "not supplied";
-        const sourceZone = feed.data.source_timezone || (feed.id === "FOMC" ? "date only" : "not supplied");
-        return `${feed.id}: ${label} · source time basis ${sourceZone}`;
-      });
-      $("sessionsRetrievedAt").textContent = `Publisher retrievals: ${retrievals.join(" · ")}`;
+      renderRetrievals();
       $("sessionsLiveState").textContent = incomplete ? `${failedCount ? `${failedCount} of ${settled.length} publisher feeds could not be loaded.` : partialFeeds ? "At least one publisher snapshot reports partial coverage." : staleFeeds.length ? "At least one publisher snapshot is stale." : "Some publisher dates were invalid."} Verify every event at its issuer before relying on the schedule.` : "Official BLS, EIA, CFTC, Federal Reserve, ECB, Bank of England, Bank of Canada, RBA and BEA schedules are included. ECB, FOMC and RBA entries are date-only; BEA dates include publisher-supplied UTC times. Verify issuer revisions. Forecasts and actual values are not supplied.";
       if (invalidDates) $("sessionsLiveState").textContent += " Invalid date ranges excluded: " + invalidDates + ".";
       $("sessionsLiveState").dataset.tone = incomplete ? "warn" : "";
@@ -284,7 +295,7 @@
   }
 
   $("sessionsTimezone").value = "browser";
-  $("sessionsTimezone").addEventListener("change", () => { updateClock(); renderEvents(); renderWindows(); });
+  $("sessionsTimezone").addEventListener("change", () => { updateClock(); renderEvents(); renderWindows(); renderRetrievals(); });
   $("sessionsRange").addEventListener("change", renderEvents);
   $("sessionsPublisher").addEventListener("change", renderEvents);
   const family = $("sessionsFamily");
