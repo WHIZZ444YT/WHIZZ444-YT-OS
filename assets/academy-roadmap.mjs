@@ -86,10 +86,26 @@ function mount(root) {
     } finally { clearTimeout(timeout); store?.close(); }
   }
 
+  const savedMessage = 'Saved on this device.';
+  const unsavedMessage = 'Unsaved changes. Select Save study goals to keep them on this device.';
+  function showGoalState() {
+    const saved = goals && !goals.tombstone ? goals.value : null;
+    const unchanged = saved
+      ? daily.valueAsNumber === saved.daily && weekly.valueAsNumber === saved.weekly
+      : !daily.value && !weekly.value;
+    const message = unchanged ? (saved ? savedMessage : '') : unsavedMessage;
+    if (goalStatus.textContent !== message) goalStatus.textContent = message;
+  }
+
+  form.addEventListener('input', () => {
+    // Keep conflict and retry instructions visible until the next save.
+    if (principal && ['', savedMessage, unsavedMessage].includes(goalStatus.textContent)) showGoalState();
+  });
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const current = principal;
-    if (!current || sessionToken() !== current.token || !form.reportValidity()) return;
+    if (saveButton.disabled || !current || sessionToken() !== current.token || !form.reportValidity()) return;
     saveButton.disabled = true;
     const values = { daily: daily.valueAsNumber, weekly: weekly.valueAsNumber };
     const revision = goals?.revision ?? 0;
@@ -107,8 +123,8 @@ function mount(root) {
       if (principal !== current || sessionToken() !== current.token) return;
       pendingGoal = null;
       goals = result.record || result.current;
-      goalStatus.textContent = result.status === 'saved' ? 'Saved on this device.'
-        : 'Goals changed in another tab. Your values are still here. Save again to use them.';
+      if (result.status === 'saved') showGoalState();
+      else goalStatus.textContent = 'Goals changed in another tab. Your values are still here. Save again to use them.';
     } catch {
       if (principal === current) goalStatus.textContent = 'Could not save your goals. Try again.';
     } finally {

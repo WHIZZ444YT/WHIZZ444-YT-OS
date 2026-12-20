@@ -594,9 +594,23 @@ try {
   await goals.getByLabel('Activities per week').fill('5');
   await goals.getByRole('button', {name:'Save study goals'}).press('Enter');
   await goals.getByText('Saved on this device.').waitFor();
+  const goalStatus = goals.getByRole('status');
+  await goals.getByLabel('Activities per week').fill('6');
+  assert.match(await goalStatus.innerText(), /Unsaved changes/);
+  await goals.getByLabel('Activities per week').fill('5');
+  assert.equal(await goalStatus.innerText(), 'Saved on this device.');
+  // Edit again before the asynchronous save completes.
+  await goals.evaluate(form => {
+    form.requestSubmit();
+    form.elements.daily.value = '3';
+    form.elements.daily.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await goals.locator('button:enabled').waitFor();
+  assert.match(await goalStatus.innerText(), /Unsaved changes/);
   await roadmap.setViewportSize({ width: 1440, height: 900 });
   await roadmap.reload();
   await goals.waitFor();
+  assert.equal(await goals.getByLabel('Activities per study day').inputValue(), '2');
   assert.equal(await goals.getByLabel('Activities per week').inputValue(), '5');
   assert.equal(new URL(roadmap.url()).hash, '#chart-practice');
   await roadmap.goBack();
