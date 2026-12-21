@@ -1906,6 +1906,52 @@ try {
   }
   await terminalActions.close();
 
+  {
+    const p = await fixturePage();
+    const act = button => button.press('Enter');
+    await p.route('**/assets/runtime-config.js', r=>r.fulfill({contentType:'application/javascript',body:"window.FINANCE_OS_CONFIG={supabaseUrl: location.origin+'/mock',supabaseAnonKey:'fixture'}"}));
+    await p.addInitScript(()=>localStorage.setItem('finance-os-supabase-session-v1',JSON.stringify({access_token:'fixture',refresh_token:'fixture',expires_at:Math.floor(Date.now()/1000)+3600})));
+    const requests = [];
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const lists = [{id:'first',name:'Existing'}];
+    const items = [];
+    await p.route('**/mock/**', async route => {
+      const request = route.request();
+      const table = new URL(request.url()).pathname.split('/').pop();
+      if (['POST','PATCH'].includes(request.method())) {
+        requests.push(table);
+        await pending;
+        const row = {id:'added',...request.postDataJSON()};
+        if (table === 'watchlists') lists.push(row);
+        else if (request.method() === 'POST') items.push(row);
+        else items[0] = row;
+        return route.fulfill({json:[row]});
+      }
+      const json = table === 'user' ? {id:'fixture',email:'test@example.invalid'}
+        : table === 'watchlists' ? lists : table === 'watchlist_items' ? items : [];
+      return route.fulfill({json});
+    });
+    await p.goto(site+'/account/#watchlists');
+    const name = p.locator('#newListName');
+    await name.fill('Index research');
+    const create = p.locator('#createListForm');
+    await act(create.locator('button'));
+    await create.evaluate(form => form.requestSubmit());
+    assert.equal(await create.getAttribute('aria-busy'), 'true');
+    assert.ok(await create.locator('button').isDisabled());
+    release();
+    await p.locator('.watchlist-cloud-card').filter({hasText:'Index research'}).waitFor();
+    assert.deepEqual(requests, ['watchlists']);
+    const item = p.locator('#addItemForm');
+    await p.locator('#itemMarket').fill('ESH7');
+    await p.locator('#itemExpiry').fill('2027-03-19');
+    await item.evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
+    await p.locator('[data-edit-item="added"]').waitFor();
+    assert.deepEqual(requests, ['watchlists','watchlist_items']);
+    await p.close();
+  }
+
   const contractNews = await fixturePage();
   await contractNews.route('**/assets/runtime-config.js', route => route.fulfill({
     contentType: 'application/javascript',

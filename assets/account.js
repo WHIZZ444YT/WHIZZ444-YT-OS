@@ -524,10 +524,54 @@ function renderLists(){
   const zone=S.profile.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone,today=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   $("tab-watchlists").insertAdjacentHTML("beforeend","<article class='workspace-card'><h3>Contract expiry and roll review</h3><p>Expiry dates are user-entered. Verify first-notice, last-trade and roll dates against the exchange calendar; no contract calendar is connected.</p>"+(S.items.length?"<div class='compact-rows'>"+S.items.map(x=>{const expiry=x.expiry_date?(x.expiry_date<today?"Expired · "+x.expiry_date:"Expiry entered · "+x.expiry_date):"Expiry not recorded",state=x.expiry_date&&x.expiry_date<today?"Expired · user-entered date":x.is_active===false?"Marked inactive":x.is_active===true?"Marked active":"Status not set";return "<div class='compact-row'><div><b>"+H(x.market_id)+(x.continuous_alias?" · alias "+H(x.continuous_alias):"")+"</b><small>"+H(state)+" · "+H(expiry)+" · "+H(x.preferred_session||"Session not set")+" · "+H(x.selected_data_source||"Source not selected")+"</small></div></div>";}).join("")+"</div>":"<div class='empty-cloud'>No saved contracts yet.</div>")+"</article>");
 }
-async function createList(e){e.preventDefault();const name=$("newListName").value.trim();if(!name)return;try{await api("/rest/v1/watchlists",{method:"POST",headers:{Prefer:"return=minimal"},body:{user_id:S.user.id,name,updated_at:new Date().toISOString()}});await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
+async function submitWatchlist(form,write,editing=false){
+  if(form.getAttribute("aria-busy")==="true")return;
+  const owner=S.user?.id;
+  if(!owner)return;
+  const active=()=>form.isConnected&&S.user?.id===owner;
+  const button=form.querySelector(".account-primary-button");
+  const label=button.textContent;
+  const controls=[...form.elements].filter(control=>!control.disabled);
+  form.querySelector('[role="alert"]')?.remove();
+  form.setAttribute("aria-busy","true");
+  controls.forEach(control=>control.disabled=true);
+  button.textContent="Saving…";
+  let saved=false;
+  try{
+    await write();
+    saved=true;
+    if(!active())return;
+    if(editing)S.editItem=null;
+    await loadAll();
+  }catch(error){
+    if(!active())return;
+    const feedback=document.createElement("p");
+    feedback.className="account-message error form-wide";
+    feedback.setAttribute("role","alert");
+    feedback.textContent=saved?"Saved. Sync to refresh the watchlist before making another change.":
+      "Save not confirmed. "+error.message+" Check the watchlist before retrying.";
+    form.append(feedback);
+  }finally{
+    form.removeAttribute("aria-busy");
+    if(!saved){
+      controls.forEach(control=>control.disabled=false);
+      button.textContent=label;
+      if(active()&&document.activeElement===document.body)button.focus();
+    }else if(active())button.textContent="Saved";
+  }
+}
+async function createList(e){
+  e.preventDefault();
+  const name=$("newListName").value.trim();
+  if(!name)return;
+  await submitWatchlist(e.currentTarget,()=>api("/rest/v1/watchlists",{
+    method:"POST",headers:{Prefer:"return=minimal"},
+    body:{user_id:S.user.id,name,updated_at:new Date().toISOString()}
+  }));
+}
 async function renameList(id){const l=S.lists.find(x=>x.id===id),name=prompt("Rename watchlist",l?.name||"");if(!name||!name.trim())return;try{const rows=await api("/rest/v1/watchlists?id=eq."+encodeURIComponent(id)+versionFilter(l),{method:"PATCH",headers:{Prefer:"return=representation"},body:{name:name.trim().slice(0,80),updated_at:new Date().toISOString()}});requireUpdatedRow(rows,"Watchlist");await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
 async function deleteList(id){const l=S.lists.find(x=>x.id===id);if(!confirm("Delete watchlist "+(l?.name||"")+" and its items?"))return;try{await api("/rest/v1/watchlist_items?watchlist_id=eq."+encodeURIComponent(id),{method:"DELETE"});await api("/rest/v1/watchlists?id=eq."+encodeURIComponent(id),{method:"DELETE"});await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
-async function saveItem(e){e.preventDefault();const market=$("itemMarket").value.trim().toUpperCase(),expiry=$("itemExpiry").value,list=$("itemList").value;if(!market||!list||!/^\d{4}-\d{2}-\d{2}$/.test(expiry))return status("Enter an exact futures contract and a valid expiry date.",true);const parsedExpiry=new Date(expiry+"T00:00:00Z");if(Number.isNaN(parsedExpiry.getTime())||parsedExpiry.toISOString().slice(0,10)!==expiry)return status("Enter a real calendar expiry date.",true);const current=S.editItem?S.items.find(x=>x.id===S.editItem):null;if(S.editItem&&!current)return status("Contract is not loaded. Sync before editing it.",true);const payload={watchlist_id:list,market_id:market,expiry_date:expiry,continuous_alias:$("itemAlias").value.trim().toUpperCase().slice(0,80)||null,preferred_session:$("itemSession").value==="Not set"?null:$("itemSession").value,selected_data_source:$("itemSource").value.trim().slice(0,100)||null,display_preferences:{...(current?.display_preferences&&typeof current.display_preferences==="object"&&!Array.isArray(current.display_preferences)?current.display_preferences:{}),label:$("itemDisplay").value.trim().slice(0,100)||null},is_active:$("itemActive").value==="unknown"?null:$("itemActive").value==="active",note:$("itemNote").value.trim().slice(0,500)||null,sort_order:current?.sort_order??S.items.filter(x=>x.watchlist_id===list).length,updated_at:new Date().toISOString()};try{if(current){const rows=await api("/rest/v1/watchlist_items?id=eq."+encodeURIComponent(current.id)+versionFilter(current),{method:"PATCH",headers:{Prefer:"return=representation"},body:payload});requireUpdatedRow(rows,"Watchlist contract");}else{payload.user_id=S.user.id;await api("/rest/v1/watchlist_items",{method:"POST",headers:{Prefer:"return=minimal"},body:payload});}S.editItem=null;await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
+async function saveItem(e){e.preventDefault();const market=$("itemMarket").value.trim().toUpperCase(),expiry=$("itemExpiry").value,list=$("itemList").value;if(!market||!list||!/^\d{4}-\d{2}-\d{2}$/.test(expiry))return status("Enter an exact futures contract and a valid expiry date.",true);const parsedExpiry=new Date(expiry+"T00:00:00Z");if(Number.isNaN(parsedExpiry.getTime())||parsedExpiry.toISOString().slice(0,10)!==expiry)return status("Enter a real calendar expiry date.",true);const current=S.editItem?S.items.find(x=>x.id===S.editItem):null;if(S.editItem&&!current)return status("Contract is not loaded. Sync before editing it.",true);const payload={watchlist_id:list,market_id:market,expiry_date:expiry,continuous_alias:$("itemAlias").value.trim().toUpperCase().slice(0,80)||null,preferred_session:$("itemSession").value==="Not set"?null:$("itemSession").value,selected_data_source:$("itemSource").value.trim().slice(0,100)||null,display_preferences:{...(current?.display_preferences&&typeof current.display_preferences==="object"&&!Array.isArray(current.display_preferences)?current.display_preferences:{}),label:$("itemDisplay").value.trim().slice(0,100)||null},is_active:$("itemActive").value==="unknown"?null:$("itemActive").value==="active",note:$("itemNote").value.trim().slice(0,500)||null,sort_order:current?.sort_order??S.items.filter(x=>x.watchlist_id===list).length,updated_at:new Date().toISOString()};await submitWatchlist(e.currentTarget,async()=>{if(current){const rows=await api("/rest/v1/watchlist_items?id=eq."+encodeURIComponent(current.id)+versionFilter(current),{method:"PATCH",headers:{Prefer:"return=representation"},body:payload});requireUpdatedRow(rows,"Watchlist contract");}else{payload.user_id=S.user.id;await api("/rest/v1/watchlist_items",{method:"POST",headers:{Prefer:"return=minimal"},body:payload});}},Boolean(current));}
 async function removeItem(id){if(!confirm("Remove this instrument?"))return;try{await api("/rest/v1/watchlist_items?id=eq."+encodeURIComponent(id),{method:"DELETE"});await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
 function renderNotes(){
 const n=S.notes.find(x=>x.id===S.editNote)||{},horizons=["Intraday","Daily","Weekly","Monthly","Quarterly","Yearly"],biases=["Neutral / wait","Bullish scenario","Bearish scenario","Two-sided / volatile"],confidence=["Low","Medium","High"];
