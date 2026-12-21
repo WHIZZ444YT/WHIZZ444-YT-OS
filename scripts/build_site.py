@@ -1368,7 +1368,11 @@ def build():
     worker_path = DIST / 'sw.js'
     worker_source = worker_path.read_text(encoding='utf-8')
     shell_hash = hashlib.sha256()
-    for name in ('site-shell.css', 'site-shell.js'):
+    shell_hash.update((DIST / 'academy/videos/index.html').read_bytes())
+    for name in ('site-shell.css', 'site-shell.js', 'academy-resource-library.css',
+                 'academy-resource-library.mjs', 'ict-public.css', 'ict-public.js',
+                 'vendor/lucide-0.468.0.svg', 'academy-dashboard.mjs', 'academy-study-timer.mjs',
+                 'learning-records.mjs', 'learning-cloud.css', 'learning-cloud.mjs'):
         shell_hash.update((DIST / 'assets' / name).read_bytes())
     write(worker_path, worker_source.replace('__SHELL_DIGEST__', shell_hash.hexdigest()[:16]))
 

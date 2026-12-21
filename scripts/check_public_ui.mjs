@@ -3211,12 +3211,14 @@ try {
     return (await cache.keys()).map(request => new URL(request.url).pathname).sort();
   });
   assert.deepEqual(cachedPaths, [
-    '/', '/academy/notes/', '/academy/settings/', '/assets/academy-dashboard.mjs',
+    '/', '/academy/notes/', '/academy/settings/', '/academy/videos/', '/assets/academy-dashboard.mjs',
     '/assets/academy-notebook-markdown.mjs', '/assets/academy-notebook.css', '/assets/academy-notebook.mjs',
-    '/assets/academy-study-timer.mjs', '/assets/learning-backup-format.mjs', '/assets/learning-backup.css',
+    '/assets/academy-resource-library.css', '/assets/academy-resource-library.mjs',
+    '/assets/academy-study-timer.mjs', '/assets/ict-public.css', '/assets/ict-public.js',
+    '/assets/learning-backup-format.mjs', '/assets/learning-backup.css',
     '/assets/learning-backup.mjs', '/assets/learning-cloud.css', '/assets/learning-cloud.mjs',
     '/assets/learning-records.mjs', '/assets/site-shell.css', '/assets/site-shell.js',
-    '/icon.svg', '/manifest.webmanifest', '/resources.json',
+    '/assets/vendor/lucide-0.468.0.svg', '/icon.svg', '/manifest.webmanifest', '/resources.json',
   ]);
   await offlineContext.setOffline(true);
   const offlineHome = await offline.reload();
@@ -3224,6 +3226,10 @@ try {
   assert.equal(offlineHome.fromServiceWorker(), true);
   assert.equal(await offline.title(), onlineHomeTitle);
   assert.ok(await offline.locator('main h1').first().isVisible());
+  const videos = await offline.goto(site + '/academy/videos/?resource-collection=saved');
+  assert.equal(videos.fromServiceWorker(), true);
+  await offline.locator('[data-video-offline]').waitFor({ state: 'visible' });
+  await offline.getByText('No matching bookmarks.', { exact: true }).waitFor();
   await offlineContext.close();
 
   const contextForAccount = await browser.newContext({

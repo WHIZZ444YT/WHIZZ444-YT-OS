@@ -19,6 +19,19 @@ if (root) {
   const direct = root.querySelector('[data-resource-direct]');
   const discovery = root.querySelector('[data-resource-discovery]');
   const status = root.querySelector('[data-resource-status]');
+  if (location.pathname === '/academy/videos/') {
+    const offlineNotice = document.createElement('p');
+    offlineNotice.dataset.videoOffline = '';
+    offlineNotice.setAttribute('role', 'status');
+    status.before(offlineNotice);
+    function updateConnection() {
+      offlineNotice.hidden = navigator.onLine;
+      offlineNotice.textContent = navigator.onLine ? '' : 'Offline. You can browse the catalog. Reconnect to watch videos.';
+    }
+    updateConnection();
+    window.addEventListener('online', updateConnection);
+    window.addEventListener('offline', updateConnection);
+  }
   const results = root.querySelector('[data-resource-results]');
   const more = root.querySelector('[data-resource-more]');
   const retry = root.querySelector('[data-resource-retry]');

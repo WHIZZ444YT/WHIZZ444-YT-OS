@@ -51,11 +51,14 @@ test('public shell activation promotes the new cache and deletes only obsolete s
   assert.equal(shell.get(active).get('/'), 'fresh /');
   assert.ok(shell.get(active).has('/academy/settings/'));
   assert.ok(shell.get(active).has('/academy/notes/'));
+  assert.ok(shell.get(active).has('/academy/videos/'));
+  assert.ok(shell.get(active).has('/assets/academy-resource-library.mjs'));
+  assert.ok(!shell.get(active).has('/assets/runtime-config.js'));
   assert.ok(!shell.get(active).has('/account/'));
   assert.ok(fetched.every(([, options]) => options.credentials === 'omit' && options.cache === 'reload'));
 });
 
-test('offline notebook navigation reuses the public shell for a selected note', async () => {
+test('offline notes and videos accept only known local parameters', async () => {
   const handlers = new Map();
   const opened = [];
   const source = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
@@ -67,7 +70,7 @@ test('offline notebook navigation reuses the public shell for a selected note', 
       addEventListener: (name, handler) => handlers.set(name, handler),
     },
     fetch: async () => { throw new TypeError('Fixture is offline'); },
-    caches: { open: async () => ({ async match(path) { opened.push(path); return 'public notes shell'; } }) },
+    caches: { open: async () => ({ async match(path) { opened.push(path); return path; } }) },
   });
   function navigate(path, mode = 'navigate') {
     let response;
@@ -78,10 +81,13 @@ test('offline notebook navigation reuses the public shell for a selected note', 
     return response;
   }
 
-  assert.equal(await navigate('/academy/notes/?note=79000000-0000-4000-8000-000000000001'), 'public notes shell');
-  assert.equal(await navigate('/academy/notes/?lesson=fixture&new=1'), 'public notes shell');
+  assert.equal(await navigate('/academy/notes/?note=79000000-0000-4000-8000-000000000001'), '/academy/notes/');
+  assert.equal(await navigate('/academy/notes/?lesson=fixture&new=1'), '/academy/notes/');
   assert.equal(navigate('/academy/notes/?other=fixture'), undefined);
   assert.equal(navigate('/academy/notes/?note=fixture', 'cors'), undefined);
   assert.equal(navigate('/account/?note=fixture'), undefined);
-  assert.deepEqual(opened, ['/academy/notes/', '/academy/notes/']);
+  assert.equal(await navigate('/academy/videos/?resource-term=gap&resource-collection=saved'), '/academy/videos/');
+  assert.equal(navigate('/academy/videos/?resource-term=gap&token=fixture'), undefined);
+  assert.equal(navigate('/academy/videos/?resource-term=gap', 'cors'), undefined);
+  assert.deepEqual(opened, ['/academy/notes/', '/academy/notes/', '/academy/videos/']);
 });
