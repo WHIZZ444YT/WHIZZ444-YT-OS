@@ -13,13 +13,19 @@ if (root) {
   const cards = [...root.querySelectorAll('[data-resource-card]')].map(element => ({
     element, key: element.dataset.resourceCard, kind: element.dataset.resourceKind,
     creator: element.dataset.resourceCreator, format: element.dataset.resourceFormat,
-    text: textKey(element.textContent),
+    text: textKey([...element.children].filter(child => !child.matches('.resource-actions'))
+      .map(child => child.textContent).join(' ')),
   }));
   const catalog = new Map(cards.map(card => [card.key, card]));
   const direct = root.querySelector('[data-resource-direct]');
   const discovery = root.querySelector('[data-resource-discovery]');
   const status = root.querySelector('[data-resource-status]');
   const results = root.querySelector('[data-resource-results]');
+  const recover = document.createElement('button');
+  recover.type = 'button';
+  recover.dataset.resourceRecover = '';
+  recover.hidden = true;
+  results.after(recover);
   const more = root.querySelector('[data-resource-more]');
   const retry = root.querySelector('[data-resource-retry]');
   const conflict = root.querySelector('[data-resource-conflict]');
@@ -114,11 +120,38 @@ if (root) {
     }
     if (discovery) discovery.hidden = ![...visible].some(card => card.kind === 'discovery');
     more.hidden = filtered.length <= limit;
-    results.textContent = collection && !ready ? (session?.failed ? 'Device collection unavailable.' : 'Loading device collection.')
-      : filtered.length ? 'Showing ' + visible.size + ' of ' + filtered.length + ' resources.'
-        : collection === 'saved' ? 'No matching bookmarks.' : collection === 'recent'
-          ? 'No matching recently opened resources.' : 'No resources match the selected filters.';
+    recover.hidden = !collection || !ready || filtered.length > 0;
+    if (collection && !ready) {
+      results.textContent = session?.failed ? 'Device collection unavailable.' : 'Loading device collection.';
+    } else if (filtered.length) {
+      results.textContent = 'Showing ' + visible.size + ' of ' + filtered.length +
+        (filtered.length === 1 ? ' resource.' : ' resources.');
+    } else if (collection) {
+      const saved = collection === 'saved';
+      const total = [...rows.values()].filter(row => saved ? row.value.saved : row.value.openedAt).length;
+      const noun = saved ? 'bookmark' : 'recent resource';
+      results.textContent = total
+        ? 'No matches. ' + total + ' ' + noun + (total === 1 ? '' : 's') + ' in this collection.'
+        : saved ? 'No bookmarks yet. Bookmark a resource to find it here.' : 'No recently opened resources yet.';
+      recover.textContent = total ? (saved ? 'Show all bookmarks' : 'Show all recent resources') : 'Browse all resources';
+      recover.dataset.collection = total ? collection : '';
+    } else {
+      results.textContent = 'No resources match the selected filters.';
+    }
   }
+
+  function resetFilters(collection = '') {
+    for (const control of controls) control.value = control.name === 'collection' ? collection : '';
+    limit = LIMIT;
+    writeUrl();
+    render();
+  }
+
+  recover.addEventListener('click', () => {
+    resetFilters(recover.dataset.collection);
+    form.elements.namedItem('term').focus();
+  });
+
   function clear() {
     const previous = session;
     session = undefined;
@@ -231,7 +264,11 @@ if (root) {
   form.hidden = false;
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', () => { limit = LIMIT; writeUrl(); render(); });
-  form.addEventListener('reset', () => queueMicrotask(() => { limit = LIMIT; writeUrl(); render(); }));
+  form.addEventListener('reset', event => {
+    // The reset event fires before the browser clears the control values.
+    event.preventDefault();
+    resetFilters();
+  });
   root.addEventListener('click', event => {
     const button = event.target.closest('[data-resource-bookmark], [data-resource-open]');
     if (!button) return;
