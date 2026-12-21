@@ -961,6 +961,19 @@ try {
   await assignment.locator('[data-submission]').last().press('Enter');
   assert.equal(await assignment.locator('[data-assignment-answer]').textContent(), 'First decision before the outcome.');
   assert.match(await assignment.locator('[data-assignment-verification]').textContent(), /Self-reviewed.*Objective grade unavailable/);
+  await sendAssignment.press('Enter');
+  await assignment.getByText('Edit the draft before submitting a revision.', { exact: true }).waitFor();
+  assert.equal(await assignment.locator('[data-submission]').count(), 2);
+  await answer.fill('New work after the last submission.');
+  await assignment.getByText('Draft saved on this device.', { exact: true }).waitFor();
+  let replacementPrompt;
+  assignment.once('dialog', async dialog => {
+    replacementPrompt = dialog.message();
+    await dialog.dismiss();
+  });
+  await assignment.getByRole('button', { name: 'Draft a revision from this submission', exact: true }).press('Enter');
+  assert.match(replacementPrompt, /overwrite your draft/);
+  assert.equal(await answer.inputValue(), 'New work after the last submission.');
   await assignment.goBack();
   await assignment.waitForURL(assignmentLesson);
   await assignment.close();

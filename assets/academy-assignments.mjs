@@ -187,6 +187,10 @@ function mount(root) {
     return [...session.submissions.values()].filter(row => row.value.assignmentId === brief.id)
       .sort((a, b) => b.value.submittedAt.localeCompare(a.value.submittedAt));
   }
+  function matchesSubmission(draft, row) {
+    return same(normalizeDraft(row.value, true), { ...draft, priorRevisionId: row.value.priorRevisionId });
+  }
+
   function history() {
     const rows = submissions(), element = get('history');
     element.replaceChildren();
@@ -371,10 +375,13 @@ function mount(root) {
     event.preventDefault();
     if (!run || !visible(run) || run.pending || run.conflict) return;
     capture();
-    const latest = submissions()[0];
+    const rows = submissions();
+    const latest = rows[0];
     const chosen = session.submissions.get(run.value.priorRevisionId);
     const previous = chosen?.value.assignmentId === brief.id ? chosen : latest;
-    if (previous && same(normalizeDraft(previous.value, true), { ...run.value, priorRevisionId: previous.value.priorRevisionId })) {
+    // A restored draft still points to its parent after the revision was saved.
+    if (previous && rows.some(row => (row === previous || row === latest || row.value.priorRevisionId === previous.id) &&
+        matchesSubmission(run.value, row))) {
       tell('Edit the draft before submitting a revision.');
       return;
     }
@@ -418,7 +425,9 @@ function mount(root) {
   });
   get('revise').addEventListener('click', () => {
     if (!run || !selection || !visible(run) || run.pending || run.conflict) return;
-    if (run.dirty && !window.confirm('Replace the unsaved draft with this submitted revision?')) return;
+    // Autosave clears dirty even when the draft contains newer work.
+    if ((run.dirty || content(run.value)) && !matchesSubmission(run.value, selection) &&
+        !window.confirm('Replace your current draft with this submission? This will overwrite your draft on this device.')) return;
     run.value = { ...normalizeDraft(selection.value, true), priorRevisionId: selection.id };
     run.dirty = !same(run.value, run.saved);
     saveLocal(run);
