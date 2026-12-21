@@ -150,6 +150,18 @@ select public.fixture_assert(exists (
 ), 'journal attachment bucket is private');
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';
+insert into public.watchlists (id,user_id,name)
+values ('00000000-0000-4000-8000-000000000099',auth.uid(),'Cascade fixture');
+insert into public.watchlist_items (watchlist_id,user_id,market_id)
+values ('00000000-0000-4000-8000-000000000099',auth.uid(),'ESH7');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000002';
+delete from public.watchlists where id='00000000-0000-4000-8000-000000000099';
+select public.fixture_assert(not exists(select from public.watchlist_items),'other owner cannot read watchlist items');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';
+delete from public.watchlists where id='00000000-0000-4000-8000-000000000099' and updated_at='2000-01-01';
+select public.fixture_assert((select count(*)=1 from public.watchlist_items),'stale and cross-owner deletes preserve items');
+delete from public.watchlists where id='00000000-0000-4000-8000-000000000099';
+select public.fixture_assert(not exists(select from public.watchlist_items),'owner list deletion cascades to items');
 insert into storage.objects (bucket_id, name)
 values ('journal-attachments', '00000000-0000-4000-8000-000000000001/fixture.txt');
 select public.fixture_assert((select count(*)=1 from storage.objects),

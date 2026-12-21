@@ -520,15 +520,48 @@ function renderLists(){
   $("tab-watchlists").innerHTML=html;
   if(accountHome)$("tab-watchlists").prepend(accountHome.watchlists);
   $("createListForm").addEventListener("submit",createList);$("addItemForm").addEventListener("submit",saveItem);$("cancelItem")?.addEventListener("click",()=>{S.editItem=null;renderLists();});
-  root.querySelectorAll("[data-edit-item]").forEach(b=>b.addEventListener("click",()=>{S.editItem=b.dataset.editItem;renderLists();}));root.querySelectorAll("[data-rename-list]").forEach(b=>b.addEventListener("click",()=>renameList(b.dataset.renameList)));root.querySelectorAll("[data-delete-list]").forEach(b=>b.addEventListener("click",()=>deleteList(b.dataset.deleteList)));root.querySelectorAll("[data-remove-item]").forEach(b=>b.addEventListener("click",()=>removeItem(b.dataset.removeItem)));
+  root.querySelectorAll("[data-edit-item]").forEach(b=>b.addEventListener("click",()=>{S.editItem=b.dataset.editItem;renderLists();}));root.querySelectorAll("[data-rename-list]").forEach(b=>b.addEventListener("click",()=>renameList(b.dataset.renameList)));root.querySelectorAll("[data-delete-list]").forEach(b=>b.addEventListener("click",()=>deleteWatchlistRecord(b,true)));root.querySelectorAll("[data-remove-item]").forEach(b=>b.addEventListener("click",()=>deleteWatchlistRecord(b,false)));
   const zone=S.profile.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone,today=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   $("tab-watchlists").insertAdjacentHTML("beforeend","<article class='workspace-card'><h3>Contract expiry and roll review</h3><p>Expiry dates are user-entered. Verify first-notice, last-trade and roll dates against the exchange calendar; no contract calendar is connected.</p>"+(S.items.length?"<div class='compact-rows'>"+S.items.map(x=>{const expiry=x.expiry_date?(x.expiry_date<today?"Expired · "+x.expiry_date:"Expiry entered · "+x.expiry_date):"Expiry not recorded",state=x.expiry_date&&x.expiry_date<today?"Expired · user-entered date":x.is_active===false?"Marked inactive":x.is_active===true?"Marked active":"Status not set";return "<div class='compact-row'><div><b>"+H(x.market_id)+(x.continuous_alias?" · alias "+H(x.continuous_alias):"")+"</b><small>"+H(state)+" · "+H(expiry)+" · "+H(x.preferred_session||"Session not set")+" · "+H(x.selected_data_source||"Source not selected")+"</small></div></div>";}).join("")+"</div>":"<div class='empty-cloud'>No saved contracts yet.</div>")+"</article>");
 }
 async function createList(e){e.preventDefault();const name=$("newListName").value.trim();if(!name)return;try{await api("/rest/v1/watchlists",{method:"POST",headers:{Prefer:"return=minimal"},body:{user_id:S.user.id,name,updated_at:new Date().toISOString()}});await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
 async function renameList(id){const l=S.lists.find(x=>x.id===id),name=prompt("Rename watchlist",l?.name||"");if(!name||!name.trim())return;try{const rows=await api("/rest/v1/watchlists?id=eq."+encodeURIComponent(id)+versionFilter(l),{method:"PATCH",headers:{Prefer:"return=representation"},body:{name:name.trim().slice(0,80),updated_at:new Date().toISOString()}});requireUpdatedRow(rows,"Watchlist");await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
-async function deleteList(id){const l=S.lists.find(x=>x.id===id);if(!confirm("Delete watchlist "+(l?.name||"")+" and its items?"))return;try{await api("/rest/v1/watchlist_items?watchlist_id=eq."+encodeURIComponent(id),{method:"DELETE"});await api("/rest/v1/watchlists?id=eq."+encodeURIComponent(id),{method:"DELETE"});await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
+async function deleteWatchlistRecord(button,isList){
+  const id=isList?button.dataset.deleteList:button.dataset.removeItem;
+  const record=(isList?S.lists:S.items).find(row=>row.id===id);
+  if(!record||button.disabled)return;
+  if(!confirm(isList?"Delete watchlist "+record.name+" and all its current items?":"Remove this instrument?"))return;
+  $("watchlistDeleteError")?.remove();
+  button.disabled=true;
+  let conflict=false;
+  try{
+    // The owner-scoped foreign key cascades in the same transaction as the list delete.
+    const table=isList?"watchlists":"watchlist_items";
+    const rows=await api("/rest/v1/"+table+"?id=eq."+encodeURIComponent(id)+versionFilter(record)+"&select=id",{
+      method:"DELETE",headers:{Prefer:"return=representation"}
+    });
+    if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==id){
+      conflict=true;
+      throw new Error("This record changed or is no longer available. Sync and review before deleting.");
+    }
+    if(isList?S.items.some(item=>item.id===S.editItem&&item.watchlist_id===id):S.editItem===id)S.editItem=null;
+    await loadAll();
+    tab("watchlists");
+  }catch(error){
+    if(!button.isConnected)return;
+    $("watchlistDeleteError")?.remove();
+    const message=document.createElement("p");
+    message.id="watchlistDeleteError";
+    message.className="account-message error";
+    message.setAttribute("role","alert");
+    message.textContent=conflict?error.message:
+      "Deletion not confirmed. Sync to check the latest watchlist before retrying.";
+    button.closest(isList?".watchlist-cloud-card":".compact-row").after(message);
+    button.disabled=false;
+    button.focus();
+  }
+}
 async function saveItem(e){e.preventDefault();const market=$("itemMarket").value.trim().toUpperCase(),expiry=$("itemExpiry").value,list=$("itemList").value;if(!market||!list||!/^\d{4}-\d{2}-\d{2}$/.test(expiry))return status("Enter an exact futures contract and a valid expiry date.",true);const parsedExpiry=new Date(expiry+"T00:00:00Z");if(Number.isNaN(parsedExpiry.getTime())||parsedExpiry.toISOString().slice(0,10)!==expiry)return status("Enter a real calendar expiry date.",true);const current=S.editItem?S.items.find(x=>x.id===S.editItem):null;if(S.editItem&&!current)return status("Contract is not loaded. Sync before editing it.",true);const payload={watchlist_id:list,market_id:market,expiry_date:expiry,continuous_alias:$("itemAlias").value.trim().toUpperCase().slice(0,80)||null,preferred_session:$("itemSession").value==="Not set"?null:$("itemSession").value,selected_data_source:$("itemSource").value.trim().slice(0,100)||null,display_preferences:{...(current?.display_preferences&&typeof current.display_preferences==="object"&&!Array.isArray(current.display_preferences)?current.display_preferences:{}),label:$("itemDisplay").value.trim().slice(0,100)||null},is_active:$("itemActive").value==="unknown"?null:$("itemActive").value==="active",note:$("itemNote").value.trim().slice(0,500)||null,sort_order:current?.sort_order??S.items.filter(x=>x.watchlist_id===list).length,updated_at:new Date().toISOString()};try{if(current){const rows=await api("/rest/v1/watchlist_items?id=eq."+encodeURIComponent(current.id)+versionFilter(current),{method:"PATCH",headers:{Prefer:"return=representation"},body:payload});requireUpdatedRow(rows,"Watchlist contract");}else{payload.user_id=S.user.id;await api("/rest/v1/watchlist_items",{method:"POST",headers:{Prefer:"return=minimal"},body:payload});}S.editItem=null;await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
-async function removeItem(id){if(!confirm("Remove this instrument?"))return;try{await api("/rest/v1/watchlist_items?id=eq."+encodeURIComponent(id),{method:"DELETE"});await loadAll();tab("watchlists");}catch(e){status(e.message,true);}}
 function renderNotes(){
 const n=S.notes.find(x=>x.id===S.editNote)||{},horizons=["Intraday","Daily","Weekly","Monthly","Quarterly","Yearly"],biases=["Neutral / wait","Bullish scenario","Bearish scenario","Two-sided / volatile"],confidence=["Low","Medium","High"];
 $("tab-research").innerHTML="<div class='workspace-section-heading'><div><h3>Cloud research journal</h3><p>Save thesis, evidence and invalidation as personal hypotheses — not automated signals.</p></div><span class='cloud-count'>"+S.notes.length+" notes</span></div><article class='workspace-card'><div class='section-headline'><h3>"+(S.editNote?"Edit note":"New research note")+"</h3>"+(S.editNote?"<button id='cancelNote' class='text-link-button'>Cancel</button>":"")+"</div><form id='noteForm' class='account-form-grid'>"+field("Market / instrument","noteMarket","text",n.market,"",120)+selectField("Horizon","noteHorizon",horizons,n.horizon||"Intraday")+selectField("Scenario","noteBias",biases,n.bias||biases[0])+selectField("Conviction","noteConfidence",confidence,n.confidence||"Medium")+"<label class='form-wide'>Thesis / evidence<textarea id='noteThesis' rows='4' maxlength='5000' required>"+H(n.thesis||"")+"</textarea></label>"+field("Invalidation","noteInvalidation","text",n.invalidation,"",1000)+field("Evidence URL","noteUrl","url",n.evidence_url,"https://…",1000)+"<div class='form-wide'><button class='account-primary-button'>"+(S.editNote?"Save changes":"Save research note")+"</button></div></form></article><article class='workspace-card'><h3>Saved notes</h3>"+(S.notes.length?"<div class='research-cloud-list'>"+S.notes.map(x=>"<article class='research-cloud-item'><div class='section-headline'><div><b>"+H(x.market)+"</b><small>"+H(x.horizon||"")+" · "+H(x.bias||"")+" · "+H(x.confidence||"")+" conviction</small></div><span class='small-muted'>"+H(DATE(x.created_at))+"</span></div><p>"+H(x.thesis)+"</p>"+(x.invalidation?"<p><b>Invalidation:</b> "+H(x.invalidation)+"</p>":"")+(URLSAFE(x.evidence_url)?"<a class='inline-link' href='"+H(URLSAFE(x.evidence_url))+"' target='_blank' rel='noopener noreferrer'>Evidence ↗</a>":"")+"<div class='form-actions'><button class='mini-action' data-edit-note='"+H(x.id)+"'>Edit</button><button class='mini-action danger' data-delete-note='"+H(x.id)+"'>Delete</button></div></article>").join("")+"</div>":"<div class='empty-cloud'>No notes saved yet.</div>")+"</article>";

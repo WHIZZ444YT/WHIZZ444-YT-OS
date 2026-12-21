@@ -1906,6 +1906,52 @@ try {
   }
   await terminalActions.close();
 
+  {
+    const p = await fixturePage();
+    const act = button => button.press('Enter');
+    const revision = '2026-11-20T12:00:00Z';
+    const changes = [];
+    let mode = 'fail', listed = true, hasItem = true;
+    await p.route('**/assets/runtime-config.js', r=>r.fulfill({contentType:'application/javascript',body:"window.FINANCE_OS_CONFIG={supabaseUrl: location.origin+'/mock',supabaseAnonKey:'fixture'}"}));
+    await p.addInitScript(()=>localStorage.setItem('finance-os-supabase-session-v1',JSON.stringify({access_token:'fixture',refresh_token:'fixture',expires_at:Math.floor(Date.now()/1000)+3600})));
+    await p.route('**/mock/**',r=>{
+      const url=new URL(r.request().url()), table=url.pathname.split('/').pop();
+      if(r.request().method()==='DELETE'){
+        changes.push([table,url.searchParams.get('updated_at'),r.request().headers().prefer]);
+        if(table==='watchlist_items')hasItem=false;
+        if(table==='watchlists' && mode==='fail')return r.fulfill({status:409,json:{message:'Fixture conflict'}});
+        if(mode==='stale')return r.fulfill({json:[]});
+        if(table==='watchlists')listed=hasItem=false;
+        return r.fulfill({json:[{id:table==='watchlists'?'list':'item'}]});
+      }
+      const json=table==='user'?{id:'fixture',email:'test@example.invalid'}:
+        table==='watchlists'&&listed?[{id:'list',name:'Sample list',updated_at:revision}]:
+        table==='watchlist_items'&&hasItem?[{id:'item',watchlist_id:'list',market_id:'ESH7',updated_at:revision}]:[];
+      return r.fulfill({json});
+    });
+    p.on('dialog',dialog=>dialog.accept());
+    await p.goto(site+'/account/#watchlists');
+    const del=p.locator('[data-delete-list="list"]'), remove=p.locator('[data-remove-item="item"]');
+    await remove.waitFor();
+    await act(del);
+    const message=p.locator('#watchlistDeleteError');
+    await message.waitFor({state:'visible'});
+    assert.deepEqual(changes,[['watchlists','eq.'+revision,'return=representation']]);
+    await p.reload();
+    await remove.waitFor();
+    mode='stale';
+    await act(remove);
+    await message.filter({hasText:'changed'}).waitFor();
+    assert.deepEqual(changes[1],['watchlist_items','eq.'+revision,'return=representation']);
+    assert.ok(await remove.isVisible());
+    mode='success';
+    await act(del);
+    await del.waitFor({state:'detached'});
+    assert.equal(await remove.count(),0);
+    assert.equal(changes.length,3);
+    await p.close();
+  }
+
   const contractNews = await fixturePage();
   await contractNews.route('**/assets/runtime-config.js', route => route.fulfill({
     contentType: 'application/javascript',
