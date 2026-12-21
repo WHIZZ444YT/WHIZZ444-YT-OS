@@ -1954,8 +1954,21 @@ try {
     await contractNews.waitForFunction(expected =>
       document.getElementById('fiNewsStatus').textContent === expected, status.toUpperCase());
     await headline.waitFor();
-    assert.equal(await count.innerText(), '1 items');
+    assert.equal(await count.innerText(), '1 item');
   }
+
+  const keywordArticles = ['Treasury rates rise', 'Tourism update', 'MES outlook', 'US CPI: report', 'ES-futures']
+    .map((title, index) => ({ title, url: 'https://publisher.example/' + index, markets: [] }));
+  newsFixture = { json: { status: 'stale', articles: keywordArticles } };
+  await refresh.click();
+  await newsList.getByRole('link', { name: /MES outlook/ }).waitFor();
+  assert.deepEqual(await newsList.locator('.fi-news-title').allTextContents(),
+    ['MES outlook', 'US CPI: report', 'ES-futures']);
+  assert.equal(await count.innerText(), '3 items · Keyword match');
+  newsFixture = { json: { status: 'fresh', articles: [...articles, ...keywordArticles] } };
+  await refresh.click();
+  await headline.waitFor();
+  assert.equal(await count.innerText(), '1 item');
 
   const longHeadline = 'Market bulletin ' + 'SyntheticContractAnnouncement'.repeat(6);
   newsFixture = { json: { status: 'fresh', articles: [{ ...articles[0], title: longHeadline }] } };
