@@ -239,11 +239,18 @@ if (root) {
     if (card.kind !== 'discovery') record(card, button.hasAttribute('data-resource-bookmark'));
   });
   more.addEventListener('click', () => {
-    const firstHidden = cards.filter(card => !card.element.hidden).length;
+    const previous = new Set(root.querySelectorAll('[data-resource-card]:not([hidden])'));
     limit += LIMIT;
     render();
-    if (more.hidden) results.tabIndex = -1;
-    if (more.hidden && firstHidden) results.focus();
+    // Follow displayed order, including recently opened resources sorted by time.
+    const firstNew = [...root.querySelectorAll('[data-resource-card]:not([hidden])')]
+      .find(element => !previous.has(element));
+    const heading = firstNew?.querySelector('h3');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
   });
   retry.addEventListener('click', () => {
     if (!session?.db) load();

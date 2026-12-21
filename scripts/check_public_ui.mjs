@@ -1072,6 +1072,17 @@ try {
     await discovery.getByRole('link', { name: /Search YouTube/ }).first().waitFor();
     assert.equal(await panel.locator('[data-resource-direct] article:visible').count(), 0);
     await library.goto(site + '/academy/podcasts/');
+    const visibleCards = panel.locator('[data-resource-card]:visible');
+    const showMore = panel.locator('[data-resource-more]');
+    for (const previousCount of [12, 24]) {
+      assert.equal(await visibleCards.count(), previousCount);
+      await showMore.press('Enter');
+      const firstNew = visibleCards.nth(previousCount);
+      assert.ok(await firstNew.locator('h3').evaluate(node => document.activeElement === node));
+      await library.keyboard.press('Tab');
+      assert.ok(await firstNew.evaluate(node => node.contains(document.activeElement)));
+    }
+    assert.equal(await showMore.isVisible(), false);
     await panel.getByLabel('Format', { exact: true }).selectOption({ label: 'Clip' });
     assert.equal(await panel.locator('[data-resource-card]:visible').count(), 2);
     await library.goto(site + '/academy/mentors/');
