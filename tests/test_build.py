@@ -1008,6 +1008,23 @@ class BuildTests(unittest.TestCase):
         self.assertIn('DTSTART;VALUE=DATE:',sessions)
         self.assertIn('DTEND;VALUE=DATE:',sessions)
 
+    def test_podcast_related_links_include_the_topic_and_id(self):
+        pages = list((ROOT / "dist/academy/podcasts").glob("*/index.html"))
+        self.assertEqual(len(pages), 11)
+        for page in pages:
+            with self.subTest(episode=page.parent.name):
+                html = page.read_text(encoding="utf-8")
+                topics = html.split("<b>Topics</b> ", 1)[1].split("</p>", 1)[0]
+                related = html.split("Related lessons</h2>", 1)[1].split("</ul>", 1)[0]
+                links = re.findall(r'<a href="/academy/(learn|playbooks)/([^/]+)/">([^<]+)</a>', related)
+                self.assertTrue(links)
+                titles = []
+                for section, slug, label in links:
+                    self.assertEqual(section, "playbooks" if slug.startswith("p") else "learn")
+                    self.assertTrue(label.startswith(slug.upper() + " · "), label)
+                    titles.append(label.split(" · ", 1)[1])
+                self.assertEqual(", ".join(titles), topics)
+
     def test_part4_sessions_route_has_accessible_live_controls_after_build(self):
         page=(ROOT/'dist/sessions/index.html').read_text(encoding='utf-8')
         self.assertIn('official BLS, EIA, CFTC, Federal Reserve, ECB, Bank of England, Bank of Canada, RBA and BEA schedules',page)

@@ -645,11 +645,13 @@ def build_ict_lab(root, dist, shell, write, academy, json_script, source, crossw
             else:
                 identity_note = "<p>Guest identity still needs confirmation from the publisher.</p>" if key == "LF1VTFohH0U" else ""
                 topics = ', '.join(crosswalk.lab[key]["title"] for key in item["related"])
+                related = items([lesson_link(code, f'{code} · {crosswalk.lab[code]["title"]}')
+                                 for code in item["related"]])
                 body = (f'<p><b>Topics</b> {escape(topics)}</p><p><b>Program</b> {escape(item["program"])}. '
                         f'{escape(item.get("host") or "Individual host unconfirmed.")}</p>'
                         f'<h2>Watch</h2>{resource_list(item["sources"], source)}{identity_note}'
                         '<p>See Source details for duration and chapter evidence. Unconfirmed fields remain open.</p>' 
-                        f'<h2>Related lessons</h2>{items([lesson_link(k) for k in item["related"]])}'
+                        f'<h2>Related lessons</h2>{related}'
                         f'<p class="ict-muted">{escape(show)} · {escape(item["program"])} · {escape(item["guest"])}</p>')
             category = "Academy mentor" if view == "mentors" else "Academy podcast"
             keywords = " ".join(filter(None, (key, section, show, item.get("guest"))))

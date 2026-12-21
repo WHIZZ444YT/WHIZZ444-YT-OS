@@ -165,3 +165,17 @@
   display:inline-flex;align-items:center;min-block-size:44px;color:var(--os-action);
 }
 .ict-public .ict-resource-actions a:focus-visible {outline:2px solid var(--os-focus);outline-offset:2px}
+
+.ict-academy[data-ict-view="podcasts"] .ict-reading > h2 + ul:not(.ict-resource-list) {
+  list-style: none;
+  padding: 0;
+}
+.ict-academy[data-ict-view="podcasts"] .ict-reading > h2 + ul:not(.ict-resource-list) > li > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--ict-line);
+  border-radius: 8px;
+  background: var(--ict-surface);
+}
