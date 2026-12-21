@@ -3,6 +3,8 @@
  if(!table)return;
  const searchMode=$("cotSearchMode"),reportSelect=$("cotReport"),variantSelect=$("cotVariant"),search=$("cotSearch"),refresh=$("cotRefresh"),searchButton=$("cotApplySearch"),marketSelect=$("cotMarket"),categorySelect=$("cotCategory"),exportButton=$("cotExport"),chart=$("cotChart");
  const state=$("cotState"),meta=$("cotMeta"),count=$("cotCount");
+ const catalogue=$("cotDataset").href,schedule=$("cotSchedule").href;
+ state.setAttribute("role","status");
  let rows=[],payload=null,requestNumber=0;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const number=v=>v===null||v===undefined||v===""||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString(undefined,{maximumFractionDigits:0});
@@ -34,13 +36,29 @@
  function renderChart(){
   const market=marketSelect.value,category=categorySelect.value;
   if(!market||!category){chart.innerHTML='<span class="empty-state">Choose one CFTC market and trader category to display its net-position history.</span>';chart.setAttribute("aria-label","COT net-position history. Choose a market and category.");return;}
-  const series=rows.filter(row=>marketKey(row)===market&&row.traderCategory===category&&Number.isFinite(row.net)&&row.reportDate).sort((a,b)=>String(a.reportDate).localeCompare(String(b.reportDate))).slice(-52);
+  const series=rows.filter(row=>marketKey(row)===market&&row.traderCategory===category&&Number.isFinite(row.net)&&Number.isFinite(Date.parse(row.reportDate+"T00:00:00Z"))).sort((a,b)=>String(a.reportDate).localeCompare(String(b.reportDate))).slice(-52);
   if(!series.length){chart.innerHTML='<span class="empty-state">No complete long and short observations are available for this selection.</span>';chart.setAttribute("aria-label","No complete net-position observations for this selection.");return;}
-  const values=series.map(row=>Number(row.net)),maxAbs=Math.max(1,...values.map(Math.abs)),w=920,h=220,pad=20,base=h/2,step=(w-pad*2)/series.length,barWidth=Math.max(2,step*.62);
-  const bars=series.map((row,i)=>{const value=Number(row.net),barHeight=Math.max(1,Math.abs(value)/maxAbs*(base-pad));const x=pad+i*step+(step-barWidth)/2,y=value>=0?base-barHeight:base;const color=value>=0?"#23866d":"#b85e53";return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" fill="${color}"><title>${esc(row.reportDate)} · ${esc(row.marketName)} · ${esc(category)} · net ${number(value)} contracts</title></rect>`;}).join("");
+  // Use position dates, not publication dates. A long interval does not prove a missed release.
+  const days=series.map(row=>Date.parse(row.reportDate+"T00:00:00Z")/86400000);
+  const intervals=days.slice(1).map((day,i)=>day-days[i]);
+  const longest=Math.max(0,...intervals);
+  const spacing=longest>7?`Longest interval between observations: ${longest} days`:"";
+  const maxAbs=Math.max(1,...series.map(row=>Math.abs(row.net)));
+  const w=920,h=220,pad=20,base=h/2;
+  const slot=Math.min(7,...intervals.filter(n=>n>0));
+  const scale=(w-pad*2)/(days.at(-1)-days[0]+slot);
+  const barWidth=Math.min(80,slot*scale*.62);
+  const bars=series.map((row,i)=>{
+   const value=row.net,center=pad+(days[i]-days[0]+slot/2)*scale;
+   const title=`<title>${esc(row.reportDate)} · ${esc(row.marketName)} · ${esc(category)} · net ${number(value)} contracts</title>`;
+   if(value===0)return `<circle cx="${center.toFixed(1)}" cy="${base}" r="4" fill="currentColor">${title}</circle>`;
+   const barHeight=Math.max(1,Math.abs(value)/maxAbs*(base-pad));
+   const x=center-barWidth/2,y=value>0?base-barHeight:base;
+   return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" fill="${value>0?"#23866d":"#b85e53"}">${title}</rect>`;
+  }).join("");
   const first=series[0],last=series.at(-1),marketRow=series.at(-1),marketLabel=`${marketRow.marketName||"CFTC market"}${marketRow.contractMarketCode?` · CFTC ${marketRow.contractMarketCode}`:""}`,reportLabel=payload?.report_name||payload?.report_family||"CFTC COT";
-  const label=`${marketLabel}; ${reportLabel}; ${category}; ${series.length} reported observations from ${first.reportDate} to ${last.reportDate}; latest net ${number(last.net)} contracts`;
-  chart.innerHTML=`<div class="cot-chart-head"><b>${esc(marketLabel)}</b><span>${esc(reportLabel)} · ${esc(category)} · net contracts</span></div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}"><line x1="${pad}" y1="${base}" x2="${w-pad}" y2="${base}" stroke="#9aabba" stroke-width="1"/>${bars}</svg><div class="cot-chart-foot"><span>${esc(first.reportDate)} → ${esc(last.reportDate)} · CFTC PRE</span><b>Position date ${esc(last.reportDate)} · Latest net ${number(last.net)} contracts</b><span>Green: positive · Red: negative</span></div>`;
+  const label=`${marketLabel}; ${reportLabel}; ${category}; ${series.length} reported observations from ${first.reportDate} to ${last.reportDate}; latest net ${number(last.net)} contracts${spacing?"; "+spacing:""}`;
+  chart.innerHTML=`<div class="cot-chart-head"><b>${esc(marketLabel)}</b><span>${esc(reportLabel)} · ${esc(category)} · net contracts</span></div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}"><line x1="${pad}" y1="${base}" x2="${w-pad}" y2="${base}" stroke="#9aabba" stroke-width="1"/>${bars}</svg><div class="cot-chart-foot"><span>${esc(first.reportDate)} → ${esc(last.reportDate)} · CFTC PRE</span><b>Position date ${esc(last.reportDate)} · Latest net ${number(last.net)} contracts</b><span>Green: positive · Red: negative · Dot: zero</span>${spacing?`<b>${spacing}</b>`:""}</div>`;
   chart.setAttribute("aria-label",label);
  }
  function render(){
@@ -53,6 +71,9 @@
  }
  async function load(){
   const id=++requestNumber;
+  $("cotDataset").href=catalogue;
+  $("cotSchedule").href=schedule;
+  meta.textContent="Waiting for the selected CFTC report.";
   const term=search.value.trim();
   if(term.length<3){
    delete refresh.dataset.busy;refresh.textContent="Refresh CFTC data";
@@ -74,8 +95,8 @@
    payload=data;rows=(Array.isArray(data.normalizedRows)?data.normalizedRows:[]).filter(row=>row.reportFamily===params.get("report")&&row.reportVariant===params.get("variant"));refreshOptions();render();
    const publication=data.published_at?new Date(data.published_at).toLocaleString():"not supplied by the CFTC dataset";
    meta.textContent=`Report: ${data.report_name||data.report_family} · Variant: ${data.report_variant||variantSelect.value} · Position date: ${data.position_date||"unknown"} · Published: ${publication} · Retrieved: ${data.retrieved_at?new Date(data.retrieved_at).toLocaleString():"unknown"} · Provider: ${data.status||"unknown"} · Database persistence: ${data.persistence?.status||"not reported"}`;
-   $("cotSchedule").href=data.schedule_url||"https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm";
-   $("cotDataset").href=data.source_url||"https://publicreporting.cftc.gov/stories/s/r4w3-av2u";
+   $("cotSchedule").href=data.schedule_url||schedule;
+   $("cotDataset").href=data.source_url||catalogue;
    setState(`${data.provider||"CFTC"} · ${data.report_name||data.report_family} · ${rows.length.toLocaleString()} normalized category rows. Position date and retrieval time are separate; per-row publication timestamp is not supplied.`,data.status==="fresh"?"good":data.status==="stale"?"warn":"bad");
   }catch(error){if(id!==requestNumber)return;rows=[];payload=null;refreshOptions();render();meta.textContent="CFTC data is unavailable. No values have been substituted.";setState(`${error.message} Use the official CFTC dataset link as fallback.`,"bad");}
   finally{if(id===requestNumber){delete refresh.dataset.busy;refresh.textContent="Refresh CFTC data";syncSearchControls();}}
