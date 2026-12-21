@@ -2088,6 +2088,40 @@ try {
   assert.equal(await comparison.inputValue(), 'es');
   assert.equal(await comparisonChart.isVisible(), true);
 
+  {
+    const p = await fixturePage();
+    const act = button => button.press('Enter');
+    await p.route('**/assets/tradingview-widgets.js', r=>r.abort());
+    await p.goto(site+'/charts/?market=es&comparison=gc&interval=60');
+    const form=p.locator('#public-chart-controls');
+    const status=p.locator('#public-chart-status');
+    const preview=form.locator('[type=submit]');
+    const market=form.locator('[name=market]');
+    assert.equal(await form.evaluate(node => node.inert), false);
+    assert.equal(await market.inputValue(), 'es');
+    assert.equal(await form.locator('[name=comparison]').inputValue(), 'gc');
+    assert.equal(await form.locator('[name=interval]').inputValue(), '60');
+    assert.ok(await preview.isDisabled());
+    assert.match(await status.innerText(), /Preview tools unavailable/);
+    const direct = p.locator('[data-chart-slot] a').first();
+    const link = new URL(await direct.getAttribute('href'));
+    assert.equal(link.searchParams.get('symbol'), 'CME_MINI:ES1!');
+    assert.equal(link.searchParams.get('interval'), '60');
+    await market.press('Tab');
+    assert.ok(await form.locator('[name=comparison]').evaluate(node => node === document.activeElement));
+    await market.selectOption('gc');
+    assert.equal(await form.locator('[name=comparison]').inputValue(), '');
+    await p.goBack();
+    assert.equal(await market.inputValue(), 'es');
+    await act(p.locator('[data-enable-private-chart]'));
+    await p.locator('#private-candles form').waitFor();
+    await p.unroute('**/assets/tradingview-widgets.js');
+    await p.reload();
+    assert.equal(await market.inputValue(), 'es');
+    assert.ok(await preview.isEnabled());
+    await p.close();
+  }
+
   const widgetPage = await fixturePage({ viewport: { width: 320, height: 844 } });
   const unavailableChart = await fixturePage({ viewport: { width: 320, height: 844 } });
   await unavailableChart.route('**/assets/private-candles.mjs', route => route.abort());

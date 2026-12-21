@@ -7,6 +7,7 @@
   const previewButton = form.querySelector('button[type="submit"]');
   const params = new URLSearchParams(location.search);
   const widgets = window.FinanceTradingViewWidgets;
+  const previewReady = typeof widgets?.mount === 'function' && typeof widgets?.theme === 'function';
   const dispose = [];
   let previewsRequested = false;
   function applySelection(params) {
@@ -27,8 +28,8 @@
   function update(mount = false) {
     const selected = [market, comparison];
     const hasHostedPreview = selected.some(field => field.selectedOptions[0]?.dataset.preview === 'pilot');
-    previewButton.disabled = !hasHostedPreview;
-    previewsRequested = mount && hasHostedPreview;
+    previewButton.disabled = !hasHostedPreview || !previewReady;
+    previewsRequested = mount && hasHostedPreview && previewReady;
     let mounted = 0;
     slots.forEach((slot, i) => {
       const option = selected[i].selectedOptions[0];
@@ -53,7 +54,7 @@
         mountPoint.textContent = "Hosted preview unavailable for this symbol. Contract references and sessions are available on this site.";
         return;
       }
-      if (!mount) return;
+      if (!previewsRequested) return;
       mounted++;
       dispose[i] = widgets.mount(mountPoint, "chart", {
         autosize:true, symbol, interval:interval.value, theme:widgets.theme(),
@@ -63,6 +64,8 @@
     });
     if (!hasHostedPreview) {
       status.textContent = 'No hosted preview for these selections. Direct chart links are ready.';
+    } else if (!previewReady) {
+      status.textContent = 'Preview tools unavailable. Use the direct chart links or reload to retry.';
     } else if (mounted) {
       status.textContent = 'Provider previews requested. TradingView controls coverage and delay.';
     } else {
@@ -88,7 +91,7 @@
     syncComparison();
     update();
   });
-  widgets.onThemeChange(() => { if (previewsRequested) update(true); });
+  widgets?.onThemeChange?.(() => { if (previewsRequested) update(true); });
   const privatePanel = document.querySelector('#private-candles');
   const enable = privatePanel?.querySelector('[data-enable-private-chart]');
   if (enable) {
