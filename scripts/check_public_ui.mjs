@@ -1906,6 +1906,26 @@ try {
   }
   await terminalActions.close();
 
+  const profileDirectory = await fixturePage();
+  await profileDirectory.goto(site + '/markets/?market=es');
+  const filters = profileDirectory.locator('[data-market-profiles]');
+  const lookup = filters.locator('[name=q]');
+  await lookup.waitFor();
+  const visibleProfiles = filters.locator('[data-market-profile]:visible');
+  assert.deepEqual(await visibleProfiles.evaluateAll(nodes => nodes.map(n => n.dataset.marketProfile)), ['es']);
+  assert.equal(await filters.locator('[role=status]').innerText(), '1 matching contract profile');
+  await lookup.fill(' m2k ');
+  assert.equal(await visibleProfiles.getAttribute('data-market-profile'), 'rty');
+  await lookup.fill('ES');
+  await filters.locator('[name=tier]').selectOption('T2');
+  await profileDirectory.reload();
+  await lookup.waitFor();
+  assert.equal(await visibleProfiles.count(), 0);
+  await filters.getByRole('button', { name: 'Clear filters' }).click();
+  assert.equal(await visibleProfiles.count(), 15);
+  assert.equal(await lookup.evaluate(node => node === document.activeElement), true);
+  await profileDirectory.close();
+
   const contractNews = await fixturePage();
   await contractNews.route('**/assets/runtime-config.js', route => route.fulfill({
     contentType: 'application/javascript',
