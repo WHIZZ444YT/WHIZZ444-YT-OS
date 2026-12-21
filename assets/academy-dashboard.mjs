@@ -17,9 +17,15 @@ export function dashboardActivity(lessonRows, values) {
   const latestQuiz = [...lessonRows.filter(row => scored(row.score)), ...graded]
     .filter(row => Number.isFinite(Date.parse(row.at))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   const submitted = new Set(values.submissions.map(row => row.value?.assignmentId));
-  const drafts = new Set(values.drafts.filter(row => typeof row.value?.assignmentId === 'string' &&
-    typeof row.value.body === 'string' && row.value.body.trim() && !submitted.has(row.value.assignmentId))
-    .map(row => row.value.assignmentId));
+  const hasText = value => typeof value === 'string' && value.trim().length > 0;
+  const drafts = new Set();
+  for (const { value } of values.drafts) {
+    if (!hasText(value?.assignmentId) || submitted.has(value.assignmentId)) continue;
+    // A learner can save a reference or start marking a chart before writing the answer.
+    const marked = Array.isArray(value.anchors) && value.anchors.some(mark =>
+      [mark?.at, mark?.price, mark?.label].some(hasText));
+    if (hasText(value.body) || hasText(value.evidence) || marked) drafts.add(value.assignmentId);
+  }
   const goal = values.goals.find(row => row.value?.metric === 'learning-activities')?.value;
   const goals = [['Daily', goal?.daily], ['Weekly', goal?.weekly]]
     .filter(([, count]) => Number.isInteger(count) && count > 0).map(([label, count]) => label + ' · ' + count + ' activities');
@@ -204,7 +210,7 @@ function mount(root) {
       get('quiz').textContent = quiz ? (names.get(quiz.id) || 'Graded assessment') + ' · ' +
         Number(quiz.score.toFixed(1)) + '%' : 'No quiz results available.';
       get('notes').textContent = activity.notes + ' notes';
-      get('assignments').textContent = activity.drafts + ' drafts awaiting a first submission';
+      get('assignments').textContent = activity.drafts + (activity.drafts === 1 ? ' draft' : ' drafts') + ' awaiting a first submission';
       get('goals').textContent = activity.goals.join(' / ') || 'Set a daily or weekly goal on the roadmap.';
       get('bookmarks').textContent = activity.bookmarks + ' saved' +
         (activity.recentBookmark ? ' · Latest activity ' + new Date(activity.recentBookmark).toLocaleDateString() : '');
