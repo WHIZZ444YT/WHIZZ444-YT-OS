@@ -22,6 +22,8 @@ async function fixtureContext({ offlineShell = false } = {}) {
   context.setDefaultTimeout(10000);
   const calls = { signup: 0, recover: 0, refresh: 0, logout: 0, privateReads: 0 };
   let refreshAllowed = true;
+  let savedTrade;
+  calls.uploads = calls.deletes = calls.checks = 0;
   const session = (owner, renewed = false) => ({
     access_token: owner.id + (renewed ? '-renewed' : ''),
     refresh_token: owner.id,
@@ -70,6 +72,30 @@ async function fixtureContext({ offlineShell = false } = {}) {
         reply({ message: 'Fixture credentials rejected.' }, 400);
     }
     if (!owner) return reply({ message: 'Fixture session required.' }, 401);
+    if (path.startsWith('/storage/v1/object/journal-attachments')) {
+      if (request.method() === 'DELETE') calls.deletes++;
+      else {
+        assert.ok(path.includes('/' + owner.id + '/' + savedTrade.id + '/'));
+        calls.uploads++;
+      }
+      return reply({});
+    }
+    if (path === '/rest/v1/journal_trades') {
+      if (request.method() === 'POST') {
+        savedTrade = { ...request.postDataJSON(), id: 'b0000000-0000-4000-8000-000000000001' };
+        return reply([savedTrade]);
+      }
+      if (request.method() === 'PATCH') {
+        savedTrade = { ...savedTrade, ...request.postDataJSON() };
+        return route.abort('failed'); // Committed but the response never reaches the browser.
+      }
+      if (url.searchParams.has('id')) {
+        assert.equal(url.searchParams.get('user_id'), 'eq.' + owner.id);
+        assert.equal(url.searchParams.get('id'), 'eq.' + savedTrade.id);
+        calls.checks++;
+      }
+      if (savedTrade?.user_id === owner.id) return reply([savedTrade]);
+    }
     if (path === '/auth/v1/user') return reply({ id: owner.id, email: owner.email });
     if (path === '/auth/v1/logout') {
       calls.logout++;
@@ -194,6 +220,18 @@ try {
   assert.equal(await secondPage.locator('#tab-research').getByText(owners[1].note, { exact: true }).first().isVisible(), true);
   await signIn(firstPage, owners[1]);
   await checkOwnerNote(firstPage, owners[1], owners[0]);
+  await secondPage.locator('[data-tab="journal"]').click();
+  await secondPage.locator('#tradeMarket').fill('MNQH27');
+  await secondPage.locator('#tradeExpiry').fill('2027-03-19');
+  await secondPage.locator('#tradeAttachments').setInputFiles({
+    name: 'chart.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+  });
+  await secondPage.getByRole('button', { name: 'Save cloud trade' }).click();
+  await secondPage.locator('#accountMessage').filter({ hasText: /Trade saved to your private account/ }).waitFor();
+  assert.equal(second.calls.uploads, 1);
+  assert.equal(second.calls.checks, 1);
+  assert.equal(second.calls.deletes, 0);
   console.log('Account authentication fixtures passed: guest, sign-up, reset request, invalid credentials, sign-in, session refresh, logout, shared cache privacy, account switch, and two profiles.');
 } finally {
   await browser.close();

@@ -366,6 +366,7 @@ function tradeError(id,message) {
 }
 async function saveTrade(e) {
   e.preventDefault();
+  if(e.currentTarget.dataset.unconfirmed)return status("Reload and check this trade before attaching files again.",true);
   if(e.currentTarget.dataset.saving==="true")return;
   clearTradeError();
   const gross=N($("tradeGross").value),fees=N($("tradeFees").value),net=N($("tradeNet").value),contract=$("tradeMarket").value.trim().toUpperCase().slice(0,80),expiry=$("tradeExpiry").value,zone=$("tradeTimezone").value.trim(),adherence=$("tradeAdherence").value;
@@ -449,7 +450,32 @@ async function saveTrade(e) {
       added.push({path,name:file.name.normalize("NFKD").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,100)||"chart."+ext,mimeType:file.type,size:file.size});
     }
     if(S.user?.id!==owner||!form.isConnected)return;
-    if(added.length){const evidence={...(trade.evidence&&typeof trade.evidence==="object"?trade.evidence:{}),attachments:[...current,...added]},rows=await api("/rest/v1/journal_trades?id=eq."+encodeURIComponent(trade.id)+"&user_id=eq."+encodeURIComponent(owner)+versionFilter(trade),{method:"PATCH",headers:{Prefer:"return=representation"},body:{evidence,updated_at:new Date().toISOString()}});requireUpdatedRow(rows,"Trade attachments");}
+    if(added.length){
+      const evidence={...(trade.evidence||{}),attachments:[...current,...added]};
+      const target="/rest/v1/journal_trades?id=eq."+encodeURIComponent(trade.id)+"&user_id=eq."+encodeURIComponent(owner);
+      // A dropped response can follow a committed update. Keep files until the outcome is known.
+      const confirmsFiles=rows=>Array.isArray(rows)&&rows.length===1&&rows[0]?.id===trade.id&&
+        Array.isArray(rows[0].evidence?.attachments)&&
+        added.every(file=>rows[0].evidence.attachments.some(item=>item?.path===file.path));
+      let rows;
+      try {
+        rows=await api(target+versionFilter(trade),{method:"PATCH",headers:{Prefer:"return=representation"},
+          body:{evidence,updated_at:new Date().toISOString()}});
+      } catch {
+        rows=null;
+      }
+      if(S.user?.id!==owner||!form.isConnected)return;
+      // Only an explicit empty result proves the conditional update matched no trade.
+      if(Array.isArray(rows)&&!rows.length)requireUpdatedRow(rows,"Trade attachments");
+      if(!confirmsFiles(rows)){
+        const latest=await api(target+"&select=id,evidence").catch(()=>null);
+        if(S.user?.id!==owner||!form.isConnected)return;
+        if(!confirmsFiles(latest)){
+          form.dataset.unconfirmed="true";
+          return status("Trade saved. Chart links could not be confirmed. Reload and check this trade before attaching files again.",true);
+        }
+      }
+    }
     uploadedPaths.length=0;
     await currentTradeDraft?.clear();
     if(S.user?.id!==owner||!form.isConnected)return;
