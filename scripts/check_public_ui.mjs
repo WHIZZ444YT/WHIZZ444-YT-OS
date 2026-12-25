@@ -1265,13 +1265,20 @@ try {
       const afterFailure=await db.backupSnapshot();
       const committed=await db.commitRestore(input,preview.baseline);
       const earlierPending=await db.cloudPending();
-      const verified=await db.verifyRestore(false);
+      const firstRestore=(await db.backupSnapshot()).recovery.id;
+      const undone=await db.verifyRestore(true,firstRestore);
+      const restaged=await db.commitRestore(input,preview.baseline);
+      const staleUndo=await db.verifyRestore(true,firstRestore);
+      const staleVerify=await db.verifyRestore(false,firstRestore);
+      const stillHeld=await db.cloudPending();
+      const verified=await db.verifyRestore(false,(await db.backupSnapshot()).recovery.id);
       const restoredPending=await db.cloudPending();
       db.close();
       return {failure,count:afterFailure.backup.records.length,held:earlierPending.length,
-        committed,verified,pending:restoredPending.map(record=>record.opId).sort()};
+        undone,restaged,staleUndo,staleVerify,stillHeld:stillHeld.length,committed,verified,pending:restoredPending.map(record=>record.opId).sort()};
     });
     assert.deepEqual(atomic,{failure:true,count:0,held:0,committed:'committed',verified:'verified',
+      undone:'undone',restaged:'committed',staleUndo:'replaced',staleVerify:'replaced',stillHeld:0,
       pending:['76000000-0000-4000-8000-000000000011','76000000-0000-4000-8000-000000000012']});
     const offlineNotebook = await backupContext.newPage();
     await offlineNotebook.goto(site + '/academy/notes/');
