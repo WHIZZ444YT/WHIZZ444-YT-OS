@@ -1349,6 +1349,12 @@ try {
   await overview.locator('#overviewCotBadge').getByText('STALE SNAPSHOT').waitFor();
   await overview.close();
   const macro = await fixturePage();
+  await macro.route('**/api/v1/macro', route => route.fulfill({json:{
+    status:'stale',provider:'BLS fixture',series:[{label:'Monthly fixture',priceIndex:true,unit:'Index',observations:[
+      {year:'2026',period:'M13',value:999}, {year:'2026',period:'M12',value:120},
+      {year:'2026',period:'M11',value:null}, {year:'2026',period:'M09',value:0}
+    ]}]
+  }}));
   const beaRoute = '**/api/v1/economic/bea';
   const observation = { series_id: 'T10101:A191RL', series_name: 'Real GDP', unit: 'percent' };
   await macro.route(beaRoute, route => route.fulfill({ json: { status: 'stale', records: [
@@ -1357,6 +1363,13 @@ try {
     { ...observation, observation_date: '2026-01-01', value: 0 },
   ] } }));
   await macro.goto(site + '/macro/');
+  const monthly = macro.locator('#macroSeries article');
+  await monthly.getByText('120 Index', {exact:true}).waitFor();
+  assert.match(await monthly.innerText(), /MoM unavailable/);
+  await monthly.locator('summary').press('Enter');
+  assert.equal(await monthly.locator('li:visible').count(), 4);
+  assert.match(await monthly.locator('li').nth(2).innerText(), /Oct 2026 · Unavailable/);
+  assert.match(await monthly.locator('li').last().innerText(), /Sep 2026 · 0 Index/);
   const bea = macro.locator('.economic-provider-card').filter({ has: macro.getByRole('heading', { name: /BEA · National Accounts/ }) });
   await bea.getByText('Stale snapshot').waitFor();
   await bea.getByText('Observation history').click();
