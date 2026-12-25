@@ -73,7 +73,7 @@ if (root) {
       if (control.value) next.searchParams.set(key, control.value);
       else next.searchParams.delete(key);
     }
-    history.replaceState(history.state, '', next);
+    history.replaceState({ ...history.state, resourceReturn: null }, '', next);
   }
   function render() {
     const tokens = textKey(value('term')).split(/\s+/).filter(Boolean);
@@ -155,7 +155,11 @@ if (root) {
       retry.hidden = false;
       status.textContent = 'Device collections unavailable. Check your session or storage and retry.';
     }
-    if (current(state)) render();
+    if (current(state)) {
+      render();
+      // Loading bookmark controls can shift a restored link by several rows.
+      if (state.returnLink && document.activeElement === state.returnLink) reveal(state.returnLink);
+    }
   }
   function showConflict() {
     selectedConflict = [...pending.values()].find(op => op.conflict);
@@ -228,6 +232,34 @@ if (root) {
     showConflict();
   }
 
+  function reveal(target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+
+  function restorePosition() {
+    const position = history.state?.resourceReturn;
+    if (!position || value('collection') || !Number.isSafeInteger(position.limit)) return;
+    const card = catalog.get(position.key);
+    if (!card) return;
+    limit = Math.max(LIMIT, Math.min(position.limit, cards.length));
+    render();
+    const link = [...card.element.querySelectorAll('a')].find(a => a.pathname === position.path);
+    if (link && !card.element.hidden) {
+      if (session && !session.loaded && !session.failed) session.returnLink = link;
+      reveal(link);
+    }
+  }
+
+  // Keep only a public catalog position on this history entry. Never store device collections.
+  root.addEventListener('click', event => {
+    const link = event.target.closest('[data-resource-card] a[href]');
+    if (limit <= LIMIT || !link || link.origin !== location.origin || link.target || value('collection') ||
+        event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const key = link.closest('[data-resource-card]').dataset.resourceCard;
+    history.replaceState({ ...history.state, resourceReturn: { key, limit, path: link.pathname } }, '');
+  });
+
   form.hidden = false;
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', () => { limit = LIMIT; writeUrl(); render(); });
@@ -248,8 +280,7 @@ if (root) {
     const heading = firstNew?.querySelector('h3');
     if (heading) {
       heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+      reveal(heading);
     }
   });
   retry.addEventListener('click', () => {
@@ -258,11 +289,12 @@ if (root) {
   });
   root.querySelector('[data-resource-current]').addEventListener('click', () => resolve(true));
   root.querySelector('[data-resource-mine]').addEventListener('click', () => resolve(false));
-  window.addEventListener('popstate', () => { limit = LIMIT; readUrl(); render(); });
+  window.addEventListener('popstate', () => { limit = LIMIT; readUrl(); render(); restorePosition(); });
   window.addEventListener('storage', event => { if (!event.key || event.key === SESSION) load(); });
   window.addEventListener('pagehide', clear);
   window.addEventListener('pageshow', event => {
     if (event.persisted) { readUrl(); load(); }
+    restorePosition();
   });
   readUrl();
   load();

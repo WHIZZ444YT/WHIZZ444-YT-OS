@@ -1078,11 +1078,25 @@ try {
       assert.equal(await visibleCards.count(), previousCount);
       await showMore.press('Enter');
       const firstNew = visibleCards.nth(previousCount);
-      assert.ok(await firstNew.locator('h3').evaluate(node => document.activeElement === node));
+      assert.ok(await firstNew.locator('h3').evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        return document.activeElement === node && rect.top >= 0 && rect.bottom <= innerHeight;
+      }));
       await library.keyboard.press('Tab');
       assert.ok(await firstNew.evaluate(node => node.contains(document.activeElement)));
     }
     assert.equal(await showMore.isVisible(), false);
+    const returnLink = visibleCards.nth(24).locator('a[href^="/academy/podcasts/"]').first();
+    await returnLink.press('Enter');
+    await library.waitForURL(/\/academy\/podcasts\/[^/]+\/$/);
+    await library.goBack();
+    await returnLink.waitFor();
+    assert.equal(await visibleCards.count(), 26);
+    await library.waitForFunction(() => document.activeElement?.closest('[data-resource-card]'));
+    assert.ok(await returnLink.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return node === document.activeElement && rect.top >= 0 && rect.bottom <= innerHeight;
+    }));
     await panel.getByLabel('Format', { exact: true }).selectOption({ label: 'Clip' });
     assert.equal(await panel.locator('[data-resource-card]:visible').count(), 2);
     await library.goto(site + '/academy/mentors/');
