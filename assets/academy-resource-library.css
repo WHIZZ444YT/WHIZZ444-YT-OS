@@ -44,3 +44,15 @@
 .resource-actions a { font-weight: 700; }
 .resource-library [data-resource-more], .resource-library [data-resource-discovery] { margin-block: 1rem; }
 .resource-library [data-resource-conflict] { padding: 1rem; border-inline-start: 3px solid var(--os-focus); }
+.resource-library [data-resource-comparison] {
+  display: grid;
+  gap: .75rem;
+  overflow-wrap: anywhere;
+}
+.resource-library [data-resource-comparison] span {
+  padding: .75rem;
+  border: 1px solid var(--os-line);
+  border-radius: .75rem;
+  background: var(--os-bg);
+}
+.resource-library [data-resource-comparison] strong { display: block; }

@@ -38,7 +38,7 @@ if (root) {
     try {
       if (!pending.size) { sessionStorage.removeItem(pendingKey(state)); return; }
       sessionStorage.setItem(pendingKey(state), JSON.stringify([...pending.values()].map(op => ({
-        id: op.id, revision: op.revision, value: op.value,
+        id: op.id, field: op.field, revision: op.revision, value: op.value,
       }))));
     } catch { /* Existing database writes can still complete. */ }
   }
@@ -127,6 +127,7 @@ if (root) {
     rows.clear();
     pending.clear();
     selectedConflict = undefined;
+    comparison.textContent = '';
     conflict.hidden = retry.hidden = true;
     status.textContent = '';
     render();
@@ -157,16 +158,30 @@ if (root) {
     }
     if (current(state)) render();
   }
+  const comparison = root.querySelector('[data-resource-comparison]');
+  const openedDate = new Intl.DateTimeFormat(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short',
+  });
+  function describeVersion(value) {
+    const opened = value.openedAt ? openedDate.format(new Date(value.openedAt)) : 'never';
+    return (value.saved ? 'Bookmarked' : 'No bookmark') + ' · Last opened ' + opened;
+  }
   function showConflict() {
     selectedConflict = [...pending.values()].find(op => op.conflict);
     conflict.hidden = !selectedConflict;
+    comparison.replaceChildren();
     if (!selectedConflict) return;
-    const saved = selectedConflict.conflict.value;
     const mine = selectedConflict.value;
-    root.querySelector('[data-resource-comparison]').textContent =
-      catalog.get(mine.key).element.querySelector('h3').textContent + ' · Saved revision: ' +
-      (saved.saved ? 'bookmarked' : 'no bookmark') + ', last opened ' + (saved.openedAt || 'never') +
-      '. Your change: ' + (mine.saved ? 'bookmark' : 'no bookmark') + ', last opened ' + (mine.openedAt || 'never') + '.';
+    const title = document.createElement('strong');
+    title.textContent = catalog.get(mine.key).element.querySelector('h3').textContent;
+    comparison.append(title);
+    for (const [label, version] of [['On device', selectedConflict.conflict.value], ['If you keep your change', mine]]) {
+      const line = document.createElement('span');
+      const heading = document.createElement('strong');
+      heading.textContent = label;
+      line.append(heading, describeVersion(version));
+      comparison.append(line);
+    }
   }
   async function write(state, op) {
     if (!current(state) || op.busy || op.conflict) return;
@@ -179,6 +194,14 @@ if (root) {
       if (!current(state)) return;
       if (outcome.status === 'conflict') {
         if (!validRow(outcome.current)) throw Error('Invalid device revision');
+        const latest = outcome.current.value;
+        // Explicitly resolving one action must not roll back an independent edit in another tab.
+        if (op.field === 'saved') {
+          op.value = { ...op.value, openedAt: latest.openedAt };
+        } else if (op.field === 'openedAt') {
+          const newer = latest.openedAt && Date.parse(latest.openedAt) > Date.parse(op.value.openedAt);
+          op.value = { ...op.value, saved: latest.saved, openedAt: newer ? latest.openedAt : op.value.openedAt };
+        }
         op.conflict = outcome.current;
         rows.set(op.value.key, op.conflict);
         showConflict();
@@ -207,7 +230,7 @@ if (root) {
     const row = rows.get(card.key);
     const previous = row?.value || { key: card.key, saved: false, openedAt: null };
     const next = { ...previous, ...(bookmark ? { saved: !previous.saved } : { openedAt: new Date().toISOString() }) };
-    const op = { id: crypto.randomUUID(), revision: row?.revision || 0, value: next };
+    const op = { id: crypto.randomUUID(), field: bookmark ? 'saved' : 'openedAt', revision: row?.revision || 0, value: next };
     pending.set(card.key, op);
     preserve(state);
     write(state, op);

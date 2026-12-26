@@ -1048,6 +1048,41 @@ try {
     await modelContext.close();
   }
   {
+    const tabs = await browser.newContext({ serviceWorkers: 'block' });
+    try {
+      await tabs.route('**/*', route => route.request().url().startsWith(site + '/') ? route.continue() : route.abort());
+      const first = await tabs.newPage();
+      const stale = await tabs.newPage();
+      const bookmark = page => page.locator('[data-resource-bookmark]:visible').first();
+      for (const page of [first, stale]) {
+        await page.goto(site + '/academy/podcasts/');
+        await bookmark(page).waitFor();
+      }
+      await bookmark(first).press('Enter');
+      await first.locator('[data-resource-bookmark][aria-pressed=true]').first().waitFor();
+      const link = stale.locator('[data-resource-open]:visible').first();
+      await link.evaluate(el => el.addEventListener('click', event => event.preventDefault(), { once: true }));
+      await link.press('Enter');
+      await stale.locator('[data-resource-conflict]').waitFor();
+      await stale.reload();
+      await stale.locator('[data-resource-mine]').press('Enter');
+      await stale.locator('[data-resource-status]').filter({ hasText: /Saved on this device/ }).waitFor();
+      await stale.reload();
+      await bookmark(stale).waitFor();
+      assert.equal(await bookmark(stale).getAttribute('aria-pressed'), 'true');
+      await bookmark(first).press('Enter');
+      await first.locator('[data-resource-mine]').press('Enter');
+      await first.locator('[data-resource-status]').filter({ hasText: /Saved on this device/ }).waitFor();
+      await first.reload();
+      await bookmark(first).waitFor();
+      assert.equal(await bookmark(first).getAttribute('aria-pressed'), 'false');
+      await first.locator('#resource-collection').selectOption('recent');
+      assert.equal(await first.locator('[data-resource-card]:visible').count(), 1);
+    } finally {
+      await tabs.close();
+    }
+  }
+  {
     const library = await fixturePage({ viewport: { width: 320, height: 900 } });
     const alias = site + '/ict-lab/resources/?resource-kind=concept#resource-library';
     await library.goto(alias);
