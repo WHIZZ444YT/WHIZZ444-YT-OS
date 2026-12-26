@@ -56,3 +56,7 @@
   background: var(--os-bg);
 }
 .resource-library [data-resource-comparison] strong { display: block; }
+.resource-library [data-resource-comparison]:focus-visible {
+  outline: 2px solid var(--os-focus);
+  outline-offset: 4px;
+}

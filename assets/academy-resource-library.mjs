@@ -167,14 +167,17 @@ if (root) {
     return (value.saved ? 'Bookmarked' : 'No bookmark') + ' · Last opened ' + opened;
   }
   function showConflict() {
-    selectedConflict = [...pending.values()].find(op => op.conflict);
+    const conflicts = [...pending.values()].filter(op => op.conflict);
+    selectedConflict = conflicts[0];
     conflict.hidden = !selectedConflict;
     comparison.replaceChildren();
     if (!selectedConflict) return;
+    comparison.tabIndex = -1;
     const mine = selectedConflict.value;
     const title = document.createElement('strong');
     title.textContent = catalog.get(mine.key).element.querySelector('h3').textContent;
     comparison.append(title);
+    comparison.append(conflicts.length === 1 ? '1 change needs review' : conflicts.length + ' changes need review');
     for (const [label, version] of [['On device', selectedConflict.conflict.value], ['If you keep your change', mine]]) {
       const line = document.createElement('span');
       const heading = document.createElement('strong');
@@ -252,7 +255,8 @@ if (root) {
     showConflict();
     if (!restoreFocus) return;
     if (selectedConflict) {
-      conflict.querySelector('[data-resource-current]').focus();
+      // A held Enter key must not resolve another resource before it is reviewed.
+      comparison.focus();
       return;
     }
     const card = catalog.get(op.value.key).element;

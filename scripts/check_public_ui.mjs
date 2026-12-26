@@ -1083,6 +1083,28 @@ try {
       await stale.locator('[data-resource-current]').press('Enter');
       assert.ok(await bookmark(stale).evaluate(button => document.activeElement === button));
       assert.equal(await bookmark(stale).getAttribute('aria-pressed'), 'false');
+
+      // Repeating Enter must not discard the next pending edit.
+      for (const page of [first, stale]) {
+        await page.goto(site + '/academy/podcasts/');
+        await bookmark(page).waitFor();
+      }
+      for (const index of [1, 2]) {
+        await first.locator('[data-resource-bookmark]:visible').nth(index).press('Enter');
+        await first.locator('[data-resource-bookmark][aria-pressed=true]').nth(index - 1).waitFor();
+        const resource = stale.locator('[data-resource-open]:visible').nth(index);
+        await resource.evaluate(el => el.addEventListener('click', event => event.preventDefault(), { once: true }));
+        await resource.press('Enter');
+        await stale.locator('[data-resource-bookmark][aria-pressed=true]').nth(index - 1).waitFor();
+      }
+      const review = stale.locator('[data-resource-comparison]');
+      const firstReview = await review.innerText();
+      await stale.locator('[data-resource-current]').press('Enter');
+      await stale.keyboard.press('Enter');
+      assert.ok(await review.evaluate(el => el === document.activeElement));
+      assert.notEqual(await review.innerText(), firstReview);
+      await stale.keyboard.press('Tab');
+      assert.ok(await stale.locator('[data-resource-current]').evaluate(el => el === document.activeElement));
     } finally {
       await tabs.close();
     }
