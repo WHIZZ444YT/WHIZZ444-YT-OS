@@ -247,8 +247,21 @@ if (root) {
       op.id = crypto.randomUUID();
       write(state, op);
     }
+    const restoreFocus = conflict.contains(document.activeElement);
     preserve(state);
     showConflict();
+    if (!restoreFocus) return;
+    if (selectedConflict) {
+      conflict.querySelector('[data-resource-current]').focus();
+      return;
+    }
+    const card = catalog.get(op.value.key).element;
+    if (card.hidden) {
+      results.tabIndex = -1;
+      results.focus();
+    } else {
+      card.querySelector('[data-resource-bookmark]').focus();
+    }
   }
 
   form.hidden = false;

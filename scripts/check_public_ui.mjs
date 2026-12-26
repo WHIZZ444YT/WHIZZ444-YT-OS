@@ -1078,6 +1078,11 @@ try {
       assert.equal(await bookmark(first).getAttribute('aria-pressed'), 'false');
       await first.locator('#resource-collection').selectOption('recent');
       assert.equal(await first.locator('[data-resource-card]:visible').count(), 1);
+      // The stale tab still has the bookmark. Resolve against the newer removal.
+      await bookmark(stale).press('Enter');
+      await stale.locator('[data-resource-current]').press('Enter');
+      assert.ok(await bookmark(stale).evaluate(button => document.activeElement === button));
+      assert.equal(await bookmark(stale).getAttribute('aria-pressed'), 'false');
     } finally {
       await tabs.close();
     }
